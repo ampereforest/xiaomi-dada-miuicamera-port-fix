@@ -1,0 +1,146 @@
+--- a/odm/etc/camera/beauty_config_gl.json
++++ b/odm/etc/camera/beauty_config_gl.json
+@@ -987,28 +987,28 @@
+     },
+     "SoutheastAsiaRegion": {
+         "FrontCapture":  {
+-            "BeautyOn": 1,
+-            "BeautyMode": 1,
+-            "Options": [
+-                {
+-                    "Id": 01,
+-                    "Val": 40
++            "BeautyOn": 0,
++            "BeautyMode": 1,
++            "Options": [
++                {
++                    "Id": 01,
++                    "Val": 20
+                 },
+                 {
+                     "Id": 02,
+-                    "Val": 20
+-                },
+-                {
+-                    "Id": 03,
+-                    "Val": 40
+-                },
+-                {
+-                    "Id": 04,
+-                    "Val": 40
+-                },
+-                {
+-                    "Id": 05,
+-                    "Val": 40
++                    "Val": 0
++                },
++                {
++                    "Id": 03,
++                    "Val": 0
++                },
++                {
++                    "Id": 04,
++                    "Val": 0
++                },
++                {
++                    "Id": 05,
++                    "Val": 0
+                 },
+                 {
+                     "Id": 06,
+@@ -1061,28 +1061,28 @@
+             ]
+         },
+         "FrontPortrait": {
+-            "BeautyOn": 1,
+-            "BeautyMode": 1,
+-            "Options": [
+-                {
+-                    "Id": 01,
+-                    "Val": 40
++            "BeautyOn": 0,
++            "BeautyMode": 1,
++            "Options": [
++                {
++                    "Id": 01,
++                    "Val": 20
+                 },
+                 {
+                     "Id": 02,
+-                    "Val": 20
+-                },
+-                {
+-                    "Id": 03,
+-                    "Val": 40
+-                },
+-                {
+-                    "Id": 04,
+-                    "Val": 40
+-                },
+-                {
+-                    "Id": 05,
+-                    "Val": 40
++                    "Val": 0
++                },
++                {
++                    "Id": 03,
++                    "Val": 0
++                },
++                {
++                    "Id": 04,
++                    "Val": 0
++                },
++                {
++                    "Id": 05,
++                    "Val": 0
+                 },
+                 {
+                     "Id": 06,
+@@ -1173,28 +1173,28 @@
+             ]
+         },
+         "FrontSuperNight": {
+-            "BeautyOn": 1,
+-            "BeautyMode": 1,
+-            "Options": [
+-                {
+-                    "Id": 01,
+-                    "Val": 40
++            "BeautyOn": 0,
++            "BeautyMode": 1,
++            "Options": [
++                {
++                    "Id": 01,
++                    "Val": 20
+                 },
+                 {
+                     "Id": 02,
+-                    "Val": 40
+-                },
+-                {
+-                    "Id": 03,
+-                    "Val": 40
+-                },
+-                {
+-                    "Id": 04,
+-                    "Val": 40
+-                },
+-                {
+-                    "Id": 05,
+-                    "Val": 40
++                    "Val": 0
++                },
++                {
++                    "Id": 03,
++                    "Val": 0
++                },
++                {
++                    "Id": 04,
++                    "Val": 0
++                },
++                {
++                    "Id": 05,
++                    "Val": 0
+                 },
+                 {
+                     "Id": 06,

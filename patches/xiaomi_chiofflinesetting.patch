@@ -1,0 +1,12 @@
+--- a/odm/etc/camera/xiaomi/chiofflinesetting.json
++++ b/odm/etc/camera/xiaomi/chiofflinesetting.json
+@@ -13,7 +13,7 @@
+         "luxIdxAnc1": 350,
+         "luxIdxG1": 100,
+         "luxIdxAnc2": 430,
+-        "luxIdxHG2": 60,
+-        "luxIdxLG2": 66
++        "luxIdxHG2": 72,
++        "luxIdxLG2": 74
+     }
+ }

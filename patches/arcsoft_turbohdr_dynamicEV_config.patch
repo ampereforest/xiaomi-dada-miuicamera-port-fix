@@ -1,0 +1,13 @@
+--- a/odm/etc/camera/arcsoft_turbohdr_dynamicEV_config.ini
++++ b/odm/etc/camera/arcsoft_turbohdr_dynamicEV_config.ini
+@@ -1,8 +1,8 @@
+ [COMMON]
+ EVStep=6
+ FireWorks_input_Num=4
+-BaseMode_recommend_lowest_EV=-5
+-BaseMode_max_lowest_EV=-6
++BaseMode_recommend_lowest_EV=-6
++BaseMode_max_lowest_EV=-7.5
+ FaceRatio=0.01
+ 
+ [Wide]

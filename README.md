@@ -10,7 +10,9 @@ Permanent native framework shims, `MiuiCamera.apk` smali/adaptive-icon patches, 
 
 | Area | Symptom on Stock Port | Root Cause | Permanent Fix | Verified Status |
 | :--- | :--- | :--- | :--- | :--- |
-| **50MP Photo (`Ultra HD`)** | Cropped center output or failed `8192x6144` `BLOB` stream | ColorOS `libcameraservice.so` omits Xiaomi `0x81b90000` (`xiaomi.scaler.availableStreamConfigurations`) lookups in `getMaxJpegResolution` & `roundBufferDimensionNearest` | `libdada_camfix.so` (`DT_NEEDED` in `/system/lib64/libcameraservice.so`) resolves `8192x6144` `BLOB (33)` & `RAW_SENSOR (32)` | Full `6144x8192` / `8192x6144` uncropped JPEG |
+| **50MP Photo (`Ultra HD`) & Framed Watermarks (`12.5MP` / `50MP`)** | Cropped `8192x6144` output, `~160 KB` `1080p` EarlyPic watermark fallback, or truncated `50MP` Leica/Film framed JPEGs (`8192x7052` / `8192x8808` gray bottom half) | (1) ColorOS `libcameraservice.so` omits Xiaomi `0x81b90000` lookups & rounds watermark-expanded `FMT_BLOB` dimensions down to `1920x1440` (`4.41 MB`); (2) `vendor_sepolicy.cil` omits `priv_app_36 <-> hal_misys_vendor_default` binder/fd IPC so `MiuiCamera` cannot populate `/data/vendor/camera/{watermarks,fonts}/` | Updated `libdada_camfix.so` (`wmBlobPassthrough=1` in `hook_roundBufferDimensionNearest`) + 5-line `patches/vendor_sepolicy_misys_watermark.cil` (zero `MiuiGallery`, zero APK edits) | All 7 tested styles (`12.5MP` & `50MP` Leica Classic `8192x7052`, Film `8192x8808`, Live Moment `8192x6144`, Standard) verified full-res (`3–9 MB`, valid `FF D9`, full EXIF + `GainMap`) |
+| **Front / Selfie Backlight Anti-Glare & Neutral WB** | Heavy backlit veiling glare ("sunlight veil") & strong warm-orange color cast on neutral white walls when a human face enters a backlit frame | (1) CN-derived ports ship Chinese `_cn.bin` front chromatix (`facediv=1`, `ltm203_ipe_v2=66`) + `SelectTuningDataByRegion=TRUE`; (2) CN/SEA `beauty_config_{cn,gl}.json` enable `whiten=20..40` & `skinSmooth=40` by default; (3) TurboHDR dynamic EV floor stops at `-5/-6` | Swap stock `dada_global` Global `front_i.bin` / `front_ii.bin` (`facediv=0`, `ltm203=55`) + `camxoverridesettings.patch` (`SelectTuningDataByRegion=FALSE`) + `arcsoft_*dynamicEV_config.patch` (`-6/-7.5`) + neutral `beauty_config_{cn,gl}.patch` (`GLRegion` defaults, sliders preserved) | Stationary backlit benchmark: Front Photo ISO `221→158`, glare-zone contrast `+4.3%`; Front Portrait ISO `125→90`, wall `R/B` `0.958→1.001 (R-B=+0.0)`; Front Night ISO `163→115`, true blacks `p5 16→14` |
+| **Low-Light, SuperNight, Telephoto & Camera2 Tuning** | Aggressive high-ISO synthetic grain backfill, soft Tele 2x crop / SuperNight sharpening, early Tele-to-Wide fallback indoors, & stale `persist.vendor.cameraid.totalnum=7` cap | Stock CN/port configs cap Wide SuperNight frames, backfill synthetic Gaussian noise, disable `TELE_BINNING` multi-frame alignment, and ship OnePlus `totalnum=7` prop | `patches/{arcsoft_dynamicEV,camxoverridesettings,miai_mfnr,misoverridesettings,xiaomi_chiofflinesetting,xiaomi_satsettings}.patch` + `tools/apply_camera_json_tuning.py` + additive `tools/generate_night_tone_lut.py` + stock `dada_global` `CameraExtensionsProxy.apk` (Leica LUTs `129`/`130` untouched) | Verified 5-shot before/after benchmark across `1x`/`2.6x`/`Night` with sharper Tele alignment, cleaner low-light shadows, zero Leica regressions |
 | **Pro 50MP RAW & Ultra RAW** | Green/corrupt `8192x6144` DNG metadata mismatch & missing DNG preview thumbnail (`SubIFD[0]`) | (1) `DngCreator` lacks 2x full-res sensor array fallback & `Xiaomi Ultra RAW` 14-bit (`0..16383`) overrides; (2) ColorOS `libandroid_runtime.so` lacks HyperOS `DngCreator.writeJpeg(IILjava/nio/ByteBuffer;)V` | `libdada_rtfix.so` (`DT_NEEDED` in `/system/lib64/libandroid_runtime.so`) + `n7/x.smali` `embedPreviewThumb()` generating `256x192` `ARGB_8888` `setThumbnail()` | `8192x6144` 10-bit Pro RAW + `4096x3072` 14-bit Ultra RAW with crisp `256x192` `SubIFD[0]` |
 | **Portrait Mode Bokeh (`1x` / `1.5x` / `2.6x`)** | Zero depth blur on the `1x` / `1.5x` Wide+UW path, or half-screen blur dropouts (Mono fallback) indoors; weak blur on non-human foreground objects | (1) `StructRear.paramD=64` + strict SGBM leave most of `sp_disp_map` empty at close range; (2) DenseNN near-depth prior + `useConstDR=1, dR=2.0/2.2`; (3) `StructMt.paramIuxT=400` forces indoor Dual→Mono fallback; (4) `StructCalDofRadius_Mono` attenuates non-face blur 4x–60x | Patches to ODM camera configs (`dualcam_depth`, `dualcam_predepth`, `dualcam_bokeh`); no `.so` or `MiuiCamera.apk` changes | Verified on a non-human scene: 3/3 consecutive `1x` `f/0.95` shots, lower-left light-bulb blur `BL` `0.03` → `0.63–1.28`. Human subjects not yet verified (see Known Limitations) |
 | **Launcher Icon (Classic + Flux)** | Legacy HyperOS icon; missing ColorOS 17 `<adaptive-icon>` & `<monochrome>` layers | Ported `MiuiCamera.apk` shipped only legacy `.webp` icons; native `monochrome.png` (`92/180`) also scales smaller than ColorOS 17 Flux icons | `icon_port/port_coloros_icon.py` (`alpha_composite()`, `S_FG=0.96`, `S_MONO=1.524`) + `flb.xml` + `android:roundIcon="@mipmap/flb"` | Classic `halo/sq=0.914` (`center=(0,0)`); Flux `mono/sq=0.7812` (`+0.56%` vs native) |
@@ -107,27 +109,66 @@ smali a smali_classes3 -o classes3.dex
 
 ---
 
+## Full-Resolution Watermark Fix (`12.5MP` & `50MP`, No `MiuiGallery`)
+
+### Root Causes
+1. **Missing `MiSys` Binder IPC SELinux Rules (`~160 KB` `1080p` EarlyPic Bug):** On ColorOS 17 (API 37), `MiuiCamera` (`targetSdk=36` → `u:r:priv_app_36:s0`) invokes Xiaomi's running `hypsys_vendor` (`u:r:hal_misys_vendor_default:s0`, `IMiSysImpl`) to copy watermark `.webp` icons, `mivi_*.json` templates, and fonts into `/data/vendor/camera/{watermarks,fonts}/` for `com.xiaomi.plugin.watermarkV2.so`. `vendor_sepolicy.cil` granted `service_manager (find)` on `hal_misys_vendor_service`, but omitted `binder (call transfer)` and `fd (use)` between `priv_app_36` and `hal_misys_vendor_default`. Every `MiSys` copy failed silently with SELinux denial → `WatermarkPluginV2` failed/crashed `libmialgoengine.so` (`onCaptureFailed`) → `MiuiCamera` left the `1080p` `~160 KB` `EarlyPic` on disk.
+2. **ColorOS `libcameraservice.so` BLOB Rounding on `50MP` Framed Watermarks (`8192x7052` / `8192x8808` Truncation):** Framed `50MP` watermarks expand the output canvas beyond raw sensor dimensions (`8192x6144` → `8192x7052` Leica frame / `8192x8808` Film frame). Because these padded dimensions are absent from `0x81b90000`, `roundBufferDimensionNearest` fell through to ColorOS rounding (`8192x7052` → `1920x1440`), allocating only a `4.41 MB` JPEG buffer and truncating the bottom half of `50MP` framed JPEGs.
+
+### Applying the Fix
+1. Append the 5 static CIL rules in `patches/vendor_sepolicy_misys_watermark.cil` to `/vendor/etc/selinux/vendor_sepolicy.cil` (verified with `secilc -N`: `rc=0`, `NEW_PAIRS=0`).
+2. Rebuild `libdada_camfix.so` from the updated `native_hooks/dada_camfix.cpp` (`wmBlobPassthrough=1`) and install to `/system/lib64/libdada_camfix.so` (`0644`, `u:object_r:system_lib_file:s0`).
+
+---
+
+## Front/Selfie Backlight Anti-Glare & Neutral-WB Calibration
+
+### Root Causes
+1. **Chinese Front Chromatix (`_cn.bin`):** CN-derived ports ship `_cn.bin` tuning renamed as `com.qti.tuned.dada_sunny_ov32b40_front_i.bin` (`7,678,329 B`) and `front_ii.bin` (`7,516,361 B`) with `facediv=1` (warm skin-tone AWB shift) and `ltm203_ipe_v2=66` (aggressive local tone-mapping haze lift). Stock `dada_global` (`OS4.0.0.11.XOCMIXM`) ships Global binaries (`7,696,678 B` / `7,487,720 B`) with `facediv=0` and `ltm203_ipe_v2=55`.
+2. **Region Override & Default Face-Whitening:** `camxoverridesettings.txt` forced `SelectTuningDataByRegion=TRUE` (pulling CN tuning for `id`/SEA regions), while `beauty_config_cn.json` and `beauty_config_gl.json` (`SoutheastAsiaRegion`) enabled `BeautyOn=1`, `skinSmooth=40`, `whiten=20..40` by default.
+3. **Backlit Dynamic EV Floor:** `arcsoft_turbohdr_dynamicEV_config.ini` capped `BaseMode_recommend_lowest_EV=-5` / `BaseMode_max_lowest_EV=-6`.
+
+### Applying the Fix (Patches Only)
+1. Copy genuine Global `com.qti.tuned.dada_sunny_ov32b40_front_i.bin` and `com.qti.tuned.dada_ofilm_ov32b40_front_ii.bin` from stock `OS4.0.0.11.XOCMIXM` `odm.img` to `/odm/lib64/camera/` (`0644`, `u:object_r:vendor_file:s0`).
+2. Apply `patches/camxoverridesettings.patch`, `patches/arcsoft_turbohdr_dynamicEV_config.patch`, `patches/arcsoft_dynamicEV_config.patch`, `patches/beauty_config_cn.patch`, and `patches/beauty_config_gl.patch` onto stock `OS4.0.0.11.XOCMIXM` ODM configs (see `patches/camera_props_and_front_chromatix.txt`).
+
+---
+
 ## Repository Layout
 
 ```text
 ├── README.md
 ├── LICENSE
 ├── docs/
-│   ├── ARCHITECTURE.md               # Deep technical analysis of all 4 root causes
+│   ├── ARCHITECTURE.md               # Deep technical analysis of core root causes
 │   └── MANUAL_INTEGRATION_GUIDE.md   # End-to-end ROM build & super.img integration guide
 ├── native_hooks/
-│   ├── dada_camfix.cpp               # libcameraservice.so GOT shim (50MP BLOB/RAW sizing)
+│   ├── dada_camfix.cpp               # libcameraservice.so GOT shim (50MP BLOB/RAW + watermark BLOB passthrough)
 │   ├── dada_rtfix.cpp                # libandroid_runtime.so DngCreator JNI hook (50MP RAW + Ultra RAW)
 │   ├── patch_elf_needed.py           # Clean AArch64 ELF64 PT_LOAD + DT_NEEDED injector
 │   └── build.sh                      # Android NDK r26+ C++ build script
 ├── patches/
+│   ├── vendor_sepolicy_misys_watermark.cil        # 5-line static SELinux CIL fix for full-res watermarks (no MiuiGallery)
 │   ├── miuicamera_dng_thumbnail.patch             # Unified diff for smali/n7/x.smali
 │   ├── miuicamera_adaptive_icon.patch             # Unified diff for AndroidManifest.xml + flb.xml
 │   ├── miuicamera-top-menu-obfu-res-fallback.patch # Unified diff for smali_classes3/Sf/a.smali (top-chevron crash fix)
 │   ├── dualcam_predepth_params_pro.patch          # DenseNN switch & paramIsTrustAfCode = 0
 │   ├── dualcam_depth_params_pro.patch             # Stereo SGBM/BM/Mt tuning, paramSDR = 0, paramSDRT = 0.0
 │   ├── dualcam_bokeh_params_pro.patch             # DoF method & non-human Mono blur LUT
+│   ├── camxoverridesettings.patch                 # SelectTuningDataByRegion=FALSE & low-light/ISZ tuning
+│   ├── arcsoft_dynamicEV_config.patch             # Low-light & backlit EV floor (-6)
+│   ├── arcsoft_turbohdr_dynamicEV_config.patch    # Backlit TurboHDR EV floor (-6 / -7.5)
+│   ├── miai_mfnr_config.patch                     # 8-frame Wide SuperNight / MFNR tuning
+│   ├── misoverridesettings.patch                  # Telephoto / low-light overrides
+│   ├── xiaomi_chiofflinesetting.patch             # Offline low-light / 3rd-party ISZ unlock
+│   ├── xiaomi_satsettings.patch                   # Tele-to-Wide fallback & Preview Zoom EIS tuning
+│   ├── beauty_config_cn.patch                     # Neutral GLRegion defaults for FrontCapture/Portrait/SuperNight
+│   ├── beauty_config_gl.patch                     # Align SoutheastAsiaRegion front defaults to GLRegion
+│   ├── camera_props_and_front_chromatix.txt       # Prop harmonization, nyako.rc cleanup & Global front chromatix guide
 │   └── odm_build_prop.txt                         # Persistent capdepth/capbokeh debuglitemode=0 props
+├── tools/
+│   ├── apply_camera_json_tuning.py                # Patches-only JSON tuner for harbo_config.json & mialgo_sn_config.json
+│   └── generate_night_tone_lut.py                 # Additive strictly-monotonic NightToneRecovery HaldCLUT & .cube generator
 └── icon_port/
     ├── port_coloros_icon.py          # Straight-alpha adaptive + Flux monochrome generator
     ├── flb.xml                       # <adaptive-icon> template with <monochrome>

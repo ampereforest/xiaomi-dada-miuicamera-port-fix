@@ -114,6 +114,19 @@ static bool hook_roundBufferDimensionNearest(int32_t width, int32_t height, int3
                     return true;
                 }
             }
+            // Watermark-expanded BLOB streams (e.g. 12.5MP Leica/Film frames 4096x3526 / 4096x4404,
+            // 50MP Leica/Film frames 8192x7052 / 8192x8808) add frame padding beyond raw sensor sizes,
+            // so they do not appear in availableStreamConfigurations. Pass them through verbatim so
+            // Camera3Device::getJpegBufferSize allocates a full-sized BLOB buffer instead of rounding
+            // down to 1920x1440 (4.41 MB) and truncating high-resolution watermarked JPEGs.
+            if (format == FMT_BLOB &&
+                width >= 2000 && height >= 2000 &&
+                (width >= 3072 || height >= 3072) &&
+                width <= 16384 && height <= 16384) {
+                *outWidth = width;
+                *outHeight = height;
+                return true;
+            }
         }
     }
     if (g_orig_round_buf_dim) {
@@ -165,7 +178,7 @@ __attribute__((constructor)) static void init_dada_camfix() {
 
     bool ok1 = patch_got_slot(base + OFF_GOT_GET_MAX_JPEG, reinterpret_cast<void*>(&hook_getMaxJpegResolution));
     bool ok2 = patch_got_slot(base + OFF_GOT_ROUND_BUF_DIM, reinterpret_cast<void*>(&hook_roundBufferDimensionNearest));
-    ALOGI("Initialized for dada (base=0x%lx, getMaxJpeg=%d, roundBufDim=%d)",
+    ALOGI("Initialized for dada (base=0x%lx, getMaxJpeg=%d, roundBufDim=%d, wmBlobPassthrough=1)",
           static_cast<unsigned long>(base), ok1 ? 1 : 0, ok2 ? 1 : 0);
 }
 

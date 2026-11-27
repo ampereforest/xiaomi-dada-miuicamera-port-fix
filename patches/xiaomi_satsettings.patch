@@ -1,0 +1,11 @@
+--- a/odm/etc/camera/xiaomi/satsettings.json
++++ b/odm/etc/camera/xiaomi/satsettings.json
+@@ -21,7 +21,7 @@
+         // Zoom support range threshold: Wide , Tele , UltraTele, todo:static meta
+         "ISZThresholdZoomRange": "2.0:19.999:5.2:60.1:0:0",
+         // Correponding sensor condition threshold: Wide , Tele , UltraTele
+-        "ISZThresholdInterval": "1:360:400|1:310:340",
++        "ISZThresholdInterval": "1:360:400|1:340:380",
+         "enableVideoISZ": "0:0:1:0"
+     },
+     // BinningModeWide settings

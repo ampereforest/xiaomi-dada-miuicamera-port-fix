@@ -124,6 +124,14 @@ system/lib64/libdada_rtfix.so 0 0 0644 capabilities=0x0
    chmod 0644 /path/to/trees/odm/etc/build.prop
    ```
 3. Ensure `odm` `file_contexts` labels `/odm/etc/build\.prop` and `/odm/etc/camera/.*` as `u:object_r:vendor_configs_file:s0` (`0644` `0 0`).
+4. **Full-Res Watermarks (`12.5MP` & `50MP`, No `MiuiGallery`):**
+   - Append `patches/vendor_sepolicy_misys_watermark.cil` to `/vendor/etc/selinux/vendor_sepolicy.cil` and verify with `secilc -N` (`NEW_PAIRS=0`).
+   - Build `libdada_camfix.so` from the latest `native_hooks/dada_camfix.cpp` (`wmBlobPassthrough=1`) so `50MP` Leica (`8192x7052`) and Film (`8192x8808`) frames allocate full-sized JPEG buffers.
+5. **Low-Light, Telephoto & Front/Selfie Anti-Glare Tuning (Patches Only):**
+   - Apply `patches/{camxoverridesettings,arcsoft_dynamicEV_config,arcsoft_turbohdr_dynamicEV_config,miai_mfnr_config,misoverridesettings,xiaomi_chiofflinesetting,xiaomi_satsettings,beauty_config_cn,beauty_config_gl}.patch` onto stock `OS4.0.0.11.XOCMIXM` `/odm/etc/camera/` configs.
+   - Run `python3 tools/apply_camera_json_tuning.py --odm-camera-dir /path/to/trees/odm/etc/camera` for `harbo_config.json` & `mialgo_sn_config.json`.
+   - Optionally generate additive NightToneRecovery LUTs (`python3 tools/generate_night_tone_lut.py --out-dir ./out_luts`, leaving `129_LeicaVivid.png` and `130_LeicaNatural.png` untouched).
+   - Swap in genuine Global `com.qti.tuned.dada_sunny_ov32b40_front_i.bin` & `com.qti.tuned.dada_ofilm_ov32b40_front_ii.bin` from stock `OS4.0.0.11.XOCMIXM` `odm.img` and follow `patches/camera_props_and_front_chromatix.txt` for prop cleanup & stock `CameraExtensionsProxy.apk`.
 
 ---
 

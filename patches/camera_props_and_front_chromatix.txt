@@ -1,0 +1,36 @@
+# Xiaomi 15 (dada) Camera Props, Extensions Proxy & Global Front Chromatix Notes
+# ==============================================================================
+
+# 1. Remove stale ColorOS OnePlus camera count cap (causes MiuiCamera / Camera2 mismatch)
+#    In /my_manifest/build.prop, DELETE:
+#      persist.vendor.cameraid.totalnum=7
+#    And add a one-shot boot cleanup inside your init rc (e.g. /system/etc/init/nyako.rc):
+#      on boot
+#          setprop persist.vendor.cameraid.totalnum ""
+
+# 2. Camera & UltraHDR system/product properties (add if absent)
+#    /system/build.prop:
+ro.display.notify.hdr_dataspace=1
+#    /product/etc/build.prop:
+persist.sys.support_ultra_hdr=true
+persist.sys.adaptive_hdr_supported=true
+
+# 3. Stock dada_global CameraExtensionsProxy.apk (CameraX Night / Bokeh / HDR Extensions)
+#    Replace /system/app/CameraExtensionsProxy/CameraExtensionsProxy.apk with the stock
+#    OS4.0.0.11.XOCMIXM build (delete stale /system/app/CameraExtensionsProxy/oat/ directory).
+
+# 4. Global Front/Selfie Chromatix Swap (Anti-Glare & Neutral White Balance)
+#    Many CN-derived ports ship Chinese (_cn.bin) front chromatix files renamed as front_i.bin
+#    and front_ii.bin, which enable facediv=1 (warm peachy face bias) and aggressive LTM
+#    (ltm203_ipe_v2=66) that amplifies backlit veiling glare ("sunlight layer") and casts
+#    neutral white walls orange when a face enters a backlit frame.
+#
+#    Extract the genuine GLOBAL binaries from stock OS4.0.0.11.XOCMIXM odm.img (NOT the *_cn.bin):
+#      - odm/lib64/camera/com.qti.tuned.dada_sunny_ov32b40_front_i.bin   (7,696,678 bytes)
+#      - odm/lib64/camera/com.qti.tuned.dada_ofilm_ov32b40_front_ii.bin  (7,487,720 bytes)
+#    Install at 0644 root:root u:object_r:vendor_file:s0, and apply:
+#      - patches/camxoverridesettings.patch            (sets SelectTuningDataByRegion=FALSE)
+#      - patches/arcsoft_turbohdr_dynamicEV_config.patch (BaseMode_recommend_lowest_EV=-6, max=-7.5)
+#      - patches/arcsoft_dynamicEV_config.patch        (BaseMode_recommend_lowest_EV=-6)
+#      - patches/beauty_config_cn.patch                (neutralizes CN FrontCapture/Portrait/SuperNight defaults)
+#      - patches/beauty_config_gl.patch                (aligns SoutheastAsiaRegion defaults to GLRegion)

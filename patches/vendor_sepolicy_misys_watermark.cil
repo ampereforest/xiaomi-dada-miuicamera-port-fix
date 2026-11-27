@@ -1,0 +1,15 @@
+; Xiaomi 15 (dada) MiuiCamera Full-Resolution Watermark Fix (ColorOS 17 / API 37)
+; Append to /vendor/etc/selinux/vendor_sepolicy.cil
+;
+; Root Cause: MiuiCamera (targetSdk=36 -> u:r:priv_app_36:s0) calls Xiaomi's running
+; hypsys_vendor (u:r:hal_misys_vendor_default:s0) via IMiSysImpl to copy watermark
+; assets, mivi_*.json configs, and fonts to /data/vendor/camera/{watermarks,fonts}/.
+; vendor_sepolicy.cil granted service_manager find on hal_misys_vendor_service but
+; omitted binder call/transfer and fd use, causing WatermarkPluginV2 to fail/crash
+; libmialgoengine.so and leave 1080p ~160 KB EarlyPic placeholders on disk.
+; Verified with secilc-upstream -N: rc=0, NEW_PAIRS=0 (both normal and debug policies).
+(allow priv_app_36 hal_misys_vendor_default (binder (call transfer)))
+(allow hal_misys_vendor_default priv_app_36 (binder (call transfer)))
+(allow priv_app_36 hal_misys_vendor_default (fd (use)))
+(allow hal_misys_vendor_default priv_app_36 (fd (use)))
+(allow priv_app_36 adsprpcd_file (dir (getattr)))
