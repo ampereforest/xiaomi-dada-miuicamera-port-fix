@@ -1,0 +1,20 @@
+--- a/odm/etc/camera/camxoverridesettings.txt
++++ b/odm/etc/camera/camxoverridesettings.txt
+@@ -464,7 +464,7 @@
+ enablePixelStatsNode=TRUE
+ 
+ #Shorten exposure portrait raito
+-AEExposureAdjustRatio=2
++AEExposureAdjustRatio=3
+ 
+ # Enable earlyPCR
+ numPCRsBeforeStreamOn=1
+@@ -544,7 +544,7 @@
+ xiaomiAFParklensAsync=TRUE
+ xiaomiAFParklensSync=TRUE
+ ActuatorPowersavingThreadTime=2000
+-OISPowersavingThreadTime=3000
++OISPowersavingThreadTime=5000
+ 
+ #Optimize sensor probe
+ sensorModuleNumber=4

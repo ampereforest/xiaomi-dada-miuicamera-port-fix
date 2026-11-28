@@ -1,0 +1,11 @@
+--- a/odm/etc/camera/misoverridesettings.txt
++++ b/odm/etc/camera/misoverridesettings.txt
+@@ -10,7 +10,7 @@
+ MISV2InputImageDataDumpEnabled=0
+ MISV3InputImageDataDumpEnabled=0
+ #MISV2UltraZoomThreshold=5.0
+-MISV2previewEISRatioThreshold=10.0
++MISV2previewEISRatioThreshold=5.0
+ MISV2IsBypassOutput=0
+ MISMiIFOVCEnabled=1
+ productId=3

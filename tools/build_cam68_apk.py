@@ -1,0 +1,1717 @@
+#!/usr/bin/env python3
+"""Build patched Xiaomi 15 (dada) MiuiCamera 6.8.002230.0 APK with Dada device class, DNG thumb, obfu_res fallback, and ColorOS 17 icons."""
+import os, re, shutil, subprocess, sys, zipfile
+from pathlib import Path
+from PIL import Image
+
+P = Path(os.environ.get("CAM68_PROJECT_DIR", "."))
+W = P / "work-cam68"
+TOOLS = P / "tools/bin"
+ORIG_APK = P / "Camera-Apks/Mi18Pro_6.8.002230.0.apk"
+ICON_SRC = W / "mnt-rom/trees/system/my_product/media/theme/uxicons/hdpi/com.oplus.camera"
+APKTOOL_DIR = W / "apktool_68"
+SMALI_DIR = W / "smali_68"
+OUT_DIR = W / "out"
+OUT_DIR.mkdir(parents=True, exist_ok=True)
+
+HK_OBF = "䞫䞧䞥䟦䞥䞡䟦䞬䞭䞾䞡䞫䞭䟦䞀䞧䞦䞯䞣䞧䞦䞯"
+CF_OBF = "ƂƎƌǏƌƈǏƅƄƗƈƂƄǏƙƈƀƎƌƈǏƢƎƌƌƎƏƧƍƀƆƒƉƈƑ"
+CM_OBF = "枕枙枛柘枛枟柘枒枓枀枟枕枓柘枕枙枛枛枙枘柘枵枙枛枛枙枘"
+
+def run(cmd, **kw):
+    print("+", " ".join(str(x) for x in cmd))
+    r = subprocess.run(cmd, text=True, **kw)
+    if r.returncode != 0:
+        sys.exit(f"Command failed ({r.returncode}): {cmd}")
+    return r
+
+def patch_hongkong_nonfinal():
+    for label, cls in [("Hongkong", HK_OBF), ("CommonFlagship", CF_OBF)]:
+        p = SMALI_DIR / "classes3" / f"{cls}.smali"
+        txt = p.read_text()
+        orig = txt
+        txt = txt.replace(".class public final ", ".class public ", 1)
+        txt = re.sub(r'^(\.method (?:public|protected)) final ', r'\1 ', txt, flags=re.M)
+        if txt != orig:
+            p.write_text(txt)
+            print(f"Un-finalized {label} class & virtual methods")
+        else:
+            print(f"{label} class & virtual methods already non-final")
+
+def write_dada_class():
+    dst = SMALI_DIR / "classes3/com/mi/device/Dada.smali"
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    smali = f""".class public final Lcom/mi/device/Dada;
+.super L{HK_OBF};
+.source "Dada.java"
+
+
+# direct methods
+.method public constructor <init>()V
+    .registers 1
+
+    invoke-direct {{p0}}, L{HK_OBF};-><init>()V
+
+    return-void
+.end method
+
+
+# virtual methods
+# Watermark device name: ["XIAOMI", "15"]
+.method public d()Landroid/util/SparseArray;
+    .registers 4
+    .annotation system Ldalvik/annotation/Signature;
+        value = {{
+            "()",
+            "Landroid/util/SparseArray<",
+            "[",
+            "Ljava/lang/String;",
+            ">;"
+        }}
+    .end annotation
+
+    new-instance v0, Landroid/util/SparseArray;
+
+    const/4 v1, 0x1
+
+    invoke-direct {{v0, v1}}, Landroid/util/SparseArray;-><init>(I)V
+
+    const-string v1, "XIAOMI"
+
+    const-string v2, "15"
+
+    filled-new-array {{v1, v2}}, [Ljava/lang/String;
+
+    move-result-object v1
+
+    const/4 v2, 0x0
+
+    invoke-virtual {{v0, v2, v1}}, Landroid/util/SparseArray;->put(ILjava/lang/Object;)V
+
+    return-object v0
+.end method
+
+# Rear 50MP pixel sizes: Wide=4:8160x6144, UW=1:8160x6144, Tele=1:8160x6144, UltraTele=""
+.method public o3()Z
+    .registers 1
+
+    const/4 p0, 0x0
+
+    return p0
+.end method
+
+.method public v0()Ljava/lang/String;
+    .registers 1
+
+    const-string p0, "4:8160x6144"
+
+    return-object p0
+.end method
+
+.method public u0()Ljava/lang/String;
+    .registers 1
+
+    const-string p0, "1:8160x6144"
+
+    return-object p0
+.end method
+
+.method public y0()Ljava/lang/String;
+    .registers 1
+
+    const-string p0, "1:8160x6144"
+
+    return-object p0
+.end method
+
+.method public x0()Ljava/lang/String;
+    .registers 1
+
+    const-string p0, ""
+
+    return-object p0
+.end method
+
+# Zoom quick buttons per mode: 0.6x / 1.0x / 2.0x / 2.6x / 5.0x
+.method public X0()Landroid/util/SparseArray;
+    .registers 8
+    .annotation system Ldalvik/annotation/Signature;
+        value = {{
+            "()",
+            "Landroid/util/SparseArray<",
+            "[",
+            "Ljava/lang/Float;",
+            ">;"
+        }}
+    .end annotation
+
+    new-instance p0, Landroid/util/SparseArray;
+
+    invoke-direct {{p0}}, Landroid/util/SparseArray;-><init>()V
+
+    const v0, 0x3f19999a    # 0.6f
+
+    invoke-static {{v0}}, Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;
+
+    move-result-object v0
+
+    const/high16 v1, 0x3f800000    # 1.0f
+
+    invoke-static {{v1}}, Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;
+
+    move-result-object v1
+
+    const/high16 v2, 0x40000000    # 2.0f
+
+    invoke-static {{v2}}, Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;
+
+    move-result-object v2
+
+    const v3, 0x40266666    # 2.6f
+
+    invoke-static {{v3}}, Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;
+
+    move-result-object v3
+
+    const/high16 v4, 0x40a00000    # 5.0f
+
+    invoke-static {{v4}}, Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;
+
+    move-result-object v4
+
+    filled-new-array {{v0, v1, v2, v3, v4}}, [Ljava/lang/Float;
+
+    move-result-object v5
+
+    const/16 v6, 0xa3
+
+    invoke-virtual {{p0, v6, v5}}, Landroid/util/SparseArray;->put(ILjava/lang/Object;)V
+
+    filled-new-array {{v0, v1, v3}}, [Ljava/lang/Float;
+
+    move-result-object v5
+
+    const/16 v6, 0xaf
+
+    invoke-virtual {{p0, v6, v5}}, Landroid/util/SparseArray;->put(ILjava/lang/Object;)V
+
+    filled-new-array {{v0, v1, v3}}, [Ljava/lang/Float;
+
+    move-result-object v5
+
+    const/16 v6, 0xad
+
+    invoke-virtual {{p0, v6, v5}}, Landroid/util/SparseArray;->put(ILjava/lang/Object;)V
+
+    filled-new-array {{v0, v1, v3}}, [Ljava/lang/Float;
+
+    move-result-object v5
+
+    const/16 v6, 0xac
+
+    invoke-virtual {{p0, v6, v5}}, Landroid/util/SparseArray;->put(ILjava/lang/Object;)V
+
+    filled-new-array {{v1, v3}}, [Ljava/lang/Float;
+
+    move-result-object v5
+
+    const/16 v6, 0xab
+
+    invoke-virtual {{p0, v6, v5}}, Landroid/util/SparseArray;->put(ILjava/lang/Object;)V
+
+    return-object p0
+.end method
+
+# Zoom slider ticks: Photo up to 60x, Video up to 15x
+.method public d1()Landroid/util/SparseArray;
+    .registers 12
+    .annotation system Ldalvik/annotation/Signature;
+        value = {{
+            "()",
+            "Landroid/util/SparseArray<",
+            "Landroid/util/SparseArray<",
+            "[",
+            "Ljava/lang/Float;",
+            ">;>;"
+        }}
+    .end annotation
+
+    new-instance p0, Landroid/util/SparseArray;
+
+    invoke-direct {{p0}}, Landroid/util/SparseArray;-><init>()V
+
+    new-instance v0, Landroid/util/SparseArray;
+
+    invoke-direct {{v0}}, Landroid/util/SparseArray;-><init>()V
+
+    new-instance v1, Landroid/util/SparseArray;
+
+    invoke-direct {{v1}}, Landroid/util/SparseArray;-><init>()V
+
+    const v2, 0x3f19999a    # 0.6f
+
+    invoke-static {{v2}}, Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;
+
+    move-result-object v3
+
+    const/high16 v2, 0x3f800000    # 1.0f
+
+    invoke-static {{v2}}, Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;
+
+    move-result-object v4
+
+    const/high16 v2, 0x40000000    # 2.0f
+
+    invoke-static {{v2}}, Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;
+
+    move-result-object v5
+
+    const v2, 0x40266666    # 2.6f
+
+    invoke-static {{v2}}, Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;
+
+    move-result-object v6
+
+    const/high16 v2, 0x40a00000    # 5.0f
+
+    invoke-static {{v2}}, Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;
+
+    move-result-object v7
+
+    const/high16 v2, 0x41200000    # 10.0f
+
+    invoke-static {{v2}}, Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;
+
+    move-result-object v8
+
+    const/high16 v2, 0x41f00000    # 30.0f
+
+    invoke-static {{v2}}, Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;
+
+    move-result-object v9
+
+    const/high16 v2, 0x42700000    # 60.0f
+
+    invoke-static {{v2}}, Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;
+
+    move-result-object v10
+
+    filled-new-array/range {{v3 .. v10}}, [Ljava/lang/Float;
+
+    move-result-object v2
+
+    const/4 v10, 0x0
+
+    invoke-virtual {{v0, v10, v2}}, Landroid/util/SparseArray;->put(ILjava/lang/Object;)V
+
+    const/high16 v2, 0x41700000    # 15.0f
+
+    invoke-static {{v2}}, Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;
+
+    move-result-object v9
+
+    filled-new-array/range {{v3 .. v9}}, [Ljava/lang/Float;
+
+    move-result-object v2
+
+    invoke-virtual {{v1, v10, v2}}, Landroid/util/SparseArray;->put(ILjava/lang/Object;)V
+
+    const/16 v2, 0xa3
+
+    invoke-virtual {{p0, v2, v0}}, Landroid/util/SparseArray;->put(ILjava/lang/Object;)V
+
+    const/16 v0, 0xa2
+
+    invoke-virtual {{p0, v0, v1}}, Landroid/util/SparseArray;->put(ILjava/lang/Object;)V
+
+    return-object p0
+.end method
+
+# Focal length toggles on 1x/5x (Photo) & 1x/2.6x (Portrait)
+.method public c1()Ljava/util/Map;
+    .registers 7
+    .annotation system Ldalvik/annotation/Signature;
+        value = {{
+            "()",
+            "Ljava/util/Map<",
+            "Ljava/lang/Integer;",
+            "Landroid/util/SparseArray<",
+            "[",
+            "Ljava/lang/String;",
+            ">;>;"
+        }}
+    .end annotation
+
+    new-instance p0, Ljava/util/HashMap;
+
+    invoke-direct {{p0}}, Ljava/util/HashMap;-><init>()V
+
+    new-instance v0, Landroid/util/SparseArray;
+
+    invoke-direct {{v0}}, Landroid/util/SparseArray;-><init>()V
+
+    const-string v1, "1.0"
+
+    const-string v2, "28mm"
+
+    const-string v3, "35mm"
+
+    filled-new-array {{v1, v2, v3}}, [Ljava/lang/String;
+
+    move-result-object v2
+
+    const/4 v4, 0x1
+
+    invoke-virtual {{v0, v4, v2}}, Landroid/util/SparseArray;->put(ILjava/lang/Object;)V
+
+    const-string v2, "5.0"
+
+    const-string v5, "10"
+
+    filled-new-array {{v2, v5}}, [Ljava/lang/String;
+
+    move-result-object v2
+
+    const/4 v5, 0x4
+
+    invoke-virtual {{v0, v5, v2}}, Landroid/util/SparseArray;->put(ILjava/lang/Object;)V
+
+    const/16 v2, 0xa3
+
+    invoke-static {{v2}}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+
+    move-result-object v2
+
+    invoke-virtual {{p0, v2, v0}}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+    new-instance v0, Landroid/util/SparseArray;
+
+    invoke-direct {{v0}}, Landroid/util/SparseArray;-><init>()V
+
+    filled-new-array {{v1, v3}}, [Ljava/lang/String;
+
+    move-result-object v1
+
+    const/4 v2, 0x0
+
+    invoke-virtual {{v0, v2, v1}}, Landroid/util/SparseArray;->put(ILjava/lang/Object;)V
+
+    const-string v1, "2.6"
+
+    const-string v2, "75mm"
+
+    filled-new-array {{v1, v2}}, [Ljava/lang/String;
+
+    move-result-object v1
+
+    invoke-virtual {{v0, v4, v1}}, Landroid/util/SparseArray;->put(ILjava/lang/Object;)V
+
+    const/16 v1, 0xab
+
+    invoke-static {{v1}}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+
+    move-result-object v1
+
+    invoke-virtual {{p0, v1, v0}}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+    return-object p0
+.end method
+
+# Master Lens Street/Portrait focal lengths: 28 / 35(23) / 50(52/46) / 75(75/60)
+.method public J0()Landroid/util/SparseArray;
+    .registers 8
+    .annotation system Ldalvik/annotation/Signature;
+        value = {{
+            "()",
+            "Landroid/util/SparseArray<",
+            "LRe/b;",
+            ">;"
+        }}
+    .end annotation
+
+    new-instance p0, Landroid/util/SparseArray;
+
+    const/4 v0, 0x1
+
+    invoke-direct {{p0, v0}}, Landroid/util/SparseArray;-><init>(I)V
+
+    new-instance v0, LRe/b;
+
+    invoke-direct {{v0}}, LRe/b;-><init>()V
+
+    new-instance v1, LRe/b;
+
+    const/high16 v2, 0x420c0000    # 35.0f
+
+    const/high16 v3, 0x41b80000    # 23.0f
+
+    const/4 v4, 0x3
+
+    invoke-direct {{v1, v4, v2, v3}}, LRe/b;-><init>(IFF)V
+
+    new-instance v2, LRe/b;
+
+    const/high16 v3, 0x42500000    # 52.0f
+
+    const/high16 v4, 0x42380000    # 46.0f
+
+    const/4 v5, 0x2
+
+    invoke-direct {{v2, v5, v3, v4}}, LRe/b;-><init>(IFF)V
+
+    new-instance v3, LRe/b;
+
+    const/high16 v4, 0x42960000    # 75.0f
+
+    const/high16 v6, 0x42700000    # 60.0f
+
+    invoke-direct {{v3, v5, v4, v6}}, LRe/b;-><init>(IFF)V
+
+    const/16 v4, 0x1c
+
+    invoke-virtual {{p0, v4, v0}}, Landroid/util/SparseArray;->put(ILjava/lang/Object;)V
+
+    const/16 v0, 0x23
+
+    invoke-virtual {{p0, v0, v1}}, Landroid/util/SparseArray;->put(ILjava/lang/Object;)V
+
+    const/16 v0, 0x32
+
+    invoke-virtual {{p0, v0, v2}}, Landroid/util/SparseArray;->put(ILjava/lang/Object;)V
+
+    const/16 v0, 0x4b
+
+    invoke-virtual {{p0, v0, v3}}, Landroid/util/SparseArray;->put(ILjava/lang/Object;)V
+
+    return-object p0
+.end method
+
+# Pro exposure time range
+.method public Q0()Ljava/lang/String;
+    .registers 1
+
+    const-string p0, "167:125000:30000000000;180:125000:125000000;164:125000:125000000;169:125000:30000000000"
+
+    return-object p0
+.end method
+
+# Mode feature matrix j5() (Dada a8())
+.method public j5()Landroid/util/SparseArray;
+    .registers 5
+    .annotation system Ldalvik/annotation/Signature;
+        value = {{
+            "()",
+            "Landroid/util/SparseArray<",
+            "[",
+            "Ljava/lang/Integer;",
+            ">;"
+        }}
+    .end annotation
+
+    new-instance p0, Landroid/util/SparseArray;
+
+    const/4 v0, 0x5
+
+    invoke-direct {{p0, v0}}, Landroid/util/SparseArray;-><init>(I)V
+
+    const/16 v0, 0x9
+
+    invoke-static {{v0}}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+
+    move-result-object v0
+
+    filled-new-array {{v0}}, [Ljava/lang/Integer;
+
+    move-result-object v1
+
+    const/16 v2, 0xa2
+
+    invoke-virtual {{p0, v2, v1}}, Landroid/util/SparseArray;->put(ILjava/lang/Object;)V
+
+    const/16 v1, 0x13
+
+    invoke-static {{v1}}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+
+    move-result-object v1
+
+    filled-new-array {{v1, v0}}, [Ljava/lang/Integer;
+
+    move-result-object v2
+
+    const/16 v3, 0xa3
+
+    invoke-virtual {{p0, v3, v2}}, Landroid/util/SparseArray;->put(ILjava/lang/Object;)V
+
+    filled-new-array {{v1}}, [Ljava/lang/Integer;
+
+    move-result-object v1
+
+    const/16 v2, 0xad
+
+    invoke-virtual {{p0, v2, v1}}, Landroid/util/SparseArray;->put(ILjava/lang/Object;)V
+
+    filled-new-array {{v0}}, [Ljava/lang/Integer;
+
+    move-result-object v1
+
+    const/16 v2, 0xba
+
+    invoke-virtual {{p0, v2, v1}}, Landroid/util/SparseArray;->put(ILjava/lang/Object;)V
+
+    filled-new-array {{v0}}, [Ljava/lang/Integer;
+
+    move-result-object v0
+
+    const/16 v1, 0xbc
+
+    invoke-virtual {{p0, v1, v0}}, Landroid/util/SparseArray;->put(ILjava/lang/Object;)V
+
+    return-object p0
+.end method
+
+# Default mode bar G() (Common/Dada)
+.method public G()[I
+    .registers 1
+
+    const/4 p0, 0x6
+
+    new-array p0, p0, [I
+
+    fill-array-data p0, :array_8
+
+    return-object p0
+
+    nop
+
+    :array_8
+    .array-data 4
+        0xa7
+        0xa2
+        0xa3
+        0xab
+        0xba
+        0xfe
+    .end array-data
+.end method
+
+# Disable Hongkong rear-subscreen / 3.2x MasterLive / 8K60 overrides
+.method public Y0()Landroid/util/SparseArray;
+    .registers 1
+    .annotation system Ldalvik/annotation/Signature;
+        value = {{
+            "()",
+            "Landroid/util/SparseArray<",
+            "[",
+            "Ljava/lang/Float;",
+            ">;"
+        }}
+    .end annotation
+
+    const/4 p0, 0x0
+
+    return-object p0
+.end method
+
+.method public c0()Ljava/util/Map;
+    .registers 1
+    .annotation system Ldalvik/annotation/Signature;
+        value = {{
+            "()",
+            "Ljava/util/Map<",
+            "Ljava/lang/String;",
+            "LRe/a;",
+            ">;"
+        }}
+    .end annotation
+
+    const/4 p0, 0x0
+
+    return-object p0
+.end method
+
+.method public W0()Ljava/util/ArrayList;
+    .registers 2
+
+    new-instance p0, Ljava/util/ArrayList;
+
+    invoke-direct {{p0}}, Ljava/util/ArrayList;-><init>()V
+
+    const/16 v0, 0x1e
+
+    invoke-static {{v0}}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+
+    move-result-object v0
+
+    invoke-virtual {{p0, v0}}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+
+    return-object p0
+.end method
+
+# CommonFlagship / Common hardware values matching Dada (v710)
+.method public B5()I
+    .registers 1
+
+    const/4 p0, 0x4
+
+    return p0
+.end method
+
+.method public I5()I
+    .registers 1
+
+    const/16 p0, 0xf
+
+    return p0
+.end method
+
+.method public T0()I
+    .registers 1
+
+    const/4 p0, 0x1
+
+    return p0
+.end method
+
+.method public H0()I
+    .registers 1
+
+    const/4 p0, 0x1
+
+    return p0
+.end method
+
+.method public M()F
+    .registers 1
+
+    const/high16 p0, 0x41000000    # 8.0f
+
+    return p0
+.end method
+
+.method public O()I
+    .registers 1
+
+    const/16 p0, 0x3e8
+
+    return p0
+.end method
+
+.method public v()I
+    .registers 1
+
+    const p0, 0x650001
+
+    return p0
+.end method
+
+.method public r0()[Ljava/lang/String;
+    .registers 1
+
+    const-string p0, "render_engine"
+
+    filled-new-array {{p0}}, [Ljava/lang/String;
+
+    move-result-object p0
+
+    return-object p0
+.end method
+
+.method public n1()F
+    .registers 1
+
+    const/high16 p0, 0x41a00000    # 20.0f
+
+    return p0
+.end method
+
+.method public p0()F
+    .registers 1
+
+    const/high16 p0, 0x3f800000    # 1.0f
+
+    return p0
+.end method
+
+.method public x()I
+    .registers 1
+
+    const/16 p0, 0x12c
+
+    return p0
+.end method
+
+.method public f1()[J
+    .registers 1
+
+    const/4 p0, 0x0
+
+    return-object p0
+.end method
+
+# ASD flash/lowlight lux thresholds matching CommonFlagship/Dada
+.method public o()I
+    .registers 1
+
+    const/16 p0, 0x186
+
+    return p0
+.end method
+
+.method public p()I
+    .registers 1
+
+    const/16 p0, 0x168
+
+    return p0
+.end method
+
+.method public q()I
+    .registers 1
+
+    const/16 p0, 0x168
+
+    return p0
+.end method
+
+.method public r()I
+    .registers 1
+
+    const/16 p0, 0x12c
+
+    return p0
+.end method
+
+.method public s()I
+    .registers 1
+
+    const/16 p0, 0x186
+
+    return p0
+.end method
+
+.method public t()I
+    .registers 1
+
+    const/16 p0, 0x15e
+
+    return p0
+.end method
+
+.method public n()[[I
+    .registers 3
+
+    invoke-virtual {{p0}}, L{CM_OBF};->q()I
+
+    move-result v0
+
+    invoke-virtual {{p0}}, L{CM_OBF};->s()I
+
+    move-result v1
+
+    invoke-virtual {{p0}}, L{CM_OBF};->M4()I
+
+    move-result p0
+
+    filled-new-array {{v0, v1, p0}}, [I
+
+    move-result-object p0
+
+    filled-new-array {{p0}}, [[I
+
+    move-result-object p0
+
+    return-object p0
+.end method
+
+.method public u()[[I
+    .registers 3
+
+    invoke-virtual {{p0}}, L{CM_OBF};->r()I
+
+    move-result v0
+
+    invoke-virtual {{p0}}, L{CM_OBF};->t()I
+
+    move-result v1
+
+    invoke-virtual {{p0}}, L{CM_OBF};->M4()I
+
+    move-result p0
+
+    filled-new-array {{v0, v1, p0}}, [I
+
+    move-result-object p0
+
+    filled-new-array {{p0}}, [[I
+
+    move-result-object p0
+
+    return-object p0
+.end method
+"""
+    dst.write_text(smali)
+    print(f"Wrote {dst} ({len(smali)} chars)")
+
+def patch_obfu_res_fallback():
+    p = SMALI_DIR / "classes3/Mf/a.smali"
+    txt = p.read_text()
+    if "catch Ljava/io/FileNotFoundException;" in txt:
+        print("Mf/a.smali already patched")
+        return
+    old = """    if-eqz v0, :cond_1a
+
+    const/4 p2, 0x0
+
+    invoke-static {p0, p1, p2}, LMf/a;->c(Landroid/content/res/Resources;ILjava/lang/Integer;)Landroid/graphics/drawable/Drawable;
+
+    move-result-object p0
+
+    return-object p0
+
+    :cond_1a"""
+    new = """    if-eqz v0, :cond_1a
+
+    :try_start_0
+    const/4 v0, 0x0
+
+    invoke-static {p0, p1, v0}, LMf/a;->c(Landroid/content/res/Resources;ILjava/lang/Integer;)Landroid/graphics/drawable/Drawable;
+
+    move-result-object v0
+
+    return-object v0
+    :try_end_0
+    .catch Ljava/io/FileNotFoundException; {:try_start_0 .. :try_end_0} :cond_1a
+
+    :cond_1a"""
+    assert old in txt, "Failed to match Mf/a.smali obfu_res target block"
+    p.write_text(txt.replace(old, new, 1))
+    print("Patched Mf/a.smali (obfu_res FileNotFoundException fallback)")
+
+def patch_dng_thumbnail():
+    p = SMALI_DIR / "classes/l7/A.smali"
+    txt = p.read_text()
+    if "embedPreviewThumb" in txt:
+        print("l7/A.smali already patched")
+        return
+    # 1. Hook writeJpeg failure to call embedPreviewThumb
+    old1 = """    const-string v1, "Failed to call method: writeJpeg , "
+
+    invoke-static {v11, v1, v0}, Lcom/android/camera/log/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)V"""
+    new1 = old1 + """
+
+    move-object/from16 v1, v30
+
+    invoke-static {v8, v1}, Ll7/A;->embedPreviewThumb(Landroid/hardware/camera2/DngCreator;Ljava/nio/ByteBuffer;)V"""
+    assert old1 in txt, "Failed to match l7/A.smali writeJpeg catch block"
+    txt = txt.replace(old1, new1, 1)
+
+    # 2. Set "Xiaomi Ultra RAW" description before writeInputStream when 14-bit high bytes detected
+    old2 = """    :cond_1d0
+    new-instance v0, Landroid/util/Size;
+
+    invoke-direct {v0, v13, v14}, Landroid/util/Size;-><init>(II)V"""
+    new2 = """    :cond_1d0
+    invoke-virtual {v6}, Ljava/nio/ByteBuffer;->duplicate()Ljava/nio/ByteBuffer;
+
+    move-result-object v0
+
+    invoke-virtual {v0}, Ljava/nio/Buffer;->remaining()I
+
+    move-result v1
+
+    const/high16 v4, 0x10000
+
+    invoke-static {v1, v4}, Ljava/lang/Math;->min(II)I
+
+    move-result v1
+
+    invoke-virtual {v0}, Ljava/nio/Buffer;->position()I
+
+    move-result v4
+
+    const/4 v7, 0x1
+
+    :cond_dada_ultra_raw_scan
+    if-ge v7, v1, :cond_dada_ultra_raw_description_done
+
+    add-int v9, v4, v7
+
+    invoke-virtual {v0, v9}, Ljava/nio/ByteBuffer;->get(I)B
+
+    move-result v9
+
+    and-int/lit16 v9, v9, 0xff
+
+    add-int/lit8 v9, v9, -0x3
+
+    if-lez v9, :cond_dada_ultra_raw_next
+
+    const-string v9, "Xiaomi Ultra RAW"
+
+    invoke-virtual {v8, v9}, Landroid/hardware/camera2/DngCreator;->setDescription(Ljava/lang/String;)Landroid/hardware/camera2/DngCreator;
+
+    goto :cond_dada_ultra_raw_description_done
+
+    :cond_dada_ultra_raw_next
+    add-int/lit8 v7, v7, 0x2
+
+    goto :cond_dada_ultra_raw_scan
+
+    :cond_dada_ultra_raw_description_done
+    new-instance v0, Landroid/util/Size;
+
+    invoke-direct {v0, v13, v14}, Landroid/util/Size;-><init>(II)V"""
+    assert old2 in txt, "Failed to match l7/A.smali writeInputStream block"
+    txt = txt.replace(old2, new2, 1)
+
+    # 3. Append embedPreviewThumb helper method
+    helper = """
+
+.method private static embedPreviewThumb(Landroid/hardware/camera2/DngCreator;Ljava/nio/ByteBuffer;)V
+    .locals 7
+
+    if-eqz p0, :cond_5
+
+    if-nez p1, :cond_0
+
+    goto :goto_2
+
+    :cond_0
+    :try_start_0
+    invoke-virtual {p1}, Ljava/nio/ByteBuffer;->duplicate()Ljava/nio/ByteBuffer;
+
+    move-result-object v0
+
+    invoke-virtual {v0}, Ljava/nio/Buffer;->remaining()I
+
+    move-result v1
+
+    if-gtz v1, :cond_1
+
+    return-void
+
+    :cond_1
+    new-array v2, v1, [B
+
+    invoke-virtual {v0, v2}, Ljava/nio/ByteBuffer;->get([B)Ljava/nio/ByteBuffer;
+
+    new-instance v0, Landroid/graphics/BitmapFactory$Options;
+
+    invoke-direct {v0}, Landroid/graphics/BitmapFactory$Options;-><init>()V
+
+    const/4 v3, 0x1
+
+    iput-boolean v3, v0, Landroid/graphics/BitmapFactory$Options;->inJustDecodeBounds:Z
+
+    const/4 v4, 0x0
+
+    invoke-static {v2, v4, v1, v0}, Landroid/graphics/BitmapFactory;->decodeByteArray([BIILandroid/graphics/BitmapFactory$Options;)Landroid/graphics/Bitmap;
+
+    iget v5, v0, Landroid/graphics/BitmapFactory$Options;->outWidth:I
+
+    iget v6, v0, Landroid/graphics/BitmapFactory$Options;->outHeight:I
+
+    if-lez v5, :cond_5
+
+    if-gtz v6, :cond_2
+
+    goto :goto_2
+
+    :cond_2
+    invoke-static {v5, v6}, Ljava/lang/Math;->max(II)I
+
+    move-result v5
+
+    :goto_0
+    div-int v6, v5, v3
+
+    const/16 v4, 0x200
+
+    if-le v6, v4, :cond_3
+
+    mul-int/lit8 v3, v3, 0x2
+
+    goto :goto_0
+
+    :cond_3
+    const/4 v4, 0x0
+
+    iput-boolean v4, v0, Landroid/graphics/BitmapFactory$Options;->inJustDecodeBounds:Z
+
+    iput v3, v0, Landroid/graphics/BitmapFactory$Options;->inSampleSize:I
+
+    sget-object v3, Landroid/graphics/Bitmap$Config;->ARGB_8888:Landroid/graphics/Bitmap$Config;
+
+    iput-object v3, v0, Landroid/graphics/BitmapFactory$Options;->inPreferredConfig:Landroid/graphics/Bitmap$Config;
+
+    invoke-static {v2, v4, v1, v0}, Landroid/graphics/BitmapFactory;->decodeByteArray([BIILandroid/graphics/BitmapFactory$Options;)Landroid/graphics/Bitmap;
+
+    move-result-object v0
+
+    if-nez v0, :cond_4
+
+    return-void
+
+    :cond_4
+    invoke-virtual {v0}, Landroid/graphics/Bitmap;->getWidth()I
+
+    move-result v1
+
+    invoke-virtual {v0}, Landroid/graphics/Bitmap;->getHeight()I
+
+    move-result v2
+
+    const/high16 v3, 0x43800000    # 256.0f
+
+    invoke-static {v1, v2}, Ljava/lang/Math;->max(II)I
+
+    move-result v4
+
+    int-to-float v4, v4
+
+    div-float/2addr v3, v4
+
+    int-to-float v1, v1
+
+    mul-float/2addr v1, v3
+
+    invoke-static {v1}, Ljava/lang/Math;->round(F)I
+
+    move-result v1
+
+    const/4 v4, 0x1
+
+    invoke-static {v4, v1}, Ljava/lang/Math;->max(II)I
+
+    move-result v1
+
+    const/16 v5, 0x100
+
+    invoke-static {v5, v1}, Ljava/lang/Math;->min(II)I
+
+    move-result v1
+
+    int-to-float v2, v2
+
+    mul-float/2addr v2, v3
+
+    invoke-static {v2}, Ljava/lang/Math;->round(F)I
+
+    move-result v2
+
+    invoke-static {v4, v2}, Ljava/lang/Math;->max(II)I
+
+    move-result v2
+
+    invoke-static {v5, v2}, Ljava/lang/Math;->min(II)I
+
+    move-result v2
+
+    invoke-static {v0, v1, v2, v4}, Landroid/graphics/Bitmap;->createScaledBitmap(Landroid/graphics/Bitmap;IIZ)Landroid/graphics/Bitmap;
+
+    move-result-object v1
+
+    if-eq v1, v0, :cond_6
+
+    invoke-virtual {v0}, Landroid/graphics/Bitmap;->recycle()V
+
+    goto :goto_1
+
+    :cond_6
+    :goto_1
+    invoke-virtual {p0, v1}, Landroid/hardware/camera2/DngCreator;->setThumbnail(Landroid/graphics/Bitmap;)Landroid/hardware/camera2/DngCreator;
+
+    invoke-virtual {v1}, Landroid/graphics/Bitmap;->recycle()V
+    :try_end_0
+    .catchall {:try_start_0 .. :try_end_0} :catchall_0
+
+    goto :goto_2
+
+    :catchall_0
+    move-exception v0
+
+    const-string v1, "Storage"
+
+    const-string v2, "embedPreviewThumb failed"
+
+    invoke-static {v1, v2, v0}, Lcom/android/camera/log/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)V
+
+    :cond_5
+    :goto_2
+    return-void
+.end method
+"""
+    p.write_text(txt + helper)
+    print("Patched l7/A.smali (DNG SubIFD[0] thumbnail + Xiaomi Ultra RAW description)")
+
+def place_centered_rgba(canvas_sz: int, layer: Image.Image, target_sz: int) -> Image.Image:
+    canvas = Image.new("RGBA", (canvas_sz, canvas_sz), (0, 0, 0, 0))
+    scaled = layer.resize((target_sz, target_sz), Image.Resampling.LANCZOS)
+    off = (canvas_sz - target_sz) // 2
+    if off >= 0:
+        canvas.alpha_composite(scaled, (off, off))
+    else:
+        crop_off = -off
+        sb = scaled.getbbox()
+        assert sb and sb[0] >= crop_off and sb[1] >= crop_off and sb[2] <= crop_off + canvas_sz and sb[3] <= crop_off + canvas_sz, f"Clipped: {sb}"
+        cropped = scaled.crop((crop_off, crop_off, crop_off + canvas_sz, crop_off + canvas_sz))
+        canvas.alpha_composite(cropped, (0, 0))
+    return canvas
+
+def port_coloros_icons():
+    s_fg, s_mono = 0.96, 1.524
+    recbg = Image.open(ICON_SRC / "recbg.png").convert("RGBA")
+    recfg = Image.open(ICON_SRC / "recfg.png").convert("RGBA")
+    mono = Image.open(ICON_SRC / "monochrome.png").convert("RGBA")
+    res_dir = APKTOOL_DIR / "res"
+    adaptive = {"mipmap-xhdpi": (216, 144), "mipmap-xxhdpi": (324, 216), "mipmap-xxxhdpi": (432, 288)}
+    legacy = {"mipmap-xhdpi": 235, "mipmap-xxhdpi": 470, "mipmap-xxxhdpi": 705}
+    for folder, (canvas_sz, inner_sz) in adaptive.items():
+        od = res_dir / folder
+        od.mkdir(parents=True, exist_ok=True)
+        recbg.resize((canvas_sz, canvas_sz), Image.Resampling.LANCZOS).save(od / "fja_bg.png", "PNG")
+        place_centered_rgba(canvas_sz, recfg, round(inner_sz * s_fg)).save(od / "fja_fg.png", "PNG")
+        place_centered_rgba(canvas_sz, mono, round(inner_sz * s_mono)).save(od / "fja_mono.png", "PNG")
+        lsz = legacy[folder]
+        leg_bg = recbg.resize((lsz, lsz), Image.Resampling.LANCZOS)
+        leg_fg_sz = round(lsz * s_fg)
+        leg_fg = recfg.resize((leg_fg_sz, leg_fg_sz), Image.Resampling.LANCZOS)
+        leg_off = (lsz - leg_fg_sz) // 2
+        leg_bg.alpha_composite(leg_fg, (leg_off, leg_off))
+        leg_bg.convert("RGB").save(od / "fja.webp", "WEBP", lossless=True)
+    anydpi = res_dir / "mipmap-anydpi-v26"
+    anydpi.mkdir(parents=True, exist_ok=True)
+    (anydpi / "fja.xml").write_text(
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+        '    <background android:drawable="@mipmap/fja_bg" />\n'
+        '    <foreground android:drawable="@mipmap/fja_fg" />\n'
+        '    <monochrome android:drawable="@mipmap/fja_mono" />\n'
+        '</adaptive-icon>\n'
+    )
+    mf_path = APKTOOL_DIR / "AndroidManifest.xml"
+    mf = mf_path.read_text()
+    if 'android:roundIcon="@mipmap/fja"' not in mf:
+        mf_new, cnt = re.subn(r'(android:icon="@mipmap/fja")', r'\1 android:roundIcon="@mipmap/fja"', mf, count=1)
+        assert cnt == 1, "Failed to inject android:roundIcon into AndroidManifest.xml"
+        mf_path.write_text(mf_new)
+    print("Ported ColorOS 17 Classic & Flux adaptive icons (fja, S_FG=0.96, S_MONO=1.524)")
+
+def assemble_and_sign(dex_only=False, dex_targets=("classes", "classes3")):
+    # 1. Reassemble patched dexes
+    rebuilt_dex = {}
+    for dname in dex_targets:
+        dex_file = f"{dname}.dex"
+        out_dex = OUT_DIR / dex_file
+        run([str(TOOLS / "smali"), "a", "--api", "35", "-o", str(out_dex), str(SMALI_DIR / dname)])
+        shutil.copy2(out_dex, APKTOOL_DIR / dex_file)
+        rebuilt_dex[dex_file] = out_dex
+
+    repacked_apk = OUT_DIR / "MiuiCamera_68_repacked.apk"
+    if dex_only and repacked_apk.exists():
+        # Fast DEX swap into existing repacked APK (preserves rebuilt resources, icons, and 57 mirrored obfu_res)
+        tmp_apk = OUT_DIR / "MiuiCamera_68_repacked_new.apk"
+        with zipfile.ZipFile(repacked_apk, "r") as zin, zipfile.ZipFile(tmp_apk, "w") as zout:
+            for info in zin.infolist():
+                if info.filename in rebuilt_dex:
+                    data = rebuilt_dex[info.filename].read_bytes()
+                else:
+                    data = zin.read(info.filename)
+                zi = zipfile.ZipInfo(info.filename)
+                zi.date_time = info.date_time
+                zi.external_attr = info.external_attr
+                zi.compress_type = zipfile.ZIP_STORED if info.filename.endswith((".so", ".dex", ".arsc")) else info.compress_type
+                zout.writestr(zi, data, compress_type=zi.compress_type)
+        tmp_apk.replace(repacked_apk)
+        print(f"Fast DEX-only repack updated {sorted(rebuilt_dex.keys())}")
+    else:
+        # 2. Rebuild APK with apktool 2.11.1 (uses its built-in patched aapt2 supporting $-prefixed inline drawables)
+        unsigned_apk = OUT_DIR / "MiuiCamera_68_unsigned.apk"
+        run(["java", "-jar", str(P / "tools/apktool_2.11.1.jar"), "b", "-o", str(unsigned_apk), str(APKTOOL_DIR)])
+
+        # 2b. Map all 57 assets/obfu_res/<orig_path> -> assets/obfu_res/<new_path> so encrypted Leica icons load 100% natively!
+        def parse_res_paths(apk_path):
+            r = subprocess.run([str(TOOLS / "aapt2"), "dump", "resources", str(apk_path)], capture_output=True, text=True, check=True)
+            res_map = {}
+            cur_id = None
+            for line in r.stdout.splitlines():
+                m1 = re.match(r'\s*resource\s+(0x[0-9a-fA-F]+)\s+\S+', line)
+                if m1:
+                    cur_id = m1.group(1).lower()
+                elif cur_id:
+                    m2 = re.search(r'\(file\)\s+(res/\S+)', line)
+                    if m2:
+                        res_map.setdefault(cur_id, []).append(m2.group(1))
+            return res_map
+
+        orig_rmap = parse_res_paths(ORIG_APK)
+        new_rmap = parse_res_paths(unsigned_apk)
+        extra_obfu = {}
+        with zipfile.ZipFile(ORIG_APK, "r") as zorig:
+            orig_obfu = {n[len("assets/obfu_res/"):]: zorig.read(n) for n in zorig.namelist() if n.startswith("assets/obfu_res/")}
+        for rid, orig_paths in orig_rmap.items():
+            for op in orig_paths:
+                if op in orig_obfu and rid in new_rmap:
+                    for np in new_rmap[rid]:
+                        target_name = f"assets/obfu_res/{np}"
+                        if target_name not in extra_obfu:
+                            extra_obfu[target_name] = orig_obfu[op]
+        print(f"Mapped {len(extra_obfu)} encrypted obfu_res paths to rebuilt res/ paths")
+
+        # 3. Verify compression of .so, .dex, resources.arsc & repack clean so all .so & .dex & resources.arsc are STORED!
+        written_names = set()
+        with zipfile.ZipFile(unsigned_apk, "r") as zin, zipfile.ZipFile(repacked_apk, "w") as zout:
+            for info in zin.infolist():
+                if info.filename.startswith("META-INF/") and (info.filename.endswith((".SF", ".RSA", ".DSA", ".EC")) or info.filename == "META-INF/MANIFEST.MF"):
+                    continue
+                data = zin.read(info.filename)
+                zi = zipfile.ZipInfo(info.filename)
+                zi.date_time = (2009, 1, 1, 0, 0, 0)
+                zi.external_attr = info.external_attr
+                if (info.filename.endswith((".so", ".dex", ".arsc")) or info.compress_type == zipfile.ZIP_STORED):
+                    zi.compress_type = zipfile.ZIP_STORED
+                else:
+                    zi.compress_type = zipfile.ZIP_DEFLATED
+                zout.writestr(zi, data, compress_type=zi.compress_type)
+                written_names.add(info.filename)
+            for ename, edata in sorted(extra_obfu.items()):
+                if ename not in written_names:
+                    zi = zipfile.ZipInfo(ename)
+                    zi.date_time = (2009, 1, 1, 0, 0, 0)
+                    zi.compress_type = zipfile.ZIP_DEFLATED
+                    zout.writestr(zi, edata, compress_type=zipfile.ZIP_DEFLATED)
+
+    # 4. 16KB zipalign
+    aligned_apk = OUT_DIR / "MiuiCamera_68_aligned.apk"
+    run([str(TOOLS / "zipalign"), "-f", "-P", "16", "4", str(repacked_apk), str(aligned_apk)])
+    run([str(TOOLS / "zipalign"), "-c", "-P", "16", "4", str(aligned_apk)])
+
+    # 5. Sign V2+V3 (NO v1, NO v4/.idsig!) with Project1 release key
+    final_apk = OUT_DIR / "MiuiCamera.apk"
+    run([
+        str(TOOLS / "apksigner"), "sign",
+        "--ks", os.environ.get("CAM68_KEYSTORE", str(P / "keys/release.p12")),
+        "--ks-type", "PKCS12",
+        "--ks-key-alias", os.environ.get("CAM68_KEY_ALIAS", "release"),
+        "--ks-pass", f"file:{os.environ.get('CAM68_KS_PASS_FILE', str(P / 'keys/release.pass'))}",
+        "--v1-signing-enabled", "false",
+        "--v2-signing-enabled", "true",
+        "--v3-signing-enabled", "true",
+        "--v4-signing-enabled", "false",
+        "--out", str(final_apk),
+        str(aligned_apk),
+    ])
+    run([str(TOOLS / "apksigner"), "verify", "--verbose", "--print-certs", str(final_apk)])
+    print(f"SUCCESS: Built {final_apk} ({final_apk.stat().st_size:,} B)")
+
+def patch_watermark_model():
+    # 1. classes2/bv/a.smali: fallback "XIAOMI PHONE" -> "Xiaomi 15" when ro.product.marketname is empty
+    p1 = SMALI_DIR / "classes2/bv/a.smali"
+    t1 = p1.read_text()
+    if 'const-string v1, "XIAOMI PHONE"' in t1:
+        p1.write_text(t1.replace('const-string v1, "XIAOMI PHONE"', 'const-string v1, "Xiaomi 15"', 1))
+        print("Patched classes2/bv/a.smali (watermark marketname -> Xiaomi 15)")
+    else:
+        print("classes2/bv/a.smali already patched")
+
+    # 2. classes3/Pe/c.smali: fallback Build.MODEL ("PLZ110" on ColorOS) -> "Xiaomi 15" for LPe/c;->h
+    p2 = SMALI_DIR / "classes3/Pe/c.smali"
+    t2 = p2.read_text()
+    old_blk = (
+        '    sget-object v0, Landroid/os/Build;->MODEL:Ljava/lang/String;\n'
+        '\n'
+        '    const-string/jumbo v3, "ro.product.marketname"\n'
+    )
+    new_blk = (
+        '    const-string v0, "Xiaomi 15"\n'
+        '\n'
+        '    const-string/jumbo v3, "ro.product.marketname"\n'
+    )
+    if old_blk in t2:
+        p2.write_text(t2.replace(old_blk, new_blk, 1))
+        print("Patched classes3/Pe/c.smali (LPe/c;->h fallback -> Xiaomi 15)")
+    else:
+        print("classes3/Pe/c.smali already patched")
+
+def patch_cta_clean_flash():
+    # Force LTh/c;->c()Z -> true (6.8 equivalent of libNyako_hook_default ei.c.c) so clean flash never stalls on MIUI CTA
+    p = SMALI_DIR / "classes5/Th/c.smali"
+    t = p.read_text()
+    old = (
+        '.method public static c()Z\n'
+        '    .registers 1\n'
+        '\n'
+        '    invoke-static {}, LTh/c;->b()LTh/b;\n'
+        '\n'
+        '    move-result-object v0\n'
+        '\n'
+        '    invoke-virtual {v0}, LTh/b;->c()Z\n'
+        '\n'
+        '    move-result v0\n'
+        '\n'
+        '    return v0\n'
+        '.end method'
+    )
+    new = (
+        '.method public static c()Z\n'
+        '    .registers 1\n'
+        '\n'
+        '    const/4 v0, 0x1\n'
+        '\n'
+        '    return v0\n'
+        '.end method'
+    )
+    if old in t:
+        p.write_text(t.replace(old, new, 1))
+        print("Patched classes5/Th/c.smali (CTA c()Z -> true for clean flash)")
+    else:
+        print("classes5/Th/c.smali already patched")
+
+def patch_coloros_gallery():
+    # 1. AndroidManifest.xml: add com.coloros.gallery3d to <queries> for Android 17 package visibility
+    mf_path = APKTOOL_DIR / "AndroidManifest.xml"
+    mf = mf_path.read_text()
+    if 'android:name="com.coloros.gallery3d"' not in mf:
+        target = '<package android:name="com.miui.gallery"/>'
+        assert target in mf, "Failed to find com.miui.gallery in AndroidManifest.xml <queries>"
+        mf = mf.replace(target, target + '\n        <package android:name="com.coloros.gallery3d"/>', 1)
+        mf_path.write_text(mf)
+        print("Patched AndroidManifest.xml (<queries> += com.coloros.gallery3d)")
+    else:
+        print("AndroidManifest.xml <queries> already has com.coloros.gallery3d")
+
+    # 2. classes/E1/X3.smali: target com.coloros.gallery3d directly with REVIEW + explicit MIME + FLAG_GRANT_READ_URI_PERMISSION
+    p_x3 = SMALI_DIR / "classes/E1/X3.smali"
+    t_x3 = p_x3.read_text()
+    old_x3 = (
+        '    if-eqz v1, :cond_39\n'
+        '\n'
+        '    new-instance v1, Landroid/content/Intent;\n'
+        '\n'
+        '    const-string v5, "com.android.camera.action.SPILIT_SCREEN_REVIEW"\n'
+        '\n'
+        '    invoke-direct {v1, v5, p2}, Landroid/content/Intent;-><init>(Ljava/lang/String;Landroid/net/Uri;)V\n'
+        '\n'
+        '    const p2, 0x10009000\n'
+        '\n'
+        '    invoke-virtual {v1, p2}, Landroid/content/Intent;->setFlags(I)Landroid/content/Intent;\n'
+        '\n'
+        '    goto :goto_45\n'
+        '\n'
+        '    :cond_39\n'
+        '    new-array v1, v4, [Ljava/lang/Object;\n'
+        '\n'
+        '    const-string v6, "gotoGallery: com.android.camera.action.REVIEW"\n'
+        '\n'
+        '    invoke-static {v3, v6, v1}, Lcom/android/camera/log/Log;->d(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V\n'
+        '\n'
+        '    new-instance v1, Landroid/content/Intent;\n'
+        '\n'
+        '    invoke-direct {v1, v5, p2}, Landroid/content/Intent;-><init>(Ljava/lang/String;Landroid/net/Uri;)V\n'
+        '\n'
+        '    :goto_45\n'
+        '    const-string p2, "com.miui.gallery"\n'
+        '\n'
+        '    invoke-virtual {v1, p2}, Landroid/content/Intent;->setPackage(Ljava/lang/String;)Landroid/content/Intent;'
+    )
+    new_x3 = (
+        '    if-eqz v1, :cond_39\n'
+        '\n'
+        '    new-instance v1, Landroid/content/Intent;\n'
+        '\n'
+        '    invoke-direct {v1, v5, p2}, Landroid/content/Intent;-><init>(Ljava/lang/String;Landroid/net/Uri;)V\n'
+        '\n'
+        '    const v6, 0x10009000\n'
+        '\n'
+        '    invoke-virtual {v1, v6}, Landroid/content/Intent;->setFlags(I)Landroid/content/Intent;\n'
+        '\n'
+        '    goto :goto_45\n'
+        '\n'
+        '    :cond_39\n'
+        '    new-array v1, v4, [Ljava/lang/Object;\n'
+        '\n'
+        '    const-string v6, "gotoGallery: com.android.camera.action.REVIEW"\n'
+        '\n'
+        '    invoke-static {v3, v6, v1}, Lcom/android/camera/log/Log;->d(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V\n'
+        '\n'
+        '    new-instance v1, Landroid/content/Intent;\n'
+        '\n'
+        '    invoke-direct {v1, v5, p2}, Landroid/content/Intent;-><init>(Ljava/lang/String;Landroid/net/Uri;)V\n'
+        '\n'
+        '    :goto_45\n'
+        '    if-eqz p1, :cond_dada_x3_img\n'
+        '\n'
+        '    iget-boolean v6, p1, LE1/k5;->h:Z\n'
+        '\n'
+        '    if-eqz v6, :cond_dada_x3_img\n'
+        '\n'
+        '    const-string v6, "video/*"\n'
+        '\n'
+        '    goto :goto_dada_x3_mime\n'
+        '\n'
+        '    :cond_dada_x3_img\n'
+        '    const-string v6, "image/*"\n'
+        '\n'
+        '    :goto_dada_x3_mime\n'
+        '    invoke-virtual {v1, p2, v6}, Landroid/content/Intent;->setDataAndType(Landroid/net/Uri;Ljava/lang/String;)Landroid/content/Intent;\n'
+        '\n'
+        '    const-string p2, "com.coloros.gallery3d"\n'
+        '\n'
+        '    invoke-virtual {v1, p2}, Landroid/content/Intent;->setPackage(Ljava/lang/String;)Landroid/content/Intent;\n'
+        '\n'
+        '    invoke-virtual {v1, v2}, Landroid/content/Intent;->addFlags(I)Landroid/content/Intent;'
+    )
+    if old_x3 in t_x3:
+        p_x3.write_text(t_x3.replace(old_x3, new_x3, 1))
+        print("Patched classes/E1/X3.smali (direct REVIEW -> com.coloros.gallery3d)")
+    else:
+        assert "com.coloros.gallery3d" in t_x3, "Failed to match E1/X3.smali"
+        print("classes/E1/X3.smali already patched")
+
+    # 3. classes/E1/s2.smali: replace dead com.miui.gallery.action.BIND_SERVICE with one-shot ColorOS Gallery pre-warm
+    p_s2 = SMALI_DIR / "classes/E1/s2.smali"
+    t_s2 = p_s2.read_text()
+    old_s2 = (
+        '    new-instance v1, Landroid/content/Intent;\n'
+        '\n'
+        '    const-string v4, "com.miui.gallery.action.BIND_SERVICE"\n'
+        '\n'
+        '    invoke-direct {v1, v4}, Landroid/content/Intent;-><init>(Ljava/lang/String;)V\n'
+        '\n'
+        '    const-string v4, "com.miui.gallery"\n'
+        '\n'
+        '    invoke-virtual {v1, v4}, Landroid/content/Intent;->setPackage(Ljava/lang/String;)Landroid/content/Intent;\n'
+        '\n'
+        '    const-string/jumbo v4, "source"\n'
+        '\n'
+        '    invoke-virtual {v2}, Landroid/content/Context;->getPackageName()Ljava/lang/String;\n'
+        '\n'
+        '    move-result-object v2\n'
+        '\n'
+        '    invoke-virtual {v1, v4, v2}, Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;\n'
+        '\n'
+        '    invoke-static {}, Lcom/xiaomi/camera/basic/Global;->getContext()Landroid/content/Context;\n'
+        '\n'
+        '    move-result-object v2\n'
+        '\n'
+        '    iget-object v4, v0, LE1/X3;->f:LE1/X3$a;\n'
+        '\n'
+        '    const/4 v6, 0x5\n'
+        '\n'
+        '    invoke-virtual {v2, v1, v4, v6}, Landroid/content/Context;->bindService(Landroid/content/Intent;Landroid/content/ServiceConnection;I)Z\n'
+        '\n'
+        '    iput-boolean v3, v0, LE1/X3;->c:Z'
+    )
+    new_s2 = (
+        '    invoke-static {}, Lcom/xiaomi/camera/basic/Global;->getContext()Landroid/content/Context;\n'
+        '\n'
+        '    move-result-object v2\n'
+        '\n'
+        '    invoke-virtual {v2}, Landroid/content/Context;->getContentResolver()Landroid/content/ContentResolver;\n'
+        '\n'
+        '    move-result-object v2\n'
+        '\n'
+        '    const-string v4, "com.oppo.gallery3d.open.provider"\n'
+        '\n'
+        '    invoke-virtual {v2, v4}, Landroid/content/ContentResolver;->acquireUnstableContentProviderClient(Ljava/lang/String;)Landroid/content/ContentProviderClient;\n'
+        '\n'
+        '    move-result-object v2\n'
+        '\n'
+        '    if-eqz v2, :cond_4eb\n'
+        '\n'
+        '    invoke-virtual {v2}, Landroid/content/ContentProviderClient;->close()V'
+    )
+    if old_s2 in t_s2:
+        p_s2.write_text(t_s2.replace(old_s2, new_s2, 1))
+        print("Patched classes/E1/s2.smali (one-shot ColorOS Gallery pre-warm via GalleryOpenProvider)")
+    else:
+        assert "com.oppo.gallery3d.open.provider" in t_s2, "Failed to match E1/s2.smali"
+        print("classes/E1/s2.smali already patched")
+
+    # 4. classes/com/android/camera/Camera.smali: empty-thumbnail gallery launch -> com.coloros.gallery3d MAIN
+    p_cam = SMALI_DIR / "classes/com/android/camera/Camera.smali"
+    t_cam = p_cam.read_text()
+    old_cam = (
+        '    const-string v1, "gotoGallery: no gallery"\n'
+        '\n'
+        '    const-string v2, "com.miui.gallery"'
+    )
+    new_cam = (
+        '    const-string v1, "gotoGallery: no gallery"\n'
+        '\n'
+        '    const-string v2, "com.coloros.gallery3d"'
+    )
+    if old_cam in t_cam:
+        t_cam = t_cam.replace(old_cam, new_cam, 1)
+        t_cam = t_cam.replace('const-string v3, "com.miui.gallery.action.VIEW_EMPTY_PHOTO"', 'const-string v3, "android.intent.action.MAIN"', 1)
+        p_cam.write_text(t_cam)
+        print("Patched classes/com/android/camera/Camera.smali (empty gallery fallback -> com.coloros.gallery3d)")
+    else:
+        assert 'const-string v2, "com.coloros.gallery3d"' in t_cam, "Failed to match Camera.smali"
+        print("classes/com/android/camera/Camera.smali already patched")
+
+    # 5. classes8/Qm/g.smali: target com.coloros.gallery3d directly with REVIEW + MIME + FLAG_GRANT_READ_URI_PERMISSION
+    p_qg = SMALI_DIR / "classes8/Qm/g.smali"
+    t_qg = p_qg.read_text()
+    old_qg = (
+        '    if-eqz v1, :cond_37\n'
+        '\n'
+        '    new-instance v1, Landroid/content/Intent;\n'
+        '\n'
+        '    const-string v4, "com.android.camera.action.SPILIT_SCREEN_REVIEW"\n'
+        '\n'
+        '    invoke-direct {v1, v4, p3}, Landroid/content/Intent;-><init>(Ljava/lang/String;Landroid/net/Uri;)V\n'
+        '\n'
+        '    const p3, 0x10009000\n'
+        '\n'
+        '    invoke-virtual {v1, p3}, Landroid/content/Intent;->setFlags(I)Landroid/content/Intent;\n'
+        '\n'
+        '    goto :goto_45\n'
+        '\n'
+        '    :cond_37\n'
+        '    new-array v1, v3, [Ljava/lang/Object;\n'
+        '\n'
+        '    const-string v5, "GalleryHelper"\n'
+        '\n'
+        '    const-string v6, "gotoGallery: com.android.camera.action.REVIEW"\n'
+        '\n'
+        '    invoke-static {v5, v6, v1}, Lcom/android/camera/log/Log;->d(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V\n'
+        '\n'
+        '    new-instance v1, Landroid/content/Intent;\n'
+        '\n'
+        '    invoke-direct {v1, v4, p3}, Landroid/content/Intent;-><init>(Ljava/lang/String;Landroid/net/Uri;)V\n'
+        '\n'
+        '    :goto_45\n'
+        '    const-string p3, "com.miui.gallery"\n'
+        '\n'
+        '    invoke-virtual {v1, p3}, Landroid/content/Intent;->setPackage(Ljava/lang/String;)Landroid/content/Intent;'
+    )
+    new_qg = (
+        '    if-eqz v1, :cond_37\n'
+        '\n'
+        '    new-instance v1, Landroid/content/Intent;\n'
+        '\n'
+        '    invoke-direct {v1, v4, p3}, Landroid/content/Intent;-><init>(Ljava/lang/String;Landroid/net/Uri;)V\n'
+        '\n'
+        '    const v5, 0x10009000\n'
+        '\n'
+        '    invoke-virtual {v1, v5}, Landroid/content/Intent;->setFlags(I)Landroid/content/Intent;\n'
+        '\n'
+        '    goto :goto_45\n'
+        '\n'
+        '    :cond_37\n'
+        '    new-array v1, v3, [Ljava/lang/Object;\n'
+        '\n'
+        '    const-string v5, "GalleryHelper"\n'
+        '\n'
+        '    const-string v6, "gotoGallery: com.android.camera.action.REVIEW"\n'
+        '\n'
+        '    invoke-static {v5, v6, v1}, Lcom/android/camera/log/Log;->d(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V\n'
+        '\n'
+        '    new-instance v1, Landroid/content/Intent;\n'
+        '\n'
+        '    invoke-direct {v1, v4, p3}, Landroid/content/Intent;-><init>(Ljava/lang/String;Landroid/net/Uri;)V\n'
+        '\n'
+        '    :goto_45\n'
+        '    if-eqz p2, :cond_dada_qg_img\n'
+        '\n'
+        '    iget-boolean v5, p2, LE1/k5;->h:Z\n'
+        '\n'
+        '    if-eqz v5, :cond_dada_qg_img\n'
+        '\n'
+        '    const-string v5, "video/*"\n'
+        '\n'
+        '    goto :goto_dada_qg_mime\n'
+        '\n'
+        '    :cond_dada_qg_img\n'
+        '    const-string v5, "image/*"\n'
+        '\n'
+        '    :goto_dada_qg_mime\n'
+        '    invoke-virtual {v1, p3, v5}, Landroid/content/Intent;->setDataAndType(Landroid/net/Uri;Ljava/lang/String;)Landroid/content/Intent;\n'
+        '\n'
+        '    const-string p3, "com.coloros.gallery3d"\n'
+        '\n'
+        '    invoke-virtual {v1, p3}, Landroid/content/Intent;->setPackage(Ljava/lang/String;)Landroid/content/Intent;\n'
+        '\n'
+        '    invoke-virtual {v1, v2}, Landroid/content/Intent;->addFlags(I)Landroid/content/Intent;'
+    )
+    if old_qg in t_qg:
+        p_qg.write_text(t_qg.replace(old_qg, new_qg, 1))
+        print("Patched classes8/Qm/g.smali (direct REVIEW -> com.coloros.gallery3d)")
+    else:
+        assert "com.coloros.gallery3d" in t_qg, "Failed to match Qm/g.smali"
+        print("classes8/Qm/g.smali already patched")
+
+    # 6. classes8/Qm/d.smali: one-shot ColorOS Gallery pre-warm
+    p_qd = SMALI_DIR / "classes8/Qm/d.smali"
+    t_qd = p_qd.read_text()
+    old_qd = (
+        '    new-instance p1, Landroid/content/Intent;\n'
+        '\n'
+        '    const-string v1, "com.miui.gallery.action.BIND_SERVICE"\n'
+        '\n'
+        '    invoke-direct {p1, v1}, Landroid/content/Intent;-><init>(Ljava/lang/String;)V\n'
+        '\n'
+        '    const-string v1, "com.miui.gallery"\n'
+        '\n'
+        '    invoke-virtual {p1, v1}, Landroid/content/Intent;->setPackage(Ljava/lang/String;)Landroid/content/Intent;\n'
+        '\n'
+        '    const-string v1, "source"\n'
+        '\n'
+        '    invoke-virtual {v0}, Landroid/content/Context;->getPackageName()Ljava/lang/String;\n'
+        '\n'
+        '    move-result-object v4\n'
+        '\n'
+        '    invoke-virtual {p1, v1, v4}, Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;\n'
+        '\n'
+        '    iget-object v1, p0, LQm/g;->d:LQm/e;\n'
+        '\n'
+        '    invoke-virtual {v0, p1, v1, v3}, Landroid/content/Context;->bindService(Landroid/content/Intent;Landroid/content/ServiceConnection;I)Z\n'
+        '\n'
+        '    iput-boolean v3, p0, LQm/g;->c:Z'
+    )
+    new_qd = (
+        '    invoke-virtual {v0}, Landroid/content/Context;->getContentResolver()Landroid/content/ContentResolver;\n'
+        '\n'
+        '    move-result-object p1\n'
+        '\n'
+        '    const-string v1, "com.oppo.gallery3d.open.provider"\n'
+        '\n'
+        '    invoke-virtual {p1, v1}, Landroid/content/ContentResolver;->acquireUnstableContentProviderClient(Ljava/lang/String;)Landroid/content/ContentProviderClient;\n'
+        '\n'
+        '    move-result-object p1\n'
+        '\n'
+        '    if-eqz p1, :cond_75\n'
+        '\n'
+        '    invoke-virtual {p1}, Landroid/content/ContentProviderClient;->close()V'
+    )
+    if old_qd in t_qd:
+        p_qd.write_text(t_qd.replace(old_qd, new_qd, 1))
+        print("Patched classes8/Qm/d.smali (one-shot ColorOS Gallery pre-warm)")
+    else:
+        assert "com.oppo.gallery3d.open.provider" in t_qd, "Failed to match Qm/d.smali"
+        print("classes8/Qm/d.smali already patched")
+
+    # 7. classes8/Ym/a$c.smali: empty gallery fallback -> com.coloros.gallery3d
+    p_ym = SMALI_DIR / "classes8/Ym/a$c.smali"
+    t_ym = p_ym.read_text()
+    if 'const-string v0, "com.miui.gallery"' in t_ym:
+        p_ym.write_text(t_ym.replace('const-string v0, "com.miui.gallery"', 'const-string v0, "com.coloros.gallery3d"', 1))
+        print("Patched classes8/Ym/a$c.smali (empty gallery fallback -> com.coloros.gallery3d)")
+    else:
+        print("classes8/Ym/a$c.smali already patched")
+
+if __name__ == "__main__":
+    dex_only = "--dex-only" in sys.argv
+    dex_targets = [a.split("=", 1)[1] for a in sys.argv if a.startswith("--dex=")]
+    dex_targets = tuple(dex_targets[0].split(",")) if dex_targets else ("classes", "classes2", "classes3", "classes5", "classes8")
+    patch_hongkong_nonfinal()
+    write_dada_class()
+    patch_obfu_res_fallback()
+    patch_dng_thumbnail()
+    patch_watermark_model()
+    patch_cta_clean_flash()
+    patch_coloros_gallery()
+    if not dex_only:
+        port_coloros_icons()
+    assemble_and_sign(dex_only=dex_only, dex_targets=dex_targets)
