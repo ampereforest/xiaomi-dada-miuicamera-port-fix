@@ -1176,6 +1176,9 @@ def place_centered_rgba(canvas_sz: int, layer: Image.Image, target_sz: int) -> I
     return canvas
 
 def port_coloros_icons():
+    if not (ICON_SRC / "recbg.png").exists() and (APKTOOL_DIR / "res/mipmap-anydpi-v26/fja.xml").exists():
+        print("ColorOS adaptive icons already staged in apktool_68/res/mipmap-*")
+        return
     s_fg, s_mono = 0.96, 1.524
     recbg = Image.open(ICON_SRC / "recbg.png").convert("RGBA")
     recfg = Image.open(ICON_SRC / "recfg.png").convert("RGBA")
@@ -1310,7 +1313,7 @@ def assemble_and_sign(dex_only=False, dex_targets=("classes", "classes3")):
         "--ks", str(os.environ.get("CAM68_KEYSTORE", str(P / "keys/release.p12"))),
         "--ks-type", "PKCS12",
         "--ks-key-alias", os.environ.get("CAM68_KEY_ALIAS", "release"),
-        "--ks-pass", f"file:{os.environ.get('CAM68_KS_PASS_FILE', str(P / 'keys/release.pass'))}",
+        "--ks-pass", f"file:{os.environ.get('CAM68_KEY_PASS_FILE', str(P / 'keys/release.pass'))}",
         "--v1-signing-enabled", "false",
         "--v2-signing-enabled", "true",
         "--v3-signing-enabled", "true",
@@ -2118,6 +2121,688 @@ def patch_legendary_luts():
     else:
         print("LegendaryModule.smali already patched (LUTs + RenderEngine FILTER)")
 
+
+def patch_global_shutter_miku():
+    """
+    Task 3:
+      1. Generate 4 luminous Miku shutter .webp assets (#86cecb brightened ~20% -> #a1e8e5)
+         cloned from custom_shutter_red*.webp + add string "Miku" (0x7f14164a) & public IDs.
+      2. Unify shutter preference key (pref_legend_shutter_button_type_key -> pref_shutter_button_type_key)
+         so Shutter Style applies globally across all modes.
+      3. Always include config item 0x10a (266 = Shutter Style) in swipe-down top menu (u2/u.smali U() & X())
+         across all modes (Photo, Video, Front Selfie, Portrait, Pro, Dual Video, Essential Moments, etc.).
+      4. Add "custom_shutter_miku" (Java hash -0xaba50da) everywhere "custom_shutter_red" is handled
+         (j7/e.smali, A9/l.smali, A8/h.smali) and route all shooting modes to custom shutter rendering
+         with clean Video recording start/stop stop-square transitions.
+    """
+    import numpy as np
+    from PIL import Image
+
+    MIKU_ICON_ID = "0x7f081123"
+    MIKU_L2_ID   = "0x7f081124"
+    MIKU_L3_ID   = "0x7f081125"
+    MIKU_L45_ID  = "0x7f081126"
+    MIKU_STR_ID  = "0x7f14164a"
+
+    res_dir = APKTOOL_DIR / "res" / "drawable"
+
+    def recolor_red_to_miku(img_rgba: Image.Image, preserve_neutral_ring: bool, lift_gamma: float, boost: float) -> Image.Image:
+        arr = np.array(img_rgba.convert("RGBA"), dtype=np.float32)
+        r, g, b, a = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2], arr[:, :, 3]
+        mx = np.maximum(np.maximum(r, g), b)
+        mn = np.minimum(np.minimum(r, g), b)
+        sat = np.where(mx > 1.0, (mx - mn) / np.maximum(mx, 1.0), 0.0)
+
+        t = np.clip((r / 255.0) * boost, 0.0, 1.0)
+        spec = np.clip(((g + b) * 0.5) / 255.0, 0.0, 1.0)
+        t_lifted = np.power(t, lift_gamma)
+
+        # Primary luminous Miku (#86cecb brightened ~20% -> #a1e8e5 = RGB(161, 232, 229))
+        mr = 161.0 * t_lifted + 255.0 * spec * 0.30
+        mg = 232.0 * t_lifted + 255.0 * spec * 0.30
+        mb = 229.0 * t_lifted + 255.0 * spec * 0.30
+
+        # Crisp luminous specular rim sheen toward #d4faf8 on top highlights
+        hi = np.clip((t - 0.78) / 0.22, 0.0, 1.0)
+        mr = mr + (212.0 - mr) * hi * 0.40
+        mg = mg + (250.0 - mg) * hi * 0.40
+        mb = mb + (248.0 - mb) * hi * 0.40
+
+        if preserve_neutral_ring:
+            blend = np.clip((sat - 0.15) / 0.20, 0.0, 1.0)
+            out_r = r * (1.0 - blend) + mr * blend
+            out_g = g * (1.0 - blend) + mg * blend
+            out_b = b * (1.0 - blend) + mb * blend
+        else:
+            out_r, out_g, out_b = mr, mg, mb
+
+        out = np.stack([
+            np.clip(out_r, 0, 255),
+            np.clip(out_g, 0, 255),
+            np.clip(out_b, 0, 255),
+            a,
+        ], axis=-1).astype(np.uint8)
+        return Image.fromarray(out, mode="RGBA")
+
+    asset_specs = [
+        ("custom_shutter_red.webp",    "custom_shutter_miku.webp",    True,  0.56, 1.15),
+        ("custom_shutter_red_2.webp",  "custom_shutter_miku_2.webp",  False, 0.52, 1.18),
+        ("custom_shutter_red_3.webp",  "custom_shutter_miku_3.webp",  False, 0.65, 1.08),
+        ("custom_shutter_red_45.webp", "custom_shutter_miku_45.webp", False, 0.58, 1.18),
+    ]
+    for src_n, dst_n, keep_ring, gamma, boost in asset_specs:
+        im = Image.open(res_dir / src_n)
+        recolor_red_to_miku(im, keep_ring, gamma, boost).save(res_dir / dst_n, "WEBP", lossless=True, quality=100)
+
+    # Save visual comparison preview on dark background
+    screens_dir = W / "screens"
+    screens_dir.mkdir(exist_ok=True)
+    bg = Image.new("RGBA", (500, 260), (15, 15, 15, 255))
+    base_ring = Image.open(res_dir / "custom_shutter_gold_1.webp").convert("RGBA")
+    for col, prefix in [(0, "red"), (1, "miku")]:
+        comp = Image.new("RGBA", (216, 216), (0, 0, 0, 0))
+        comp.alpha_composite(base_ring)
+        for suf in ["_2", "_3", "_45"]:
+            comp.alpha_composite(Image.open(res_dir / f"custom_shutter_{prefix}{suf}.webp").convert("RGBA"))
+        bg.alpha_composite(comp, (20 + col * 240, 22))
+    bg.save(screens_dir / "preview_red_vs_miku.png")
+
+    # Register "Miku" string & public.xml IDs
+    p_str = APKTOOL_DIR / "res" / "values" / "strings.xml"
+    t_str = p_str.read_text()
+    if 'name="custom_shutter_miku_name"' not in t_str:
+        t_str = t_str.replace(
+            "</resources>",
+            '    <string name="custom_shutter_miku_name">Miku</string>\n</resources>',
+            1,
+        )
+        p_str.write_text(t_str)
+
+    p_pub = APKTOOL_DIR / "res" / "values" / "public.xml"
+    t_pub = p_pub.read_text()
+    pub_entries = [
+        f'    <public type="drawable" name="custom_shutter_miku" id="{MIKU_ICON_ID}" />',
+        f'    <public type="drawable" name="custom_shutter_miku_2" id="{MIKU_L2_ID}" />',
+        f'    <public type="drawable" name="custom_shutter_miku_3" id="{MIKU_L3_ID}" />',
+        f'    <public type="drawable" name="custom_shutter_miku_45" id="{MIKU_L45_ID}" />',
+        f'    <public type="string" name="custom_shutter_miku_name" id="{MIKU_STR_ID}" />',
+    ]
+    pub_changed = False
+    for line in pub_entries:
+        if line not in t_pub:
+            t_pub = t_pub.replace("</resources>", line + "\n</resources>", 1)
+            pub_changed = True
+    if pub_changed:
+        p_pub.write_text(t_pub)
+    print("Generated Miku shutter .webp assets (#a1e8e5) + strings.xml + public.xml")
+
+    # 1. Unify pref_legend_shutter_button_type_key -> pref_shutter_button_type_key (global across all modes)
+    for rel in [
+        "classes/com/android/camera/data/data/v.smali",
+        "classes/j7/c.smali",
+    ]:
+        p = SMALI_DIR / rel
+        t = p.read_text()
+        if '"pref_legend_shutter_button_type_key"' in t:
+            t = t.replace('"pref_legend_shutter_button_type_key"', '"pref_shutter_button_type_key"')
+            p.write_text(t)
+            print(f"Unified global shutter preference key in {rel}")
+
+    # 2. Always include 0x10a (266 = Shutter Style) in swipe-down top menu across ALL modes (u2/u.smali)
+    p_u = SMALI_DIR / "classes/u2/u.smali"
+    t_u = p_u.read_text()
+    u_changed = False
+    old_u_ret = (
+        "    invoke-static {p0}, Lu2/u;->c0(Ljava/util/ArrayList;)Ljava/util/ArrayList;\n\n"
+        "    move-result-object p0\n\n"
+        "    return-object p0"
+    )
+    new_u_ret = (
+        "    invoke-static {p0}, Lu2/u;->c0(Ljava/util/ArrayList;)Ljava/util/ArrayList;\n\n"
+        "    move-result-object p0\n\n"
+        "    invoke-virtual {p0}, Ljava/util/ArrayList;->size()I\n\n"
+        "    move-result v0\n\n"
+        "    const/4 v1, 0x6\n\n"
+        "    if-lt v0, v1, :cond_dada_u_shutter\n\n"
+        "    const/16 v0, 0x10a\n\n"
+        "    invoke-static {v0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;\n\n"
+        "    move-result-object v0\n\n"
+        "    invoke-virtual {p0, v0}, Ljava/util/ArrayList;->contains(Ljava/lang/Object;)Z\n\n"
+        "    move-result v1\n\n"
+        "    if-nez v1, :cond_dada_u_shutter\n\n"
+        "    invoke-virtual {p0, v0}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z\n\n"
+        "    :cond_dada_u_shutter\n"
+        "    return-object p0"
+    )
+    if ":cond_dada_u_shutter" not in t_u:
+        assert old_u_ret in t_u, "Failed to match u2/u.smali U(I) return"
+        t_u = t_u.replace(old_u_ret, new_u_ret, 1)
+        u_changed = True
+    old_x_ret = (
+        "    invoke-virtual {p1, v0}, Ljava/util/ArrayList;->removeAll(Ljava/util/Collection;)Z\n\n"
+        "    iget-object p0, p0, Lcom/android/camera/data/data/c;->TAG:Ljava/lang/String;"
+    )
+    new_x_ret = (
+        "    invoke-virtual {p1, v0}, Ljava/util/ArrayList;->removeAll(Ljava/util/Collection;)Z\n\n"
+        "    const/16 v0, 0x10a\n\n"
+        "    invoke-static {v0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;\n\n"
+        "    move-result-object v0\n\n"
+        "    invoke-virtual {p1, v0}, Ljava/util/ArrayList;->contains(Ljava/lang/Object;)Z\n\n"
+        "    move-result v1\n\n"
+        "    if-nez v1, :cond_dada_x_shutter\n\n"
+        "    invoke-virtual {p1, v0}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z\n\n"
+        "    :cond_dada_x_shutter\n"
+        "    iget-object p0, p0, Lcom/android/camera/data/data/c;->TAG:Ljava/lang/String;"
+    )
+    if ":cond_dada_x_shutter" not in t_u:
+        assert old_x_ret in t_u, "Failed to match u2/u.smali X(I) return"
+        t_u = t_u.replace(old_x_ret, new_x_ret, 1)
+        u_changed = True
+    if u_changed:
+        p_u.write_text(t_u)
+        print("Patched classes/u2/u.smali (global 0x10a Shutter Style in U() & X())")
+
+    # 2b. Guarantee 0x10a (Shutter Style) survives FragmentTopMenu's ModeUI.l() removeIf filter (p5/T.smali)
+    p_pt = SMALI_DIR / "classes/p5/T.smali"
+    t_pt = p_pt.read_text()
+    if "addGlobalShutterIfMissing" not in t_pt:
+        old_c4 = (
+            "    :cond_c4\n"
+            "    sget-object p0, Lq9/a;->a:Lq9/b;"
+        )
+        new_c4 = (
+            "    :cond_c4\n"
+            "    invoke-static {v0}, Lp5/T;->addGlobalShutterIfMissing(Ljava/util/List;)V\n\n"
+            "    sget-object p0, Lq9/a;->a:Lq9/b;"
+        )
+        assert old_c4 in t_pt, "Failed to match p5/T.smali :cond_c4"
+        t_pt = t_pt.replace(old_c4, new_c4, 1)
+
+        t_pt_new, n_da = re.subn(
+            r"(:cond_(?:da|f0)\s+:goto_(?:da|f0)\s+new-instance p0, LA8/b;[\s\S]*?check-cast p0, Ljava/util/List;\s+)(return-object p0)",
+            r"\1invoke-static {p0}, Lp5/T;->addGlobalShutterIfMissing(Ljava/util/List;)V\n\n    \2",
+            t_pt,
+            count=2,
+        )
+        assert n_da == 2, f"Expected 2 matches for :cond_da/:cond_f0 in p5/T.smali, got {n_da}"
+        t_pt = t_pt_new
+
+        helper = (
+            "\n"
+            ".method public static addGlobalShutterIfMissing(Ljava/util/List;)V\n"
+            "    .registers 5\n\n"
+            "    if-nez p0, :cond_ret_sh\n\n"
+            "    return-void\n\n"
+            "    :cond_ret_sh\n"
+            "    invoke-interface {p0}, Ljava/util/List;->iterator()Ljava/util/Iterator;\n\n"
+            "    move-result-object v0\n\n"
+            "    :goto_loop_sh\n"
+            "    invoke-interface {v0}, Ljava/util/Iterator;->hasNext()Z\n\n"
+            "    move-result v1\n\n"
+            "    const/16 v2, 0x10a\n\n"
+            "    if-eqz v1, :cond_add_sh\n\n"
+            "    invoke-interface {v0}, Ljava/util/Iterator;->next()Ljava/lang/Object;\n\n"
+            "    move-result-object v1\n\n"
+            "    check-cast v1, Lb5/i;\n\n"
+            "    iget v1, v1, Lb5/i;->c:I\n\n"
+            "    if-ne v1, v2, :goto_loop_sh\n\n"
+            "    return-void\n\n"
+            "    :cond_add_sh\n"
+            "    invoke-static {v2}, LX9/k5;->D(I)Lb5/i;\n\n"
+            "    move-result-object v0\n\n"
+            "    invoke-interface {p0, v0}, Ljava/util/List;->add(Ljava/lang/Object;)Z\n\n"
+            "    return-void\n"
+            ".end method\n"
+        )
+        t_pt = t_pt.rstrip() + "\n" + helper
+        p_pt.write_text(t_pt)
+        print("Patched classes/p5/T.smali (addGlobalShutterIfMissing for all modes)")
+
+    # 3. Add "custom_shutter_miku" to classes/j7/e.smali (a, b, c, d, e)
+    p_je = SMALI_DIR / "classes/j7/e.smali"
+    t_je = p_je.read_text()
+    if '"custom_shutter_miku"' not in t_je:
+        # 3a. a(I): insert Miku option right after Red (index 3)
+        old_a = (
+            "    invoke-static {v1}, Ljava/util/Collections;->unmodifiableList(Ljava/util/List;)Ljava/util/List;\n\n"
+            "    move-result-object p0\n\n"
+            "    invoke-virtual {v0, p0}, Ljava/util/ArrayList;->addAll(Ljava/util/Collection;)Z"
+        )
+        new_a = (
+            old_a + "\n\n"
+            "    new-instance v1, Lj7/d;\n\n"
+            '    const-string v2, "custom_shutter_miku"\n\n'
+            f"    const v4, {MIKU_STR_ID}\n\n"
+            f"    const v5, {MIKU_ICON_ID}\n\n"
+            "    invoke-direct {v1, v2, v4, v5}, Lj7/d;-><init>(Ljava/lang/String;II)V\n\n"
+            "    const/4 v2, 0x3\n\n"
+            "    invoke-virtual {v0, v2, v1}, Ljava/util/ArrayList;->add(ILjava/lang/Object;)V"
+        )
+        assert old_a in t_je, "Failed to match j7/e.smali a(I)"
+        t_je = t_je.replace(old_a, new_a, 1)
+
+        # 3b. b(String, LA8/E): add -0xaba50da -> :sswitch_miku_b -> v5=v2 (Red)
+        old_b_case = (
+            '    :sswitch_33\n'
+            '    const-string v6, "custom_shutter_red"\n\n'
+            '    invoke-virtual {p0, v6}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n'
+            '    move-result p0\n\n'
+            '    if-nez p0, :cond_3c\n\n'
+            '    goto :goto_48\n\n'
+            '    :cond_3c\n'
+            '    move v5, v2\n\n'
+            '    goto :goto_48'
+        )
+        new_b_case = old_b_case + (
+            '\n\n    :sswitch_miku_b\n'
+            '    const-string v6, "custom_shutter_miku"\n\n'
+            '    invoke-virtual {p0, v6}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n'
+            '    move-result p0\n\n'
+            '    if-nez p0, :cond_miku_b\n\n'
+            '    goto :goto_48\n\n'
+            '    :cond_miku_b\n'
+            '    move v5, v2\n\n'
+            '    goto :goto_48'
+        )
+        assert old_b_case in t_je, "Failed to match j7/e.smali b() Red case"
+        t_je = t_je.replace(old_b_case, new_b_case, 1)
+        t_je = t_je.replace(
+            "        -0xabcea01 -> :sswitch_12\n    .end sparse-switch",
+            "        -0xabcea01 -> :sswitch_12\n        -0xaba50da -> :sswitch_miku_b\n    .end sparse-switch",
+            1,
+        )
+
+        # 3c. c(String, LA8/E): add -0xaba50da -> :sswitch_miku_c -> v8=v6 (Red)
+        old_c_case = (
+            '    :sswitch_51\n'
+            '    const-string v9, "custom_shutter_red"\n\n'
+            '    invoke-virtual {p0, v9}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n'
+            '    move-result p0\n\n'
+            '    if-nez p0, :cond_5a\n\n'
+            '    goto :goto_71\n\n'
+            '    :cond_5a\n'
+            '    move v8, v6\n\n'
+            '    goto :goto_71'
+        )
+        new_c_case = old_c_case + (
+            '\n\n    :sswitch_miku_c\n'
+            '    const-string v9, "custom_shutter_miku"\n\n'
+            '    invoke-virtual {p0, v9}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n'
+            '    move-result p0\n\n'
+            '    if-nez p0, :cond_miku_c\n\n'
+            '    goto :goto_71\n\n'
+            '    :cond_miku_c\n'
+            '    move v8, v6\n\n'
+            '    goto :goto_71'
+        )
+        assert old_c_case in t_je, "Failed to match j7/e.smali c() Red case"
+        t_je = t_je.replace(old_c_case, new_c_case, 1)
+        t_je = t_je.replace(
+            "        -0xabcea01 -> :sswitch_30\n        -0xc8b73d -> :sswitch_25",
+            "        -0xabcea01 -> :sswitch_30\n        -0xaba50da -> :sswitch_miku_c\n        -0xc8b73d -> :sswitch_25",
+            1,
+        )
+
+        # 3d. d(String, LA8/E): add -0xaba50da -> :sswitch_miku_d -> v6=v4 (Red)
+        old_d_case = (
+            '    :sswitch_4c\n'
+            '    const-string v7, "custom_shutter_red"\n\n'
+            '    invoke-virtual {p0, v7}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n'
+            '    move-result p0\n\n'
+            '    if-nez p0, :cond_55\n\n'
+            '    goto :goto_6c\n\n'
+            '    :cond_55\n'
+            '    move v6, v4\n\n'
+            '    goto :goto_6c'
+        )
+        new_d_case = old_d_case + (
+            '\n\n    :sswitch_miku_d\n'
+            '    const-string v7, "custom_shutter_miku"\n\n'
+            '    invoke-virtual {p0, v7}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n'
+            '    move-result p0\n\n'
+            '    if-nez p0, :cond_miku_d\n\n'
+            '    goto :goto_6c\n\n'
+            '    :cond_miku_d\n'
+            '    move v6, v4\n\n'
+            '    goto :goto_6c'
+        )
+        assert old_d_case in t_je, "Failed to match j7/e.smali d() Red case"
+        t_je = t_je.replace(old_d_case, new_d_case, 1)
+        t_je = t_je.replace(
+            "        -0xabcea01 -> :sswitch_2b\n        -0xc8b73d -> :sswitch_20",
+            "        -0xabcea01 -> :sswitch_2b\n        -0xaba50da -> :sswitch_miku_d\n        -0xc8b73d -> :sswitch_20",
+            1,
+        )
+
+        # 3e. e(Context, String, LA8/E): add -0xaba50da -> :sswitch_miku_e -> v5=8 -> :pswitch_miku_e
+        old_e_case = (
+            '    :sswitch_4a\n'
+            '    const-string v6, "custom_shutter_red"\n\n'
+            '    invoke-virtual {p1, v6}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n'
+            '    move-result p1\n\n'
+            '    if-nez p1, :cond_53\n\n'
+            '    goto :goto_6a\n\n'
+            '    :cond_53\n'
+            '    move v5, v0\n\n'
+            '    goto :goto_6a'
+        )
+        new_e_case = old_e_case + (
+            '\n\n    :sswitch_miku_e\n'
+            '    const-string v6, "custom_shutter_miku"\n\n'
+            '    invoke-virtual {p1, v6}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n'
+            '    move-result p1\n\n'
+            '    if-nez p1, :cond_miku_e\n\n'
+            '    goto :goto_6a\n\n'
+            '    :cond_miku_e\n'
+            '    const/16 v5, 0x8\n\n'
+            '    goto :goto_6a'
+        )
+        assert old_e_case in t_je, "Failed to match j7/e.smali e() Red case"
+        t_je = t_je.replace(old_e_case, new_e_case, 1)
+        old_e_body = (
+            "    :pswitch_f8\n"
+            "    invoke-virtual {p2, p0, v4}, LA8/E;->p(Landroid/content/Context;I)V\n\n"
+            "    const p1, 0x7f080298\n\n"
+            "    invoke-virtual {p2, p0, p1}, LA8/E;->p(Landroid/content/Context;I)V\n\n"
+            "    const p1, 0x7f080299\n\n"
+            "    invoke-virtual {p2, p0, p1}, LA8/E;->p(Landroid/content/Context;I)V\n\n"
+            "    const p1, 0x7f08029a\n\n"
+            "    invoke-virtual {p2, p0, p1}, LA8/E;->p(Landroid/content/Context;I)V\n\n"
+            "    return-void"
+        )
+        new_e_body = old_e_body + (
+            "\n\n    :pswitch_miku_e\n"
+            "    invoke-virtual {p2, p0, v4}, LA8/E;->p(Landroid/content/Context;I)V\n\n"
+            f"    const p1, {MIKU_L2_ID}\n\n"
+            "    invoke-virtual {p2, p0, p1}, LA8/E;->p(Landroid/content/Context;I)V\n\n"
+            f"    const p1, {MIKU_L3_ID}\n\n"
+            "    invoke-virtual {p2, p0, p1}, LA8/E;->p(Landroid/content/Context;I)V\n\n"
+            f"    const p1, {MIKU_L45_ID}\n\n"
+            "    invoke-virtual {p2, p0, p1}, LA8/E;->p(Landroid/content/Context;I)V\n\n"
+            "    return-void"
+        )
+        assert old_e_body in t_je, "Failed to match j7/e.smali e() :pswitch_f8"
+        t_je = t_je.replace(old_e_body, new_e_body, 1)
+        t_je = t_je.replace(
+            "        -0xabcea01 -> :sswitch_29\n        -0xc8b73d -> :sswitch_1e",
+            "        -0xabcea01 -> :sswitch_29\n        -0xaba50da -> :sswitch_miku_e\n        -0xc8b73d -> :sswitch_1e",
+            1,
+        )
+        t_je = t_je.replace(
+            "        :pswitch_7e\n        :pswitch_6e\n    .end packed-switch",
+            "        :pswitch_7e\n        :pswitch_6e\n        :pswitch_miku_e\n    .end packed-switch",
+            1,
+        )
+        p_je.write_text(t_je)
+        print("Patched classes/j7/e.smali (added custom_shutter_miku across a/b/c/d/e)")
+
+    # 4. Patch classes3/A9/l.smali (Leica Theme global custom shutter + Miku)
+    p_al = SMALI_DIR / "classes3/A9/l.smali"
+    t_al = p_al.read_text()
+    if '"custom_shutter_miku"' not in t_al:
+        old_l_gate = (
+            "    const v10, 0x3f35c28f    # 0.71f\n\n"
+            "    if-eq v15, v4, :cond_31f"
+        )
+        new_l_gate = (
+            "    const v10, 0x3f35c28f    # 0.71f\n\n"
+            "    const/16 v11, 0xfe\n\n"
+            "    if-eq v15, v11, :cond_dada_al_norm\n\n"
+            "    const/16 v11, 0xfc\n\n"
+            "    if-eq v15, v11, :cond_dada_al_norm\n\n"
+            "    const/16 v11, 0xe5\n\n"
+            "    if-eq v15, v11, :cond_dada_al_norm\n\n"
+            "    invoke-static {}, Lcom/android/camera/data/data/v;->v()Ljava/lang/String;\n\n"
+            "    move-result-object v11\n\n"
+            '    const-string v3, "custom_shutter_default"\n\n'
+            "    invoke-static {v11, v3}, Landroid/text/TextUtils;->equals(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Z\n\n"
+            "    move-result v11\n\n"
+            "    if-nez v11, :cond_dada_al_norm\n\n"
+            "    iget-object v4, v1, LA8/h;->o:Landroid/content/Context;\n\n"
+            "    goto/16 :pswitch_323\n\n"
+            "    :cond_dada_al_norm\n"
+            "    if-eq v15, v4, :cond_31f"
+        )
+        assert old_l_gate in t_al, "Failed to match A9/l.smali global gate"
+        t_al = t_al.replace(old_l_gate, new_l_gate, 1)
+
+        old_l_red = (
+            '    :sswitch_359\n'
+            '    const-string v5, "custom_shutter_red"\n\n'
+            '    invoke-virtual {v3, v5}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n'
+            '    move-result v5\n\n'
+            '    if-nez v5, :cond_362\n\n'
+            '    goto :goto_331\n\n'
+            '    :cond_362\n'
+            '    const/4 v5, 0x6\n\n'
+            '    goto :goto_3a6'
+        )
+        new_l_red = old_l_red + (
+            '\n\n    :sswitch_miku_l\n'
+            '    const-string v5, "custom_shutter_miku"\n\n'
+            '    invoke-virtual {v3, v5}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n'
+            '    move-result v5\n\n'
+            '    if-nez v5, :cond_miku_l\n\n'
+            '    goto :goto_331\n\n'
+            '    :cond_miku_l\n'
+            '    const/4 v5, 0x6\n\n'
+            '    goto :goto_3a6'
+        )
+        assert old_l_red in t_al, "Failed to match A9/l.smali Red case"
+        t_al = t_al.replace(old_l_red, new_l_red, 1)
+        t_al = t_al.replace(
+            "        -0xabcea01 -> :sswitch_334\n    .end sparse-switch",
+            "        -0xabcea01 -> :sswitch_334\n        -0xaba50da -> :sswitch_miku_l\n    .end sparse-switch",
+            1,
+        )
+        p_al.write_text(t_al)
+        print("Patched classes3/A9/l.smali (global custom shutter + Miku)")
+
+    # 5. Patch classes3/A8/h.smali (global custom shutter + Miku + Video start/stop record transition)
+    p_ah = SMALI_DIR / "classes3/A8/h.smali"
+    t_ah = p_ah.read_text()
+    if '"custom_shutter_miku"' not in t_ah:
+        # 5a. a() sparse-switch #1 (:sswitch_data_466)
+        old_a1 = (
+            "    :sswitch_98\n"
+            "    invoke-virtual {v7, v5}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n"
+            "    move-result v2\n\n"
+            "    if-nez v2, :cond_9f\n\n"
+            "    goto :goto_77\n\n"
+            "    :cond_9f\n"
+            "    move/from16 v19, v10\n\n"
+            "    goto :goto_ab"
+        )
+        new_a1 = old_a1 + (
+            '\n\n    :sswitch_miku_a1\n'
+            '    const-string v2, "custom_shutter_miku"\n\n'
+            '    invoke-virtual {v7, v2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n'
+            '    move-result v2\n\n'
+            '    if-nez v2, :cond_miku_a1\n\n'
+            '    goto :goto_77\n\n'
+            '    :cond_miku_a1\n'
+            '    move/from16 v19, v10\n\n'
+            '    goto :goto_ab'
+        )
+        assert old_a1 in t_ah, "Failed to match A8/h.smali a() switch 1"
+        t_ah = t_ah.replace(old_a1, new_a1, 1)
+        t_ah = t_ah.replace(
+            "        -0xabcea01 -> :sswitch_7a\n    .end sparse-switch",
+            "        -0xabcea01 -> :sswitch_7a\n        -0xaba50da -> :sswitch_miku_a1\n    .end sparse-switch",
+            1,
+        )
+
+        # 5b. a() sparse-switch #2 (:sswitch_data_48a)
+        old_a2 = (
+            "    :sswitch_1c6\n"
+            "    invoke-virtual {v7, v5}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n"
+            "    move-result v2\n\n"
+            "    if-nez v2, :cond_1cd\n\n"
+            "    goto :goto_1a5\n\n"
+            "    :cond_1cd\n"
+            "    move/from16 v19, v10\n\n"
+            "    goto :goto_1d9"
+        )
+        new_a2 = old_a2 + (
+            '\n\n    :sswitch_miku_a2\n'
+            '    const-string v2, "custom_shutter_miku"\n\n'
+            '    invoke-virtual {v7, v2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n'
+            '    move-result v2\n\n'
+            '    if-nez v2, :cond_miku_a2\n\n'
+            '    goto :goto_1a5\n\n'
+            '    :cond_miku_a2\n'
+            '    move/from16 v19, v10\n\n'
+            '    goto :goto_1d9'
+        )
+        assert old_a2 in t_ah, "Failed to match A8/h.smali a() switch 2"
+        t_ah = t_ah.replace(old_a2, new_a2, 1)
+        t_ah = t_ah.replace(
+            "        -0xabcea01 -> :sswitch_1a8\n    .end sparse-switch",
+            "        -0xabcea01 -> :sswitch_1a8\n        -0xaba50da -> :sswitch_miku_a2\n    .end sparse-switch",
+            1,
+        )
+
+        # 5c. k(Lv2/J0): global custom shutter routing + Miku case
+        old_k_gate = (
+            "    const v6, 0x3f35c28f    # 0.71f\n\n"
+            "    if-eq v10, v4, :cond_5fb"
+        )
+        new_k_gate = (
+            "    const v6, 0x3f35c28f    # 0.71f\n\n"
+            "    const/16 v13, 0xfe\n\n"
+            "    if-eq v10, v13, :cond_dada_k_norm\n\n"
+            "    const/16 v13, 0xfc\n\n"
+            "    if-eq v10, v13, :cond_dada_k_norm\n\n"
+            "    const/16 v13, 0xe5\n\n"
+            "    if-eq v10, v13, :cond_dada_k_norm\n\n"
+            "    invoke-static {}, Lcom/android/camera/data/data/v;->v()Ljava/lang/String;\n\n"
+            "    move-result-object v13\n\n"
+            '    const-string v2, "custom_shutter_default"\n\n'
+            "    invoke-static {v13, v2}, Landroid/text/TextUtils;->equals(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Z\n\n"
+            "    move-result v13\n\n"
+            "    if-nez v13, :cond_dada_k_norm\n\n"
+            "    iget-object v13, v0, LA8/h;->o:Landroid/content/Context;\n\n"
+            "    goto/16 :pswitch_366\n\n"
+            "    :cond_dada_k_norm\n"
+            "    if-eq v10, v4, :cond_5fb"
+        )
+        assert old_k_gate in t_ah, "Failed to match A8/h.smali k() global gate"
+        t_ah = t_ah.replace(old_k_gate, new_k_gate, 1)
+
+        old_k_red = (
+            '    :sswitch_39c\n'
+            '    const-string v3, "custom_shutter_red"\n\n'
+            '    invoke-virtual {v2, v3}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n'
+            '    move-result v3\n\n'
+            '    if-nez v3, :cond_3a5\n\n'
+            '    goto :goto_374\n\n'
+            '    :cond_3a5\n'
+            '    const/4 v3, 0x6\n\n'
+            '    goto :goto_3e8'
+        )
+        new_k_red = old_k_red + (
+            '\n\n    :sswitch_miku_k\n'
+            '    const-string v3, "custom_shutter_miku"\n\n'
+            '    invoke-virtual {v2, v3}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n'
+            '    move-result v3\n\n'
+            '    if-nez v3, :cond_miku_k\n\n'
+            '    goto :goto_374\n\n'
+            '    :cond_miku_k\n'
+            '    const/4 v3, 0x6\n\n'
+            '    goto :goto_3e8'
+        )
+        assert old_k_red in t_ah, "Failed to match A8/h.smali k() Red case"
+        t_ah = t_ah.replace(old_k_red, new_k_red, 1)
+        t_ah = t_ah.replace(
+            "        -0xabcea01 -> :sswitch_377\n    .end sparse-switch",
+            "        -0xabcea01 -> :sswitch_377\n        -0xaba50da -> :sswitch_miku_k\n    .end sparse-switch",
+            1,
+        )
+
+        # 5d. o(Ly4/b): Miku case in :sswitch_data_718
+        old_o_red = (
+            '    :sswitch_3cf\n'
+            '    const-string v5, "custom_shutter_red"\n\n'
+            '    invoke-virtual {v2, v5}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n'
+            '    move-result v2\n\n'
+            '    if-nez v2, :cond_3d8\n\n'
+            '    goto :goto_3e4\n\n'
+            '    :cond_3d8\n'
+            '    move v4, v8\n\n'
+            '    goto :goto_3e4'
+        )
+        new_o_red = old_o_red + (
+            '\n\n    :sswitch_miku_o\n'
+            '    const-string v5, "custom_shutter_miku"\n\n'
+            '    invoke-virtual {v2, v5}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n'
+            '    move-result v2\n\n'
+            '    if-nez v2, :cond_miku_o\n\n'
+            '    goto :goto_3e4\n\n'
+            '    :cond_miku_o\n'
+            '    move v4, v8\n\n'
+            '    goto :goto_3e4'
+        )
+        assert old_o_red in t_ah, "Failed to match A8/h.smali o() Red case"
+        t_ah = t_ah.replace(old_o_red, new_o_red, 1)
+        t_ah = t_ah.replace(
+            "        -0xabcea01 -> :sswitch_3ad\n    .end sparse-switch",
+            "        -0xabcea01 -> :sswitch_3ad\n        -0xaba50da -> :sswitch_miku_o\n    .end sparse-switch",
+            1,
+        )
+
+        # 5e. Video recording start (:cond_56c & :sswitch_34e) -> show crisp red stop-square while recording
+        for label_tag, anchor in [
+            ("56c", "    :cond_56c\n    sget-object v2, Lq9/a;->a:Lq9/b;"),
+            ("34e", "    :sswitch_34e\n    sget-object v2, Lq9/a;->a:Lq9/b;"),
+        ]:
+            assert anchor in t_ah, f"Failed to match A8/h.smali o() {label_tag}"
+            repl = (
+                anchor.split("\n")[0] + "\n"
+                "    invoke-virtual {v11}, LA8/E;->s()Z\n\n"
+                "    move-result v2\n\n"
+                f"    if-eqz v2, :cond_dada_rec_{label_tag}\n\n"
+                "    invoke-virtual {v11, v3}, Lw8/c;->e(I)V\n\n"
+                "    const/16 v2, 0x8\n\n"
+                "    iput v2, v11, Lw8/c;->e:I\n\n"
+                "    const/16 v6, 0xff\n\n"
+                "    iget-object v2, v0, LA8/h;->e:LA8/A;\n\n"
+                "    invoke-virtual {v2, v6}, Lw8/c;->i(I)V\n\n"
+                "    iget-object v2, v0, LA8/h;->f:LA8/F;\n\n"
+                "    const v4, -0x1ee4e5\n\n"
+                "    invoke-virtual {v2, v4}, Lw8/c;->j(I)V\n\n"
+                "    invoke-virtual {v2, v6}, Lw8/c;->i(I)V\n\n"
+                f"    :cond_dada_rec_{label_tag}\n"
+                "    sget-object v2, Lq9/a;->a:Lq9/b;"
+            )
+            t_ah = t_ah.replace(anchor, repl, 1)
+
+        # 5f. Video recording stop (:sswitch_23b & :cond_2a5) -> restore custom shutter cleanly
+        for label_tag, anchor in [
+            ("23b", "    :sswitch_23b\n    iget-object v2, p0, LA8/h;->f:LA8/F;"),
+            ("2a5", "    :cond_2a5\n    invoke-virtual {p0, v7, v7}, LA8/h;->D(ZZ)V"),
+        ]:
+            assert anchor in t_ah, f"Failed to match A8/h.smali A() {label_tag}"
+            head, tail = anchor.split("\n", 1)
+            repl = (
+                head + "\n"
+                "    invoke-virtual {v8}, LA8/E;->s()Z\n\n"
+                "    move-result v2\n\n"
+                f"    if-eqz v2, :cond_dada_stp_{label_tag}\n\n"
+                "    const/4 v2, 0x0\n\n"
+                "    iput v2, v8, Lw8/c;->e:I\n\n"
+                "    const/16 v2, 0xff\n\n"
+                "    invoke-virtual {v8, v2}, Lw8/c;->e(I)V\n\n"
+                "    iget-object v2, v8, LA8/E;->L:Ljava/lang/String;\n\n"
+                "    invoke-static {v2, v8}, Lj7/e;->b(Ljava/lang/String;LA8/E;)V\n\n"
+                "    invoke-virtual {v8}, LA8/E;->h()V\n\n"
+                f"    :cond_dada_stp_{label_tag}\n"
+                + tail
+            )
+            t_ah = t_ah.replace(anchor, repl, 1)
+
+        p_ah.write_text(t_ah)
+        print("Patched classes3/A8/h.smali (global custom shutter + Miku + Video record transition)")
+
 if __name__ == "__main__":
     dex_only = "--dex-only" in sys.argv
     dex_targets = [a.split("=", 1)[1] for a in sys.argv if a.startswith("--dex=")]
@@ -2131,6 +2816,7 @@ if __name__ == "__main__":
     patch_coloros_gallery()
     patch_720p_24_60()
     patch_legendary_luts()
+    patch_global_shutter_miku()
     if not dex_only:
         port_coloros_icons()
     assemble_and_sign(dex_only=dex_only, dex_targets=dex_targets)

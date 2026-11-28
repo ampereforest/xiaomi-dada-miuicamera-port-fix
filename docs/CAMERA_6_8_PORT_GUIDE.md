@@ -16,7 +16,7 @@
    - Backed up `promote_v7_10_romtree.py` & `build_v7_10_super_dedupe.py` into `work/` and `dada_camfix.cpp` into `work-cam68/src/`.
    - Removed obsolete intermediate staging/batch directories (`tmp/`, `work/{ref_cos16_beta3_imgs,pmx,workspace_scratch_backup,stage1,logs,refs,opluscam,r11,...}`, `work-batch{2..5}`, `work-verify*`, `work-{re,v79,flux-fix,kernel,titanium,stage,live-mod,ims,research,extradim}`, obsolete Nov 7 base dumps in `Xiaomi15_ColorOS17_V6_output/output/` while preserving `system_dlkm_a.img` & `vendor_dlkm_a.img`, `phase3_work/euicc/downloads/`, and Nov 16 overlay `.tar` backups).
    - **Disk Reclaimed:** `<workspace>` free space increased from **`26 GB` (94% used) → `89 GB` (79% used)** (**`+63 GB` reclaimed**).
-   - Verified all protected assets 100% intact (`Xiaomi15_ColorOS17_V6/`, `full-rom-workspace.ext4`, `packing/`, `dada_global-ota_full-OS4.0.0.11.XOCMIXM...`, `Camera-Apks/`, `dada-closed-modules/`, `kernel-6.12-bringup/`, `work/v7_10_promoted_manifest.json`, `tools/`, `KEYS/`, `host_deps/`, `linux-offload/`).
+   - Verified all protected assets 100% intact (`Xiaomi15_ColorOS17_V6/`, `full-rom-workspace.ext4`, `packing/`, `dada_global-ota_full-OS4.0.0.11.XOCMIXM...`, `Camera-Apks/`, `dada-closed-modules/`, `kernel-6.12-bringup/`, `work/v7_10_promoted_manifest.json`, `tools/`, `host_deps/`, `linux-offload/`).
 3. **Device & Toolchain Baseline Verified:**
    - Live device running native `v7.10` (`OTA=PLZ110_11.C.17_1170_202611272230`), `NoMount v2.3.1` active at `/data/adb/metamodule`, `/system/lib64/libdada_camfix.so` (`6,504 B`) active, current `/product/priv-app/MiuiCamera/MiuiCamera.apk` = `6.7.000180.0` (`670001800`, `199,366,728 B`).
    - Host toolchain ready: `Project1/tools/bin/{aapt2,apksigner,zipalign,baksmali,smali,d8,dexdump}`, `/usr/bin/{apktool,readelf,objdump,ffmpeg,ffprobe,python3,gh,git}`.
@@ -43,7 +43,7 @@
 7. **Ported ColorOS 17 Classic & Flux Adaptive Icons:**
    - Generated `fja` launcher icons (`S_FG=0.96, S_MONO=1.524`) from `my_product/media/theme/uxicons/hdpi/com.oplus.camera/{recbg,recfg,monochrome}.png` into `res/mipmap-{xhdpi,xxhdpi,xxxhdpi,anydpi-v26}/` and added `android:roundIcon="@mipmap/fja"`.
 8. **Assembled, Aligned & Signed `work-cam68/out/MiuiCamera.apk`:**
-   - Downloaded `apktool_2.11.1.jar` (resolved system `apktool 2.7.0` `$avd_*` resource rejection), built `classes.dex` & `classes3.dex` (`smali a --api 35`), repacked with mirrored `obfu_res` (`114` entries), `zipalign -c -P 16 4` passed, signed V2+V3 (no v4 `.idsig`) with Project1 release key (`879b9249...`, verified `apksigner verify`), output `199,965,587 B`.
+   - Downloaded `apktool_2.11.1.jar` (resolved system `apktool 2.7.0` `$avd_*` resource rejection), built `classes.dex` & `classes3.dex` (`smali a --api 35`), repacked with mirrored `obfu_res` (`114` entries), `zipalign -c -P 16 4` passed, signed V2+V3 (no v4 `.idsig`) with Project1 release key (`<release-key>`, verified `apksigner verify`), output `199,965,587 B`.
 
 ### Next Steps
 - Deploy `/data/adb/modules/dada_miuicamera_68/` via `NoMount`, reboot, verify `6.8.002230.0` loads `com.mi.device.Dada` cleanly with ColorOS icons, lockscreen shortcut, and `libdada_camfix.so` (`wmBlobPassthrough=1`), then test all lenses (`0.6x`, `1x`, `2.6x`/`3x`, `50MP`, UltraRAW, Front) and all video resolutions/framerates (`720p30/60`, `1080p30/60`, `4K24/30/60`, `8K24/30`) + 60fps quality benchmark.
@@ -59,7 +59,7 @@
    - Resolved two ART verification faults found on first boot:
      - `LinkageError: Dada.B5() overrides final method in Hongkong`: updated `patch_hongkong_nonfinal()` in `work-cam68/build_cam68_apk.py` to strip `final` from all virtual methods in `Hongkong` & `CommonFlagship`.
      - `VerifyError` in `Dada.c1()`: bumped `.registers 6` → `.registers 7` to prevent `v5`/`p0` aliasing; verified 0 errors via `dalvikvm64`.
-   - Verified `dumpsys package com.android.camera`: `versionCode=680022300`, `versionName=6.8.002230.0`, signature `879b9249...`, `SYSTEM_CAMERA` + `MANAGE_EXTERNAL_STORAGE` granted.
+   - Verified `dumpsys package com.android.camera`: `versionCode=680022300`, `versionName=6.8.002230.0`, signature `<release-key>`, `SYSTEM_CAMERA` + `MANAGE_EXTERNAL_STORAGE` granted.
 10. **Verified Live Viewfinder, ColorOS Icons & Lockscreen Shortcut:**
     - Confirmed ColorOS 17 Flux/Classic adaptive icon (`fja`) on launcher dock and lockscreen bottom-right Camera shortcut.
     - Confirmed live 30 fps viewfinder (`29.96 fps`), `0.6 | 1x | 2 | 2.6 | 5` zoom bar, Leica Authentic/Vibrant toggle, Motion Capture, Live Moments, and first full-res `1x` capture (`3072×4096`, `3.14 MB`).
@@ -121,7 +121,7 @@
     - Patched `classes5/Th/c.smali` `c()Z -> true` (6.8 equivalent of `libNyako_hook_default.so`'s `ei.c.c` CTA bypass) for clean-flash safety.
     - Added `<package android:name="com.coloros.gallery3d"/>` to `AndroidManifest.xml` `<queries>`, patched `E1/X3.smali` & `Qm/g.smali` to send `com.android.camera.action.REVIEW` directly to `com.coloros.gallery3d` with explicit `"image/*"`/`"video/*"` MIME + `FLAG_GRANT_READ_URI_PERMISSION`, patched `Camera.smali` & `Ym/a$c.smali` empty-thumbnail fallbacks to `com.coloros.gallery3d`, and replaced dead `com.miui.gallery.action.BIND_SERVICE` in `E1/s2.smali` & `Qm/d.smali` with a one-shot `acquireUnstableContentProviderClient("com.oppo.gallery3d.open.provider")` + immediate `close()` pre-warm (zero held IPC, zero polling).
 20. **Rebuilt, 16KB-Aligned, Signed, Deployed & Built Analysis Tools (`work-cam68/analyze_{video_quality,photo_batch}.py`):**
-    - Rebuilt `work-cam68/out/MiuiCamera.apk` (`199,981,971 B`, `sha256=faf83986...`, 16KB aligned, V3 signed `879b9249...`), cleared `/data/dalvik-cache` & `/data/system/package_cache/*/MiuiCamera*`, deployed via `NoMount`, rebooted cleanly, and enforced OLED Saver.
+    - Rebuilt `work-cam68/out/MiuiCamera.apk` (`199,981,971 B`, `sha256=faf83986...`, 16KB aligned, V3 signed `<release-key>`), cleared `/data/dalvik-cache` & `/data/system/package_cache/*/MiuiCamera*`, deployed via `NoMount`, rebooted cleanly, and enforced OLED Saver.
     - Audited existing `v7.10` Wave 1 `odm/etc/camera/` configs (`camxoverridesettings.txt`, `misoverridesettings.txt`, `harbo_config.json`, `mialgo_sn_config.json`, `miai_mfnr_config.yaml`) in preparation for Phase 5 handheld anti-shake tuning.
 
 ### Next Steps
@@ -275,7 +275,7 @@
 
 ### Checkpoint 11 (Actions 41–44) — Essential Moments Preview Parity Verified, Full Regression & Idle-Power Audit PASSED, `camera-6.8` Pushed, Device Restored & Held
 - **Action 41 (Rebuilt `MiuiCamera.apk` with `RenderEngine` `LKu/d;->f`, Verified Essential Moments Live Preview + Capture Parity & Task 4 Full Regression + Idle Audit):**
-  - Rebuilt `classes.dex` (`smali a --api 35`), `zipalign -c -P 16 4`, V3 signed (`879b9249...`, `MiuiCamera.apk` `sha256=375b81fb...`), staged into `/data/adb/modules/dada_miuicamera_68/product/priv-app/MiuiCamera/MiuiCamera.apk` with `u:object_r:system_file:s0`, rebooted cleanly (`12s`), verified live SHA-256 & OLED OFF.
+  - Rebuilt `classes.dex` (`smali a --api 35`), `zipalign -c -P 16 4`, V3 signed (`<release-key>`, `MiuiCamera.apk` `sha256=375b81fb...`), staged into `/data/adb/modules/dada_miuicamera_68/product/priv-app/MiuiCamera/MiuiCamera.apk` with `u:object_r:system_file:s0`, rebooted cleanly (`12s`), verified live SHA-256 & OLED OFF.
   - **Task 3 (`Essential Moments`) — BOTH Live Viewfinder Preview AND Full-Res Capture PASS (`task-1180`, 100% WYSIWYG Parity):**
     - **`B&W Film` (`M3` → `lut_l_ia.png` / `0x100fe`):**
       - Live Preview (`screens/final_em_m3_bw_preview.png`): `RGB=(96.2, 96.2, 96.2)`, **`warm=+0.00`, `chroma=0.00`, `p95=0.0`, `sat=0.0000`**.
@@ -301,3 +301,52 @@
 - **Action 44 (Final Clean Cold Reboot, OLED Saver Enforcement & Strict Module Hold):**
   - Executed final clean cold reboot, verified `/data/adb/modules/dada_miuicamera_68/` active (`MiuiCamera.apk` `sha256=375b81fb...`, `libmorpho_Depurple.so` `sha256=95ab405a...`, 5 tuned `odm/etc/camera/*` configs including `vsquality=5@24|5@30|5@60|...`), verified `pm path com.android.camera`, verified **ZERO** background camera processes and **OLED Saver enforced** (`mWakefulness=Asleep`, `mStayOn=false`, `stay_on_while_plugged_in=0`).
   - **HOLD POINT:** `full-rom-workspace.ext4` and `super.img` strictly untouched; awaiting explicit user approval before promoting into canonical ROM tree or building `super.img`.
+
+---
+
+### Checkpoint 12 (Actions 45–48) — Root-Caused Delayed Dual Video Crash (`facealignpreview.so`), Built Global `Shutter Style` + `"Miku"` & Deployed via `NoMount`
+- **Action 45 (Cold Photo -> Dual Video Live Repro & Full Tombstone Forensics):**
+  - Reproduced cold `Photo (1x) -> Swipe Up -> Dual Video -> +6s & +11s wait` (`task-1218`, `screens/repro_dv_5s_wait.png`, `repro_dv_11s_wait.png`, `repro_dv_cold_photo_log.txt`) on the face-down device (`Camera ID 1` + `Camera ID 2`, combined cost `66 <= 100`, 0 crashes face-down).
+  - Audited `/data/tombstones/` (`tombstone_00` `05:32:40`, `tombstone_01` `05:32:48`, `tombstone_26` `01:33:29`, `tombstone_27` `01:34:58`) and discovered why user-held Dual Video crashed after several seconds while face-down testing did not: **all 4 `vendor.qti.camera.provider-service_64` `SIGSEGV` crashes hit the exact same NULL pointer read (`memcpy(dst, 0x0, 0x470)`) at `0xbc64` inside `/odm/lib64/camera/plugins/com.xiaomi.plugin.facealignpreview.so` (`FaceAlignPreviewPlugin::TSConvert2MIFaceFeatures+560`)** triggered as soon as a face enters preview!
+  - Disassembled `facealignpreview_orig.so` (`sha256=7dd05f7e...`) and proved a 3-bug chain:
+    1. Async init thread (`0xb83c`) publishes `mFaceTracker` (`[x19, #0x4bc0]`) at `0xb86c` *before* `TrueSight::FaceTracker::initialize()` (`0xb8c4`) finishes loading models.
+    2. `processRequest()` (`0xa320: cbz x0, 0xa330`) skips `FaceTracker::detect()` when `mFaceTracker == NULL` yet unconditionally calls `TSConvert2MIFaceFeatures()` with empty landmarks (`IVector::data() == NULL`) whenever Android FD reports `faceCount >= 1`.
+    3. `TSConvert2MIFaceFeatures()` omits NULL guards before `memcpy` on `getFaceLandmark2D()` (`0xbc64`, `0x470` B) and `getFaceLandmark2DVisable()` (`0xbc84`, `0x238` B), unlike `getForeheadLandmark2D()` (`0xbd38`).
+    - When `provider` crashes once (`tombstone_00`), `Camera.onCameraException` silently retries (`retry1`); ~8s later on reconnect, `provider` crashes identically (`tombstone_01`), popping `"Can't connect to the camera, app will be closed in x seconds..."`.
+- **Action 46 (Engineered `patch_facealign.py` & Audited Complete `Shutter Style` Smali/Resource Architecture):**
+  - Created `work-cam68/patch_facealign.py` fixing all 3 bugs in `com.xiaomi.plugin.facealignpreview.so` (`out/com.xiaomi.plugin.facealignpreview.so`, `sha256=916fa074...`): extended RX `PT_LOAD[1]` & `.plt` by `0x30` within the existing 16KB page (`0x8000..0x10000`), placed BTI-safe `safe_memcpy_or_zero` at `0xd550` (`cbnz x1, memcpy@plt; mov w1, wzr; b memset@plt`) called from `0xbc64` & `0xbc84`, patched `0xa320` to `cbz x0, 0xa340`, and placed BTI-safe `init_and_publish_tracker` (`bl initialize@plt; dmb ish; str x20, [x19, #0x4bc0]`) at `0xd560` called from `0xb8c4` (NOPing `0xb86c`). Verified every patched instruction via `llvm-objdump`.
+  - Audited all `Shutter Style` (`0x10a` = `266`) code paths (`u2/u.smali`, `p5/T.smali`, `q5/b.smali`, `j7/{c,e,h}.smali`, `data/v.smali`, `A9/l.smali` Leica Theme override, `A8/h.smali` standard + Video recording start/stop animations, `z4/z.smali:nf()`).
+- **Action 47 (Built Global `Shutter Style` + `"Miku"` Style into `MiuiCamera 6.8.002230.0` APK):**
+  - Added `patch_global_shutter_miku()` to `work-cam68/build_cam68_apk.py`:
+    - Generated 4 crisp RGBA `.webp` assets cloned from `custom_shutter_red*.webp` and recolored to `#86cecb` brightened ~20% (`#a1e8e5` primary luminous Miku teal with 3D concave depth & specular rim): `custom_shutter_miku{,_2,_3,_45}.webp` (`0x7f081123..0x7f081126`) + string `"Miku"` (`0x7f14164a`), visually verified via `screens/preview_red_vs_miku.png`.
+    - Unified `pref_legend_shutter_button_type_key` → `pref_shutter_button_type_key` in `data/v.smali` & `j7/c.smali` for global persistence across all modes.
+    - Injected config ID `0x10a` (`266` = `Shutter Style`) in `u2/u.smali` (`U(I)` & `X(I)`) so swipe-down exposes `Shutter Style` in every camera mode (including existing cached `pref_top_editor_key_*`).
+    - Added `"custom_shutter_miku"` (Java hash `-0xaba50da`) alongside `"custom_shutter_red"` across `j7/e.smali` (`a/b/c/d/e`), `A9/l.smali` (`h()`), and `A8/h.smali` (`a/k/o/A`), routed all shooting modes (Photo, Video, Front Selfie, Portrait, Pro, Dual Video, Essential Moments, etc.) to custom shutter rendering when non-default, and added clean Video recording start/stop transitions (red stop-square while recording, custom shutter restored on stop).
+  - Full `apktool b` + `mirror_obfu_res` (57 icons) + `zipalign -P 16 4` + V3 signing (`<release-key>`) succeeded (`out/MiuiCamera.apk`, `200,031,462 B`, `sha256=42a580f8...`); verified all 5 `custom_shutter_miku*` resources via `aapt2 dump resources`.
+- **Action 48 (Staged Updated APK + Patched `facealignpreview.so` via `NoMount`, Clean Reboot & Verified):**
+  - Deployed `MiuiCamera.apk` (`u:object_r:system_file:s0`) and `com.xiaomi.plugin.facealignpreview.so` (`u:object_r:vendor_file:s0`) into `/data/adb/modules/dada_miuicamera_68/`, wiped `dalvik-cache` & `package_cache`, rebooted cleanly, verified live mounted SHA-256s (`MiuiCamera.apk` `42a580f8...`, `facealignpreview.so` `916fa074...`, `libmorpho_Depurple.so` `95ab405a...`, `camxoverridesettings.txt` `f6e7ab81...`), `PROVIDER_PID=2238`, `CAMSERVER_PID=2870`, and enforced OLED Saver (`mWakefulness=Asleep`, `mStayOn=false`, `stay_on_while_plugged_in=0`).
+
+
+---
+
+### Checkpoint 13 (Actions 49–52) — Dual Video Benchmark PASSED, Uninterrupted 20-Shot + `720p60` Stress PASSED, Global `Shutter Style` + `"Miku"` Verified & Workspace Cleaned
+- **Action 49 (Task 1 Mandatory Dual Video 5s-Wait + 5s-Record Benchmark + `FragmentTopMenu` Global `0x10a` Catch):**
+  - Cold-launched `Photo (1x)` → swiped up → tapped `Dual video` → waited **6 full seconds** (`screens/dv_5s_wait_verified.png`): crisp live Rear ceiling preview, zero `"Can't connect to the camera"` error dialog, `Camera ID 1` (Cost 33) + `Camera ID 2` (Cost 33) = combined cost `66 <= 100`.
+  - Recorded **5.30s** Dual Video clip (`1080×1920 @ 30.13 fps`, HEVC `16.24 Mbps`, `10.76 MB`, AAC audio; Rear half `Y=108.3±36.4`, `DR=141.1`, `sat=0.112`, `lapVar=46.5`, `noiseMAD=0.53`), verified clean exit back to `Photo (1x)` (`Camera ID 5`, `screens/dv_after_exit.png`), **0** errors in `logcat`, **0** provider/cameraserver restarts (`2238`/`2870`), **0** new tombstones (`32`).
+  - During initial Video swipe-down inspection, caught that `FragmentTopMenu` (`classes/p5/T.smali:2323`) runs a `ModeUI.l()` `removeIf` filter that stripped `0x10a` from non-Essential Moments modes. Added `addGlobalShutterIfMissing(Ljava/util/List;)V` at `:cond_c4`, `:cond_da`, and `:cond_f0` in `classes/p5/T.smali` via `build_cam68_apk.py`, fast-rebuilt `classes.dex` (`MiuiCamera.apk` `sha256=a4d04f8e...`, 16KB-aligned, V3-signed), deployed via `NoMount` (`u:object_r:system_file:s0`), and rebooted cleanly (`PROVIDER=2286`, `CAMSERVER=2858`, OLED OFF).
+- **Action 50 (Task 2 Mandatory Uninterrupted 20-Shot + `720p60fps` Camera-Service Consistency & Post-Processing Stress Benchmark):**
+  - Executed all 5 steps in a **single uninterrupted `com.android.camera` process (`PID 21572 → 21572`)** with **0** restarts, **0** `"Can't connect to the camera"`, **0** freezes, **0** `CameraService`/provider restarts (`PROVIDER=2286 → 2286`, `CAMSERVER=2858 → 2858`), **0** new tombstones (`32 → 32`), and **0/20** `EarlyPic` drops:
+    1. **Step 1 (`1x 23mm` Photo, Leica Vibrant):** 5/5 `3072×4096`, `2.22 MB`, `ISO=110`, `1/50s`, `Y=131.4±0.07`, `sat=0.092`, `GM=1`, `MPF=1`, `model='Xiaomi 15'`.
+    2. **Step 2 (`2.6x 60mm` Telephoto, Leica Authentic):** 5/5 `3072×4096`, `4.00–4.03 MB`, `ISO=1521`, `1/33s`, `Y=145.3±0.07`, `sat=0.062`, `GM=1`, `MPF=1`, `model='Xiaomi 15'`.
+    3. **Step 3 (Leica Vibrant → Video `720p60fps`):** `1280×720 @ 60.12 fps`, HEVC `bt709`, `15.19 Mbps`, `5.36s` (`10.19 MB`), AAC audio | `t=1.0/2.5/4.0s`: `Y=112.9/112.9/112.9`, `DR=216.0/216.4/216.3`, `sat=0.103/0.104/0.103`, `lapVar=49.2/51.4/50.7`, `noiseMAD=0.37/0.37/0.37` (zero frame degradation).
+    4. **Step 4 (`0.6x 14mm` Photo, Leica Vibrant):** 5/5 `3072×4080`, `3.15 MB`, `ISO=675`, `1/33s`, `Y=125.6±0.04`, `sat=0.109`, `GM=1`, `MPF=1`, `model='Xiaomi 15'`.
+    5. **Step 5 (Leica Watermark ON, `0.6x 14mm`):** 5/5 `3072×4536` (full Leica Classic frame), `3.25–3.26 MB`, `botY=237.7`, `Y=117.1±0.05`, `GM=1`, `MPF=1`, `model='Xiaomi 15'`.
+- **Action 51 (Task 3 Live Global `Shutter Style` + `"Miku"` Verification Across All Modes):**
+  - Visually verified all 10 live screenshots (`PROVIDER=2286 → 2286`, `CAMSERVER=2858 → 2858`, `TOMBSTONES=32 → 32`):
+    - **Photo:** swipe-down shows `Shutter style` (`screens/t3_photo_swipedown_shutter_style.png`); picker renders `"Miku"` beside `"Red"` with luminous `#a1e8e5` 3D icon & `"Miku"` label (`screens/t3_picker_miku_selected.png`); Photo shutter actively renders `"Miku"` (`screens/t3_photo_miku_shutter.png`).
+    - **Video (`720p60`):** idle shutter renders `"Miku"` (`screens/t3_video_miku_shutter.png`), swipe-down shows `Shutter style` active (`screens/t3_video_swipedown_shutter_style.png`), active recording transitions cleanly to red stop-square (`screens/t3_video_miku_recording.png`), and stopping cleanly restores `"Miku"` (`screens/t3_video_miku_after_stop.png`).
+    - **Front Selfie:** light-mode selfie shutter renders `"Miku"` (`screens/t3_front_miku_shutter.png`) and swipe-down shows `Shutter style` (`screens/t3_front_swipedown_shutter_style.png`).
+    - **Portrait & Pro:** both render `"Miku"` globally (`screens/t3_portrait_miku_shutter.png`, `screens/t3_pro_miku_shutter.png`).
+- **Action 52 (Task 4 Workspace Cleanup, Device Test Media Purge & Original User Settings Restore):**
+  - Purged unused temporary benchmark captures, reference dex/smali dumps, intermediate unsigned/aligned APKs, scratch XMLs/logs, and 86 old screenshots inside `work-cam68/` (reclaiming **+2.0 GB** on `Local Disk`, `71 GB → 73 GB` free, preserving all protected directories, `.md` reports, final build/patch scripts, and 14 final verification screenshots).
+  - Removed temporary Nov 29 `06:34–06:50` test captures from `/sdcard/DCIM/Camera/` (preserving all user media) and purged `/data/local/tmp/`, restored user's original `camera_settings_global.xml` with exact `u0_a126:u0_a126` ownership & `u:object_r:privapp_data_file:s0:c512,c768` SELinux context, and enforced OLED Saver.
