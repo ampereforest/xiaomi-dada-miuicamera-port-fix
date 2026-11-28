@@ -848,6 +848,23 @@ def write_dada_class():
 
     return-object p0
 .end method
+
+# Native Xiaomi 15 Dual Video (0xcc, Rear Wide + Front, 1.4f crop; disable Xiaomi 18 Pro Dual Video V3 0xce)
+.method public F2()Z
+    .registers 1
+
+    const/4 p0, 0x1
+
+    return p0
+.end method
+
+.method public G2()Z
+    .registers 1
+
+    const/4 p0, 0x0
+
+    return p0
+.end method
 """
     dst.write_text(smali)
     print(f"Wrote {dst} ({len(smali)} chars)")
@@ -1290,7 +1307,7 @@ def assemble_and_sign(dex_only=False, dex_targets=("classes", "classes3")):
     final_apk = OUT_DIR / "MiuiCamera.apk"
     run([
         str(TOOLS / "apksigner"), "sign",
-        "--ks", os.environ.get("CAM68_KEYSTORE", str(P / "keys/release.p12")),
+        "--ks", str(os.environ.get("CAM68_KEYSTORE", str(P / "keys/release.p12"))),
         "--ks-type", "PKCS12",
         "--ks-key-alias", os.environ.get("CAM68_KEY_ALIAS", "release"),
         "--ks-pass", f"file:{os.environ.get('CAM68_KS_PASS_FILE', str(P / 'keys/release.pass'))}",
@@ -1701,6 +1718,406 @@ def patch_coloros_gallery():
     else:
         print("classes8/Ym/a$c.smali already patched")
 
+def patch_720p_24_60():
+    # 1. classes/r2/h0.smali: expose 720p24fps (0x518 / "5,24") and 720p60fps (0x53c / "5,60")
+    p_h0 = SMALI_DIR / "classes/r2/h0.smali"
+    t_h0 = p_h0.read_text()
+    if ":sswitch_dada_720_24" not in t_h0:
+        old_q_case = (
+            '    :sswitch_c4\n'
+            '    sget p0, LRh/b;->ic_config_720p_30:I'
+        )
+        new_q_case = (
+            '    :sswitch_dada_720_60\n'
+            '    sget p0, LRh/b;->ic_config_720p_30:I\n'
+            '\n'
+            '    invoke-static {}, Lcom/xiaomi/camera/basic/Global;->getApplication()Landroid/app/Application;\n'
+            '\n'
+            '    move-result-object v1\n'
+            '\n'
+            '    sget v2, LRh/e;->pref_video_quality_entry_720p:I\n'
+            '\n'
+            '    filled-new-array {v0}, [Ljava/lang/Object;\n'
+            '\n'
+            '    move-result-object v0\n'
+            '\n'
+            '    invoke-virtual {v1, v2, v0}, Landroid/content/Context;->getString(I[Ljava/lang/Object;)Ljava/lang/String;\n'
+            '\n'
+            '    move-result-object v2\n'
+            '\n'
+            '    const-string v0, "5,60"\n'
+            '\n'
+            '    goto/16 :goto_23\n'
+            '\n'
+            '    :sswitch_dada_720_24\n'
+            '    sget p0, LRh/b;->ic_config_720p_30:I\n'
+            '\n'
+            '    invoke-static {}, Lcom/xiaomi/camera/basic/Global;->getApplication()Landroid/app/Application;\n'
+            '\n'
+            '    move-result-object v0\n'
+            '\n'
+            '    sget v1, LRh/e;->pref_video_quality_entry_720p:I\n'
+            '\n'
+            '    const/16 v2, 0x18\n'
+            '\n'
+            '    invoke-static {v2}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;\n'
+            '\n'
+            '    move-result-object v2\n'
+            '\n'
+            '    filled-new-array {v2}, [Ljava/lang/Object;\n'
+            '\n'
+            '    move-result-object v2\n'
+            '\n'
+            '    invoke-virtual {v0, v1, v2}, Landroid/content/Context;->getString(I[Ljava/lang/Object;)Ljava/lang/String;\n'
+            '\n'
+            '    move-result-object v2\n'
+            '\n'
+            '    const-string v0, "5,24"\n'
+            '\n'
+            '    goto/16 :goto_23\n'
+            '\n'
+            '    :sswitch_c4\n'
+            '    sget p0, LRh/b;->ic_config_720p_30:I'
+        )
+        assert old_q_case in t_h0, "Failed to match r2/h0.smali q() :sswitch_c4"
+        t_h0 = t_h0.replace(old_q_case, new_q_case, 1)
+
+        old_q_tbl = (
+            '    :sswitch_data_fc\n'
+            '    .sparse-switch\n'
+            '        0x51e -> :sswitch_c4'
+        )
+        new_q_tbl = (
+            '    :sswitch_data_fc\n'
+            '    .sparse-switch\n'
+            '        0x518 -> :sswitch_dada_720_24\n'
+            '        0x51e -> :sswitch_c4\n'
+            '        0x53c -> :sswitch_dada_720_60'
+        )
+        assert old_q_tbl in t_h0, "Failed to match r2/h0.smali :sswitch_data_fc"
+        t_h0 = t_h0.replace(old_q_tbl, new_q_tbl, 1)
+
+        old_m_720 = (
+            '    :cond_17\n'
+            '    const/16 v0, 0x51e\n'
+            '\n'
+            '    invoke-static {v0, p3, p4}, Lr2/h0;->p(ILr2/p1$a;Ljava/util/List;)Z\n'
+            '\n'
+            '    move-result v1\n'
+            '\n'
+            '    if-eqz v1, :cond_26\n'
+            '\n'
+            '    invoke-static {v0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;\n'
+            '\n'
+            '    move-result-object v0\n'
+            '\n'
+            '    invoke-virtual {p1, v0}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z\n'
+            '\n'
+            '    :cond_26\n'
+            '    :goto_26'
+        )
+        new_m_720 = (
+            '    :cond_17\n'
+            '    const/16 v0, 0x518\n'
+            '\n'
+            '    invoke-static {v0, p3, p4}, Lr2/h0;->p(ILr2/p1$a;Ljava/util/List;)Z\n'
+            '\n'
+            '    move-result v3\n'
+            '\n'
+            '    if-eqz v3, :cond_dada_720_30\n'
+            '\n'
+            '    invoke-static {v0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;\n'
+            '\n'
+            '    move-result-object v0\n'
+            '\n'
+            '    invoke-virtual {p1, v0}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z\n'
+            '\n'
+            '    :cond_dada_720_30\n'
+            '    const/16 v0, 0x51e\n'
+            '\n'
+            '    invoke-static {v0, p3, p4}, Lr2/h0;->p(ILr2/p1$a;Ljava/util/List;)Z\n'
+            '\n'
+            '    move-result v3\n'
+            '\n'
+            '    if-eqz v3, :cond_dada_720_60\n'
+            '\n'
+            '    invoke-static {v0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;\n'
+            '\n'
+            '    move-result-object v0\n'
+            '\n'
+            '    invoke-virtual {p1, v0}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z\n'
+            '\n'
+            '    :cond_dada_720_60\n'
+            '    const/16 v0, 0x53c\n'
+            '\n'
+            '    invoke-static {v0, p3, p4}, Lr2/h0;->p(ILr2/p1$a;Ljava/util/List;)Z\n'
+            '\n'
+            '    move-result v3\n'
+            '\n'
+            '    if-eqz v3, :cond_26\n'
+            '\n'
+            '    invoke-static {v1, v2, p6}, Lr2/h0;->J(IILl9/g;)Z\n'
+            '\n'
+            '    move-result v3\n'
+            '\n'
+            '    if-eqz v3, :cond_26\n'
+            '\n'
+            '    invoke-static {v0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;\n'
+            '\n'
+            '    move-result-object v0\n'
+            '\n'
+            '    invoke-virtual {p1, v0}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z\n'
+            '\n'
+            '    :cond_26\n'
+            '    :goto_26'
+        )
+        assert old_m_720 in t_h0, "Failed to match r2/h0.smali m() 720p block"
+        t_h0 = t_h0.replace(old_m_720, new_m_720, 1)
+        p_h0.write_text(t_h0)
+        print("Patched classes/r2/h0.smali (added 720p24fps 0x518 and 720p60fps 0x53c)")
+    else:
+        print("classes/r2/h0.smali already patched for 720p24/60")
+
+    # 2. classes/com/android/camera/data/data/g.smali: enable Video SAT for "5,24" and "5,60"
+    p_dg = SMALI_DIR / "classes/com/android/camera/data/data/g.smali"
+    t_dg = p_dg.read_text()
+    if ":sswitch_dada_5_24" not in t_dg:
+        old_g_case = (
+            '    :sswitch_18f\n'
+            '    const-string v1, "6,60"'
+        )
+        new_g_case = (
+            '    :sswitch_dada_5_60\n'
+            '    const-string v1, "5,60"\n'
+            '\n'
+            '    invoke-virtual {p1, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n'
+            '\n'
+            '    move-result v1\n'
+            '\n'
+            '    if-nez v1, :cond_198\n'
+            '\n'
+            '    goto :goto_1cc\n'
+            '\n'
+            '    :sswitch_dada_5_24\n'
+            '    const-string v1, "5,24"\n'
+            '\n'
+            '    invoke-virtual {p1, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n'
+            '\n'
+            '    move-result v1\n'
+            '\n'
+            '    if-nez v1, :cond_1c0\n'
+            '\n'
+            '    goto :goto_1cc\n'
+            '\n'
+            '    :sswitch_18f\n'
+            '    const-string v1, "6,60"'
+        )
+        assert old_g_case in t_dg, "Failed to match data/g.smali :sswitch_18f"
+        t_dg = t_dg.replace(old_g_case, new_g_case, 1)
+
+        old_g_tbl = (
+            '        0x17e91e -> :sswitch_19a\n'
+            '        0x1937f0 -> :sswitch_18f'
+        )
+        new_g_tbl = (
+            '        0x17e91e -> :sswitch_19a\n'
+            '        0x18c319 -> :sswitch_dada_5_24\n'
+            '        0x18c391 -> :sswitch_dada_5_60\n'
+            '        0x1937f0 -> :sswitch_18f'
+        )
+        assert old_g_tbl in t_dg, "Failed to match data/g.smali :sswitch_data_23a"
+        t_dg = t_dg.replace(old_g_tbl, new_g_tbl, 1)
+        p_dg.write_text(t_dg)
+        print("Patched classes/com/android/camera/data/data/g.smali (Video SAT for 5,24 and 5,60)")
+    else:
+        print("classes/com/android/camera/data/data/g.smali already patched for 720p24/60")
+
+def patch_legendary_luts():
+    # classes/com/android/camera/features/mode/legendary/LegendaryModule.smali:
+    # Map Essential Moments styles (M3 B&W Film, M10R CMOS Modern Vintage, M9 CCD Iconic CCD)
+    # to built-in 64^3 Leica HaldCLUT PNGs (lut_l_ia, lut_l_chr, lut_l_brs) via EffectController
+    # (live OpenGL RenderEngine LKu/d;->f preview) + MIVILutSaver/MIVIRenderTag (full-res MIVI 3.0 capture).
+    p_lm = SMALI_DIR / "classes/com/android/camera/features/mode/legendary/LegendaryModule.smali"
+    t_lm = p_lm.read_text()
+    changed = False
+    if ".method public updateFilter()V" not in t_lm:
+        old_act = (
+            '.method public onActive()V\n'
+            '    .registers 1\n'
+            '\n'
+            '    invoke-super {p0}, Lcom/android/camera/module/Camera2Module;->onActive()V\n'
+            '\n'
+            '    return-void\n'
+            '.end method'
+        )
+        new_act = (
+            '.method public onActive()V\n'
+            '    .registers 1\n'
+            '\n'
+            '    invoke-super {p0}, Lcom/android/camera/module/Camera2Module;->onActive()V\n'
+            '\n'
+            '    invoke-virtual {p0}, Lcom/android/camera/features/mode/legendary/LegendaryModule;->updateFilter()V\n'
+            '\n'
+            '    return-void\n'
+            '.end method\n'
+            '\n'
+            '.method public onPause()V\n'
+            '    .registers 3\n'
+            '\n'
+            '    invoke-static {}, Lcom/xiaomi/camera/effect/EffectController;->u()Lcom/xiaomi/camera/effect/EffectController;\n'
+            '\n'
+            '    move-result-object v0\n'
+            '\n'
+            '    sget v1, Li3/b;->N:I\n'
+            '\n'
+            '    invoke-virtual {v0, v1}, Lcom/xiaomi/camera/effect/EffectController;->d0(I)V\n'
+            '\n'
+            '    invoke-super {p0}, Lcom/android/camera/module/Camera2Module;->onPause()V\n'
+            '\n'
+            '    return-void\n'
+            '.end method\n'
+            '\n'
+            '.method public updateFilter()V\n'
+            '    .registers 4\n'
+            '\n'
+            '    invoke-static {}, Lg2/a;->a()Lr2/l1;\n'
+            '\n'
+            '    move-result-object v0\n'
+            '\n'
+            '    const-class v1, Lr2/B;\n'
+            '\n'
+            '    invoke-virtual {v0, v1}, LXh/b;->x(Ljava/lang/Class;)Ljava/lang/Object;\n'
+            '\n'
+            '    move-result-object v0\n'
+            '\n'
+            '    check-cast v0, Lr2/B;\n'
+            '\n'
+            '    const/4 v1, 0x0\n'
+            '\n'
+            '    if-eqz v0, :cond_dada_leg_def\n'
+            '\n'
+            '    const/16 v2, 0x100\n'
+            '\n'
+            '    invoke-virtual {v0, v2}, Lcom/android/camera/data/data/c;->getComponentValue(I)Ljava/lang/String;\n'
+            '\n'
+            '    move-result-object v1\n'
+            '\n'
+            '    :cond_dada_leg_def\n'
+            '    const-string v0, "M3"\n'
+            '\n'
+            '    invoke-static {v1, v0}, Landroid/text/TextUtils;->equals(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Z\n'
+            '\n'
+            '    move-result v0\n'
+            '\n'
+            '    if-eqz v0, :cond_dada_leg_m9\n'
+            '\n'
+            '    const v0, 0x100fe\n'
+            '\n'
+            '    goto :goto_dada_leg_apply\n'
+            '\n'
+            '    :cond_dada_leg_m9\n'
+            '    const-string v0, "M9"\n'
+            '\n'
+            '    invoke-static {v1, v0}, Landroid/text/TextUtils;->equals(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Z\n'
+            '\n'
+            '    move-result v0\n'
+            '\n'
+            '    if-eqz v0, :cond_dada_leg_m10r\n'
+            '\n'
+            '    const v0, 0x100fc\n'
+            '\n'
+            '    goto :goto_dada_leg_apply\n'
+            '\n'
+            '    :cond_dada_leg_m10r\n'
+            '    const v0, 0x100f8\n'
+            '\n'
+            '    :goto_dada_leg_apply\n'
+            '    invoke-static {v0}, Lcom/xiaomi/camera/mivi/filter/MIVILutSaver;->saveLutByFilterId(I)V\n'
+            '\n'
+            '    iget-object v1, p0, Lcom/android/camera/module/v;->mCameraManager:Lk6/l;\n'
+            '\n'
+            '    if-eqz v1, :cond_dada_leg_ret\n'
+            '\n'
+            '    invoke-interface {v1}, Lk6/l;->K0()Ll9/l0;\n'
+            '\n'
+            '    move-result-object v1\n'
+            '\n'
+            '    if-eqz v1, :cond_dada_leg_ret\n'
+            '\n'
+            '    iget-object v1, p0, Lcom/android/camera/module/v;->mCallback:Lcom/android/camera/module/Y;\n'
+            '\n'
+            '    if-eqz v1, :cond_dada_leg_ret\n'
+            '\n'
+            '    const/16 v1, 0x64\n'
+            '\n'
+            '    invoke-virtual {p0, v0, v1}, Lcom/android/camera/module/Camera2Module;->updateFilter(II)V\n'
+            '\n'
+            '    :cond_dada_leg_ret\n'
+            '    return-void\n'
+            '.end method'
+        )
+        assert old_act in t_lm, "Failed to match LegendaryModule.smali onActive()"
+        t_lm = t_lm.replace(old_act, new_act, 1)
+        changed = True
+    if ".method public onRenderEngineCreate()V" not in t_lm:
+        re_methods = (
+            '\n'
+            '.method public onRenderEngineCreate()V\n'
+            '    .registers 3\n'
+            '\n'
+            '    invoke-super {p0}, Lcom/android/camera/module/v;->onRenderEngineCreate()V\n'
+            '\n'
+            '    iget-object v0, p0, Lcom/android/camera/module/v;->mCallback:Lcom/android/camera/module/Y;\n'
+            '\n'
+            '    if-eqz v0, :cond_dada_re_done\n'
+            '\n'
+            '    invoke-interface {v0}, Lcom/android/camera/module/Y;->mi()LF8/l;\n'
+            '\n'
+            '    move-result-object v0\n'
+            '\n'
+            '    if-eqz v0, :cond_dada_re_done\n'
+            '\n'
+            '    sget-object v1, LKu/d;->f:LKu/d;\n'
+            '\n'
+            '    invoke-virtual {v0, v1}, LF8/l;->Z0(LKu/d;)LTu/w;\n'
+            '\n'
+            '    invoke-virtual {p0}, Lcom/android/camera/features/mode/legendary/LegendaryModule;->updateFilter()V\n'
+            '\n'
+            '    :cond_dada_re_done\n'
+            '    return-void\n'
+            '.end method\n'
+            '\n'
+            '.method public onRenderEngineDestroy()V\n'
+            '    .registers 3\n'
+            '\n'
+            '    invoke-super {p0}, Lcom/android/camera/module/v;->onRenderEngineDestroy()V\n'
+            '\n'
+            '    iget-object v0, p0, Lcom/android/camera/module/v;->mCallback:Lcom/android/camera/module/Y;\n'
+            '\n'
+            '    if-eqz v0, :cond_dada_red_done\n'
+            '\n'
+            '    invoke-interface {v0}, Lcom/android/camera/module/Y;->mi()LF8/l;\n'
+            '\n'
+            '    move-result-object v0\n'
+            '\n'
+            '    if-eqz v0, :cond_dada_red_done\n'
+            '\n'
+            '    sget-object v1, LKu/d;->f:LKu/d;\n'
+            '\n'
+            '    invoke-virtual {v0, v1}, LF8/l;->g1(LKu/d;)V\n'
+            '\n'
+            '    :cond_dada_red_done\n'
+            '    return-void\n'
+            '.end method\n'
+        )
+        t_lm = t_lm.rstrip() + "\n" + re_methods
+        changed = True
+    if changed:
+        p_lm.write_text(t_lm)
+        print("Patched classes/com/android/camera/features/mode/legendary/LegendaryModule.smali (M3/M10R/M9 Leica 3D LUTs + RenderEngine FILTER)")
+    else:
+        print("LegendaryModule.smali already patched (LUTs + RenderEngine FILTER)")
+
 if __name__ == "__main__":
     dex_only = "--dex-only" in sys.argv
     dex_targets = [a.split("=", 1)[1] for a in sys.argv if a.startswith("--dex=")]
@@ -1712,6 +2129,8 @@ if __name__ == "__main__":
     patch_watermark_model()
     patch_cta_clean_flash()
     patch_coloros_gallery()
+    patch_720p_24_60()
+    patch_legendary_luts()
     if not dex_only:
         port_coloros_icons()
     assemble_and_sign(dex_only=dex_only, dex_targets=dex_targets)

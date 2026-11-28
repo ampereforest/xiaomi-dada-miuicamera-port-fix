@@ -805,3 +805,20 @@
 
     return-object p0
 .end method
+
+# Native Xiaomi 15 Dual Video (0xcc, Rear Wide + Front, 1.4f crop; disable Xiaomi 18 Pro Dual Video V3 0xce)
+.method public F2()Z
+    .registers 1
+
+    const/4 p0, 0x1
+
+    return p0
+.end method
+
+.method public G2()Z
+    .registers 1
+
+    const/4 p0, 0x0
+
+    return p0
+.end method

@@ -3,7 +3,7 @@
 - **Device:** Xiaomi 15 (`dada`, model `24129PN74G`, SM8750 / Snapdragon 8 Elite, `speed_bin = 232`, `DTB #0`)
 - **ROM Base:** Rootless ColorOS 17 V6 ("Taroversion" `v7.10`, `ro.build.version.ota=PLZ110_11.C.17_1170_202611272230`, API 37 framework over Xiaomi `OS4.0.0.22.XOCCN` `vendor`/`odm` HALs)
 - **Kernel / Mount Stack:** `v6.6.163-tarostream-r1` BakaSU + SUSFS + active `NoMount` metamodule (`v2.3.1`)
-- **Target APK:** `Camera-Apks/Mi18Pro_6.8.002230.0.apk`
+- **Target APK:** `<workspace>/Camera-Apks/Mi18Pro_6.8.002230.0.apk`
 - **Guardrails:** Strict zero-PII hygiene, zero background polling loops, `OplusCamera` untouched (benchmark only), canonical ROM tree & `super.img` strictly untouched until user approval.
 
 ---
@@ -11,7 +11,7 @@
 ## Checkpoint 1 (Actions 1–4) — Storage Cleanup, Reference Mounts & Baseline Audit (2026-11-28)
 
 ### Actions Completed
-1. **Audited Entire Workspace Storage (`Project1/`):** Ranked all top-level/depth-2 directories and files `>100 MB` across ``, verified host symlinks (`/root/.cache`, `/root/.android`, `/root/.gradle`, `linux-offload/*`), and confirmed `Xiaomi15_ColorOS17_V6/images/super.img <-> phase3_work/FINAL_FLASHABLE_ROM_HDR_OTG/super.img` hardlink (`inode=1466574, nlink=2`) and `build_v7_10_super_dedupe.py` DLKM references.
+1. **Audited Entire Workspace Storage (`Project1/`):** Ranked all top-level/depth-2 directories and files `>100 MB` across `<workspace>/`, verified host symlinks (`<host-path>`, `<host-path>`, `<host-path>`, `linux-offload/*`), and confirmed `Xiaomi15_ColorOS17_V6/images/super.img <-> phase3_work/FINAL_FLASHABLE_ROM_HDR_OTG/super.img` hardlink (`inode=1466574, nlink=2`) and `build_v7_10_super_dedupe.py` DLKM references.
 2. **Purged Obsolete Intermediate Build & Verify Directories (Phase 1 Complete):**
    - Backed up `promote_v7_10_romtree.py` & `build_v7_10_super_dedupe.py` into `work/` and `dada_camfix.cpp` into `work-cam68/src/`.
    - Removed obsolete intermediate staging/batch directories (`tmp/`, `work/{ref_cos16_beta3_imgs,pmx,workspace_scratch_backup,stage1,logs,refs,opluscam,r11,...}`, `work-batch{2..5}`, `work-verify*`, `work-{re,v79,flux-fix,kernel,titanium,stage,live-mod,ims,research,extradim}`, obsolete Nov 7 base dumps in `Xiaomi15_ColorOS17_V6_output/output/` while preserving `system_dlkm_a.img` & `vendor_dlkm_a.img`, `phase3_work/euicc/downloads/`, and Nov 16 overlay `.tar` backups).
@@ -211,3 +211,93 @@
 32. **Final Clean Cold Reboot, OLED Saver Verification & Strict Module Hold:**
     - Verified final `/data/adb/modules/dada_miuicamera_68/` structure (`MiuiCamera.apk`, `odm/lib64/libmorpho_Depurple.so`, 5 tuned `odm/etc/camera/*` configs) across a clean cold reboot with `NoMount v2.3.1` active, zero camera crashes/tombstones, and OLED Saver enforced (`mWakefulness=Asleep`, `mStayOn=false`, `stay_on_while_plugged_in=0`).
     - **HOLD POINT:** `full-rom-workspace.ext4` and `super.img` strictly untouched; awaiting explicit user approval before promoting to canonical ROM tree or building `super.img`.
+
+
+---
+
+### Checkpoint 9 (Actions 33–36) — Root-Cause Forensics for Dual Video, 720p24/60 & Essential Moments
+- **Action 33 (Baseline Sync, Live Repro & Mode-Bar Scan):**
+  - Synced active `NoMount` module (`/data/adb/modules/dada_miuicamera_68/`, Phase 6 baseline) with strict OLED Saver enforced after every device interaction.
+  - Captured live Dual Video launch & mode-drawer scan (`work-cam68/repro_t1_t3.txt`, `screens/repro_dv_open.png`, `screens/repro_em_found.png`).
+  - Observed `CamX` error on Dual Video teardown (`camxhal3.cpp:2696 configure_streams() Invalid argument(s) for configure_streams()`) and identified `Essential Moment` mode (`0x100`) on the main carousel.
+- **Action 34 (Full HAL Capabilities Dump + Smali Forensics Across All 3 Tasks):**
+  - Captured complete `dumpsys media.camera` (`work-cam68/dumpsys_cam_caps.txt`) across all physical/logical cameras (`cid=0..5`) on Xiaomi 15 (`dada`, SM8750).
+  - **Task 1 (`Dual Video`):** Traced flag inversion caused by `Dada extends Hongkong` (`classes3/com/mi/device/Dada.smali`):
+    - `CommonFlagship.F2()Z` (`isSupportDualVideo`) = `!(instance-of Hongkong)` → returned **`false`** on `Dada`.
+    - `Common.G2()Z` (`isSupportDualVideo3`) = `instance-of Hongkong` → returned **`true`** on `Dada`.
+    - Consequently `Pe/b.O0()Z` (`F2 && !G2`, `DualCamModuleEntry` `0xcc = 204`) returned `false`, while Xiaomi 18 Pro's `DualVideoModuleEntry` (`0xce = 206`) activated instead — opening `cid=5` (SAT, resource cost `99`) + `cid=1` (Front, cost `33`, combined `132 > 100`), applying `j9/k.D4() = 0.9f` (Hongkong crop ratio), and inheriting `Video`'s `4K`/`1080p` quality & `pref_front_portrait_center`.
+  - **Task 2 (`720p24fps` & `720p60fps`):** Verified SM8750 `dada` HAL (`cid=0`, `cid=5`, `cid=1`) natively advertises `[24 24]`, `[14 60]`, `[15 60]`, `[60 60]` in `aeAvailableTargetFpsRanges`, `[1280 720 60 0]` in `algoCustomHFRFpsTable (81d00004)`, and `1280x720` in `availableLimitStreamConfigurations`. Located exact APK blockers in `classes/r2/h0.smali` (`q()` sparse-switch & `m()` resolution builder missing `0x518`=`"5,24"` and `0x53c`=`"5,60"`), `classes/com/android/camera/data/data/g.smali` (`isSupportVideoSat`), and `odm/etc/camera/camxoverridesettings.txt` (`vsquality` missing `5@24|5@60`).
+  - **Task 3 (`Essential Moments`):** Confirmed `LegendaryModule` (`0x100`) & `T3/c.smali` send `com.xiaomi.sessionparams.legendMode` (`1=M9, 2=M3, 3=M10R`), which does not exist in Xiaomi 15 `OS4.0.0.22.XOCCN` HAL.
+- **Action 35 (Live Reproduction of Dual Video 4K60 & Essential Moments Styles):**
+  - Reproduced `Video (4K60) -> Swipe Up -> Dual Video -> Record 6s -> Swap` (`work-cam68/repro_dv_vid4k60_log.txt`, `screens/repro_dv_from_vid4k60.png`, `screens/repro_dv_rec.png`, `screens/repro_dv_swap.png`): confirmed continuous per-frame HAL fault `E/miSAT: [CalIfeCropRatio 558] crop_f_t_preview = 0.900000 is error.` under `G2()=true` and `4K` stream inheritance (`2160x3840`) causing resource-cost & `configure_streams()` instability when entering from high-spec Video modes.
+  - Reproduced `Essential Moment -> Select style -> tap B&W film` (`screens/repro_em_styles.png`, `screens/repro_em_bw_before.png`, `work-cam68/repro_em_styles_log.txt`): confirmed UI border switches (`"M3"` / `"M10R"` / `"M9"`) and reloads `0x100`, while viewfinder and captures remain completely unstyled because `legendMode` is ignored by HAL.
+- **Action 36 (Final Smali Pipeline Verification for Native 3D HaldCLUT, 720p FPS/Bitrate & DualCam `0xcc`):**
+  - **Task 1 (`0xcc` parity):** Verified `r2/w.smali`, `r2/h0.smali`, `Ms/e.smali`, `DualCamModuleEntry` (`0xcc`), and `DualVideoModuleEntry` (`0xce`): overriding `F2()Z -> true` and `G2()Z -> false` in `Dada.smali` cleanly switches `dada` to its native `DualCamModuleEntry` (`0xcc`) with `cid=0 + cid=1` (`1920x1080` + `1280x720`), `j9/k.D4() = 1.4f`, and zero `0.900000` `miSAT` errors.
+  - **Task 2 (`720p24` / `720p60` pipeline):** Verified `r2/h0.smali` (`0x7f141190` = `"HD 720p, %dfps"` takes `%d` directly!), `r2/i0.smali` (already dynamically handles `24`/`30`/`60` for any quality), `r2/p1$a.b()` (default bounds `size: 0x500..0xbb900`, `fps: 24..120` already allow `0x518` & `0x53c`), `video/C.smali` (`C.n()` reads `video/J.i(cid)` from `pref_camera_hsr_value_key`), `VideoModule.isEisOn()`, and `camxoverridesettings.txt` (`vsquality`).
+  - **Task 3 (Native Leica 64³ HaldCLUT + MIVI 3.0 Pipeline):** Verified `MIVILutSaver.testPermission()` ALREADY succeeds on `dada` (`/data/vendor/camera/Test.txt` written via `misys` HAL!) and `l9/C0.J1()` (`Pe/b.u2()=true`) ALREADY sends `MIVIRenderTag` (`mType |= 1`, `filterCandyParams`, `lutNames`) into MIVI 3.0 full-res AISP capture while `EffectController.e0(filterId, 100)` renders the identical 512×512 (64³) HaldCLUT PNG in live OpenGL preview. Verified 3 built-in Leica Looks PNGs in `res/raw/` (leaving `129_LeicaVivid.png` and `130_LeicaNatural.png` untouched):
+    - `"M3"` (*B&W Film*) → `Lo3/d;->k4` (`LC_IA`, `lut_l_ia.png`, `0x100fe`): `satRatio=0.000`, `warm=0.0`, true Leica Monopan B&W.
+    - `"M10R"` (*CMOS Modern Vintage*) → `Lo3/d;->e4` (`LC_CHR`, `lut_l_chr.png`, `0x100f8`): `satRatio=0.669`, `warm=-0.2`, `shLift=+5.8`, `hiShift=-4.5`.
+    - `"M9"` (*CCD Iconic CCD*) → `Lo3/d;->i4` (`LC_BRS`, `lut_l_brs.png`, `0x100fc`): `satRatio=0.936`, `warm=+17.5`, rich warm Kodak CCD color tone.
+  - **OLED State:** Verified OFF throughout host-side analysis (`mWakefulness=Asleep`, `mStayOn=false`).
+
+
+---
+
+### Checkpoint 10 (Actions 37–40) — Patched APK + `vsquality` Deploy, Live Benchmarks (Dual Video, 720p24/60, Essential Moments) & RenderEngine Preview Fix
+- **Action 37 (Surgical Patch Integration in `build_cam68_apk.py` & `apply_cam68_antishake_tuning.py`):**
+  - **Task 1 (`Dada.smali`):** Added `F2()Z -> true` (`isSupportDualVideo`) and `G2()Z -> false` (`isSupportDualVideo3`) to activate native Xiaomi 15 `DualCamModuleEntry` (`0xcc`) instead of Xiaomi 18 Pro's `0xce`.
+  - **Task 2 (`r2/h0.smali`, `data/g.smali`, `camxoverridesettings.txt`):** Added `0x518` (`"5,24"`, `720p24fps`) and `0x53c` (`"5,60"`, `720p60fps`) to `r2/h0.q(IZ)` (reusing localized `pref_video_quality_entry_720p` `"HD 720p, %dfps"`), `r2/h0.m(...)` (with `J(1280, 720, caps)` HAL HFR verification), and `data/g.smali` (`isSupportVideoSat` hash switches `0x18c319` / `0x18c391`); updated `odm/etc/camera/camxoverridesettings.txt` `vsquality=5@24|5@30|5@60|6@30|6@60|8@30|8@60|3001@24` preserving 100% of Wave 1 + Phase 5 tuning.
+  - **Task 3 (`LegendaryModule.smali`):** Overrode `updateFilter()`, `onActive()`, and `onPause()` (clearing `EffectController` back to `FILTER_ID_NONE` on exit) to map `"M3"` → `0x100fe` (`lut_l_ia.png`), `"M10R"` → `0x100f8` (`lut_l_chr.png`), `"M9"` → `0x100fc` (`lut_l_brs.png`) and eagerly invoke `MIVILutSaver.saveLutByFilterId(filterId)`.
+- **Action 38 (Build, `NoMount` Staging, SELinux Fix & Clean Reboot):**
+  - Built 16KB-aligned, V3-signed `MiuiCamera.apk` (`sha256=02794543...`, `199,981,971 B`) and staged `camxoverridesettings.txt` (`sha256=f6e7ab81...`).
+  - **Debug Catch & Fix:** Direct `adb push` into `/data/adb/modules/dada_miuicamera_68/` initially placed APK under `system/product/` and labeled pushed files `u:object_r:adb_data_file:s0`, causing `PackageManager` to skip `com.android.camera` on first reboot. Relocated APK to `product/priv-app/MiuiCamera/MiuiCamera.apk`, restored exact SELinux labels (`system_file:s0`, `vendor_configs_file:s0`, `vendor_file:s0`), wiped `dalvik-cache` + `package_cache`, rebooted cleanly, and verified live SHA-256 + `pm path com.android.camera` + OLED OFF.
+- **Action 39 (Live Task 1, 2, 3 Verification & Host-Side Benchmarks — `task-1148`):**
+  - **Task 1 (`Video 4K60 DOVI -> Swipe Up -> Dual Video`) — PASS:**
+    - Opened `Dual video` (`0xcc`) directly from 4K60 Dolby Vision Video with **ZERO crashes**, **ZERO `"Can't connect to the camera"`**, **ZERO `miSAT crop_f_t_preview = 0.900000` errors**, **ZERO `configure_streams()` errors**.
+    - Active cameras confirmed via `dumpsys media.camera`: **`Camera ID 1` (Cost 33) + `Camera ID 2` (Cost 33) = combined cost `66 <= 100`** (down from `132 > 100` under `G2=true`), zero conflicting devices.
+    - Visual proof (`screens/fix_dv_preview.png`): clean split-screen Rear ceiling + Front (covered/face-down) preview; recorded `dv_clip.mp4`: `1080x1920 @ 30.09fps`, `hevc`, `16.3 Mbps`, `6.56s`, `Y=100.9±27.4`, `lapVar=87.8`, `noiseMAD=0.61`. Clean exit verified.
+  - **Task 2 (`720p24fps` & `720p60fps` Cold-Launch Video Flow) — PASS:**
+    - Top bar confirmed exposing `24`, `30`, `60` under `720P` (`screens/fix_720p_fps_menu.png`).
+    - `vid_720p24.mp4`: **`1280x720 @ 24.02fps`**, `hevc`, `bt709`, `4.3 Mbps`, `5.16s` | `Y=112.2±45.7`, `DR=172.9`, `sat=0.100`, `lapVar=78.3`, `noiseMAD=0.61`.
+    - `vid_720p60.mp4`: **`1280x720 @ 60.12fps`**, `hevc`, `bt709`, **`15.1 Mbps`**, `5.30s` | `Y=112.2±46.1`, `DR=174.6`, `sat=0.104`, **`lapVar=108.8`**, **`noiseMAD=0.30`** (cleaner & sharper than `720p30`!).
+    - `vid_720p30.mp4` ref: `1280x720 @ 30.04fps`, `hevc`, `bt709`, `4.9 Mbps`, `5.23s` | `Y=112.3±45.7`, `DR=172.6`, `sat=0.098`, `lapVar=79.3`, `noiseMAD=0.43`.
+  - **Task 3 (`Essential Moments` Capture PASS; Live Preview Gap Diagnosed):**
+    - `MIVILutSaver` wrote all 3 64³ Leica HaldCLUT PNGs to `/data/vendor/camera/` (`lut_l_ia.png`, `lut_l_chr.png`, `lut_l_brs.png`) via `misys` HAL; MIVI 3.0 full-res captures all applied LUTs with Ultra-HDR `GainMap=1` & `MPF=1` intact (`0` EarlyPic, `0` crashes):
+      - `M3` (*B&W Film*): `3072x4096`, `RGB=(155.4, 155.4, 155.4)`, **`warm=0.00`, `chroma=0.00`, `p95=0.0`, `sat=0.0000`**, `2.44 MB`, `GainMap=1`, `MPF=1`.
+      - `M10R` (*CMOS Modern Vintage*): `3072x4096`, `RGB=(149.7, 148.3, 143.9)`, `warm=+5.73`, `chroma=6.40`, `sat=0.0616`, `2.27 MB`, `GainMap=1`, `MPF=1`.
+      - `M9` (*CCD Iconic CCD*): `3072x4096`, `RGB=(167.7, 152.5, 133.8)`, **`warm=+33.95`, `chroma=35.07`, `sat=0.2351`**, `2.44 MB`, `GainMap=1`, `MPF=1`.
+    - **Debug Finding (Live Preview):** Viewfinder preview screenshots stayed unstyled (`RGB=(136.9, 133.4, 127.5)` across all 3 styles) because `LegendaryModule` (unlike `CaptureModule`/`PolaroidModule`/`PixelModule`) never registered the OpenGL 3D LUT `FILTER` renderer (`LKu/d;->f`) in `onRenderEngineCreate()` (`mi().Z0(LKu/d;->f)`).
+- **Action 40 (Fix Essential Moments Live Viewfinder Preview via `RenderEngine` `LKu/d;->f`):**
+  - Added `onRenderEngineCreate()` (`mi().Z0(LKu/d;->f)` + `updateFilter()`) and `onRenderEngineDestroy()` (`mi().g1(LKu/d;->f)`) into `LegendaryModule.smali` via `build_cam68_apk.py`, matching `PolaroidModule.smali` 1:1. Ready for fast `classes.dex`-only rebuild, SELinux-safe redeploy, and live preview + full regression verification.
+
+
+---
+
+### Checkpoint 11 (Actions 41–44) — Essential Moments Preview Parity Verified, Full Regression & Idle-Power Audit PASSED, `camera-6.8` Pushed, Device Restored & Held
+- **Action 41 (Rebuilt `MiuiCamera.apk` with `RenderEngine` `LKu/d;->f`, Verified Essential Moments Live Preview + Capture Parity & Task 4 Full Regression + Idle Audit):**
+  - Rebuilt `classes.dex` (`smali a --api 35`), `zipalign -c -P 16 4`, V3 signed (`879b9249...`, `MiuiCamera.apk` `sha256=375b81fb...`), staged into `/data/adb/modules/dada_miuicamera_68/product/priv-app/MiuiCamera/MiuiCamera.apk` with `u:object_r:system_file:s0`, rebooted cleanly (`12s`), verified live SHA-256 & OLED OFF.
+  - **Task 3 (`Essential Moments`) — BOTH Live Viewfinder Preview AND Full-Res Capture PASS (`task-1180`, 100% WYSIWYG Parity):**
+    - **`B&W Film` (`M3` → `lut_l_ia.png` / `0x100fe`):**
+      - Live Preview (`screens/final_em_m3_bw_preview.png`): `RGB=(96.2, 96.2, 96.2)`, **`warm=+0.00`, `chroma=0.00`, `p95=0.0`, `sat=0.0000`**.
+      - Full-Res Photo (`3072×4096`, `1.94 MB`): `RGB=(101.8, 101.8, 101.8)`, **`warm=+0.00`, `chroma=0.00`, `p95=0.0`, `sat=0.0000`**, `GainMap=1`, `MPF=1`.
+    - **`CMOS Modern Vintage` (`M10R` → `lut_l_chr.png` / `0x100f8`):**
+      - Live Preview (`screens/final_em_m10r_cmos_preview.png`): `RGB=(101.6, 99.0, 100.8)`, `warm=+0.81`, `chroma=13.10`, `sat=0.1363`.
+      - Full-Res Photo (`3072×4096`, `1.95 MB`): `RGB=(107.5, 104.0, 100.8)`, `warm=+6.68`, `chroma=8.78`, `sat=0.1000`, `GainMap=1`, `MPF=1`.
+    - **`CCD Iconic CCD` (`M9` → `lut_l_brs.png` / `0x100fc`):**
+      - Live Preview (`screens/final_em_m9_ccd_preview.png`): `RGB=(109.3, 90.7, 86.8)`, **`warm=+22.57`, `chroma=30.05`, `sat=0.2944`**.
+      - Full-Res Photo (`3072×4096`, `2.04 MB`): `RGB=(114.2, 96.5, 89.8)`, **`warm=+24.39`, `chroma=28.16`, `sat=0.2759`**, `GainMap=1`, `MPF=1`.
+    - Stock `129_LeicaVivid.png`, `130_LeicaNatural.png`, and existing Photo filters 100% untouched; zero filter leakage after leaving `Essential Moment` (`onPause()` resets `EffectController` to `FILTER_ID_NONE`).
+  - **Task 4 Full Regression Check — PASS:**
+    - Photo `1x` Vibrant (`3072×4096`, `23mm`, `Xiaomi 15`, `GainMap=1`, `MPF=1`, `2.12 MB`), `0.6x` Vibrant (`3072×4080`, `14mm`, `GainMap=1`, `MPF=1`, `2.73 MB`), `2.6x` Vibrant (`3072×4096`, `60mm`, `GainMap=1`, `MPF=1`, `1.68 MB`), `1x` Leica Authentic (`3072×4096`, `GainMap=1`, `MPF=1`, `1.91 MB`), `50MP` Ultra HD (`6144×8192`, `23mm`, `GainMap=1`, `MPF=1`, `5.68 MB`).
+    - Video regression: `720p24` (`24.02fps`, `4.3 Mbps`), `720p30` (`30.04fps`, `4.9 Mbps`), `720p60` (`60.12fps`, `15.1 Mbps`, `lapVar=108.8`, `noiseMAD=0.30`), `1080p`, `4K` (`65.5 Mbps`), `8K` (`7680×4320`, `79.2 Mbps`), and `Dual Video` entered directly from `8K` (`cid=1+2`, cost `33+33=66 <= 100`, `0` errors).
+    - Cold-start ColorOS Gallery thumbnail tap: opened `com.coloros.gallery3d/com.oppo.gallery3d.app.ViewGallery` cleanly (`screens/final_coloros_gallery_open.png`), `0` crashes, `0` new tombstones.
+  - **Task 4 Idle-Power & Background-Loop Audit — PASS:**
+    - After force-closing `com.android.camera` + OLED Saver OFF: `ps -ef` shows **ZERO** `com.android.camera` processes, `dumpsys media.camera` shows **`Active Camera Clients: []`**, `top -b -n 1` shows **0.0%** camera CPU / zero leftover loops or background threads, zero new tombstones.
+- **Action 42 (Sanitized Patches-Only Sync & Push to GitHub `camera-6.8`):**
+  - Updated `tools/build_cam68_apk.py`, `tools/apply_cam68_antishake_tuning.py`, `patches/cam68_Dada.smali`, `patches/cam68_camxoverridesettings_antishake.patch`, and `docs/CAMERA_6_8_PORT_GUIDE.md` in `ampereforest/xiaomi-dada-miuicamera-port-fix` (`camera-6.8`).
+  - Audited zero APKs, zero `.so`/ELF binaries, zero photos/videos, zero keystore secrets/host paths/GPS/PII, committed and pushed cleanly to `origin/camera-6.8`.
+- **Action 43 (Restore Device Preferences & Clean Temporary Test Media):**
+  - Restored original `backup_camera_settings_global.xml` (Pocket mode restored, `u0_a126:u0_a126`, `0660`, `restorecon`) and original `bak_local0.xml` (`camera_settings_simple_mode_local_0.xml`), removed temporary test photos/videos created during Actions 33–41 from `/sdcard/DCIM/Camera/` and `/data/local/tmp/` while preserving all pre-existing user media.
+- **Action 44 (Final Clean Cold Reboot, OLED Saver Enforcement & Strict Module Hold):**
+  - Executed final clean cold reboot, verified `/data/adb/modules/dada_miuicamera_68/` active (`MiuiCamera.apk` `sha256=375b81fb...`, `libmorpho_Depurple.so` `sha256=95ab405a...`, 5 tuned `odm/etc/camera/*` configs including `vsquality=5@24|5@30|5@60|...`), verified `pm path com.android.camera`, verified **ZERO** background camera processes and **OLED Saver enforced** (`mWakefulness=Asleep`, `mStayOn=false`, `stay_on_while_plugged_in=0`).
+  - **HOLD POINT:** `full-rom-workspace.ext4` and `super.img` strictly untouched; awaiting explicit user approval before promoting into canonical ROM tree or building `super.img`.

@@ -92,9 +92,10 @@ def tune_camxoverride(src: Path, dst: Path) -> None:
     assert "SelectTuningDataByRegion=FALSE" in txt and "satFallbackT2W=0:0:470:430|0:0:420:380" in txt and "UltraRawFeatureMask=0x1387" in txt
     txt, n1 = re.subn(r"^OISPowersavingThreadTime=3000$", "OISPowersavingThreadTime=5000", txt, flags=re.M)
     txt, n2 = re.subn(r"^AEExposureAdjustRatio=2$", "AEExposureAdjustRatio=3", txt, flags=re.M)
-    assert n1 == 1 and n2 == 1, f"camxoverride match failed: n1={n1}, n2={n2}"
+    txt, n3 = re.subn(r"^vsquality=5@30\|6@30\|6@60\|8@30\|8@60\|3001@24$", "vsquality=5@24|5@30|5@60|6@30|6@60|8@30|8@60|3001@24", txt, flags=re.M)
+    assert n1 == 1 and n2 == 1 and n3 == 1, f"camxoverride match failed: n1={n1}, n2={n2}, n3={n3}"
     dst.write_text(txt, encoding="utf-8")
-    print(f"[OK] Tuned {dst.name} (OISPowersavingThreadTime 3000->5000, AEExposureAdjustRatio 2->3; Wave 1 preserved)")
+    print(f"[OK] Tuned {dst.name} (OISPowersavingThreadTime 3000->5000, AEExposureAdjustRatio 2->3, vsquality +5@24|+5@60; Wave 1 preserved)")
 
 def tune_motiontuning(src: Path, dst: Path) -> None:
     txt = src.read_text(encoding="utf-8")
