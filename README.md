@@ -197,3 +197,19 @@ smali a smali_classes3 -o classes3.dex
 
 - **`turbo-boo/android_device_xiaomi_dada-miuicamera`** — Initial `DngCreator` / `8192x6144` full-resolution RAW metadata research for Xiaomi 15 (`dada`).
 - Xiaomi `dada` HyperOS (`OS4.0.0.11.XOCMIXM` / `OS4.0.0.22.XOCCNXM`) & ColorOS 17 (`OnePlus/PLZ110/OP64DDL1`) port engineering contributors.
+
+---
+
+## `MiuiCamera 6.8.002230.0` v9.0 Additions (`Ultrawide focus` + Video `3:4` Full-Sensor)
+
+Built cleanly on top of the live `MiuiCamera 6.8.002230.0` port via `tools/build_cam68_v2.py` + `src/com/android/camera/util/DadaCamHelper.java`:
+
+1. **Photo Mode (`0xa3`) Swipe-Down Circular Toggle — `Ultrawide focus` (`Off` / gold `On`):**
+   - Injected into `FragmentTopMenu` (`p5/T.smali:Ks()`) alongside `Shutter style` for Rear Photo (`0xa3`) with native circular badge rendering (`p5/c.smali`) and persistent preference storage (`DadaCamHelper`).
+   - When **`On`**: bypasses software `UltraWideLDC` / `EdgeWideLDC` distortion-warp cropping (`data/data/v.smali:I0()`, `CaptureModule.supportEdgeWideLDC()`) and applies uncropped hyper-sharp CaptureRequest tuning (`CONTROL_VIDEO_STABILIZATION_MODE=0`, `EDGE_MODE=2`, `NOISE_REDUCTION_MODE=2`, `CONTROL_AF_MODE=0`, `LENS_FOCUS_DISTANCE=0.0f`) strictly when `mode == 0xa3` and `CONTROL_ZOOM_RATIO < 0.95f` (`0.6x` ultrawide only; `1x`/`2x`/`2.6x`/`5x` untouched).
+   - **Live Verified (`dada`):** White `Off` -> Leica gold `On` badge transition verified; `0.6x` `4080×3072` edge sharpness variance increased **4.75×** (`lap_var=6.27` vs `1.32`).
+
+2. **Video Mode (`0xa2`) Swipe-Down `Aspect ratio` -> `3:4` Full-Sensor Uncropped Recording (All Lenses):**
+   - Exposes `3:4` (`open_gate`) in `ComponentConfigRatio` (`r2/T.smali`) for Video (`0xa2`) and Pro Video (`0xb4`) while keeping `0x8004` SAT + Front opmode routing (`r4/d.smali`), full `720p`/`1080p`/`4K` + FPS matrix (`r2/h0.smali`), and native `3:4` viewfinder framing (`Gu/b.smali`, `A8/O.smali`).
+   - Removes the `4K`-only guard in `video/H.smali` and maps selected tier height to Xiaomi 15's universal `4:3` `PRIVATE OUTPUT` matrix (`720p -> 960×720`, `1080p -> 1440×1080`, `4K -> 2880×2160`) supported across every HAL camera (`0..6`).
+   - **Live Verified (`dada`, 4/4 lenses, `ffprobe`):** `0.6x` Ultrawide (`1440×1080` HEVC), `1x` Main (`1440×1080` HEVC, `30.05 fps`), `2.6x` Telephoto (`1440×1080` HEVC, `30.03 fps`), and `Front` Selfie (`2880×2160` 4K `3:4` HEVC, `29.66 fps`, `50.69 Mbps`).
