@@ -1,0 +1,28 @@
+# Clean-Flash Swipe-Up "More Modes" Drawer Fix for Xiaomi 15 (dada)
+# Target: MiuiCamera.apk 6.8.002230.0 (classes3.dex -> com/mi/device/Dada.smali)
+#
+# Root Cause:
+#   On a clean flash (or after `pm clear com.android.camera`), com/mi/device/Dada
+#   inherits `.method public H()I` from Xiaomi 18 Pro (`com/mi/device/Hongkong`),
+#   which returns `0` (horizontal tab mode). `Lu2/T;->G()I` reads `H()` when
+#   `pref_open_more_mode_type` is absent in SharedPreferences, initializing it to
+#   `0` so swiping up on the bottom shutter bar fails to open the More Modes drawer.
+#   Overriding `H()I` in `com/mi/device/Dada.smali` to return `1` initializes
+#   `<int name="pref_open_more_mode_type" value="1" />` cleanly on first launch.
+
+--- a/com/mi/device/Dada.smali
++++ b/com/mi/device/Dada.smali
+@@ -1,6 +1,14 @@
+ # Insert inside class Lcom/mi/device/Dada; (before Y0()Landroid/util/SparseArray;)
++
++# Clean-flash More Modes swipe-up drawer default (overrides Hongkong.H()I -> 0 tab mode)
++.method public H()I
++    .registers 2
++
++    const/4 v0, 0x1
++
++    return v0
++.end method
++
+ # Disable Hongkong rear-subscreen / 3.2x MasterLive / 8K60 overrides
+ .method public Y0()Landroid/util/SparseArray;

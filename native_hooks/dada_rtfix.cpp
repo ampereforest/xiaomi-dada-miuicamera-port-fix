@@ -22,10 +22,21 @@ constexpr uint32_t TAG_SENSOR_INFO_WHITE_LEVEL = 0x000f0007u;
 constexpr uint32_t TAG_SENSOR_INFO_PRE_CORRECTION_ACTIVE_ARRAY_SIZE = 0x000f000au;
 
 // Offsets from ColorOS 17 V6 /system/lib64/libandroid_runtime.so
-constexpr uintptr_t OFF_NATIVE_WRITE_IMAGE = 0x25628c;
-constexpr uintptr_t OFF_NATIVE_WRITE_INPUT_STREAM = 0x2568fc;
-constexpr uintptr_t OFF_JNI_WRITE_IMAGE_PTR = 0x2d0320;
-constexpr uintptr_t OFF_JNI_WRITE_STREAM_PTR = 0x2d0338;
+// Verified /system/lib64/libandroid_runtime.so JNI offset profiles (ColorOS 17 V6 bases)
+struct RuntimeOffsets {
+    const char* tag;
+    uintptr_t native_write_image;
+    uintptr_t native_write_stream;
+    uintptr_t jni_write_image_ptr;
+    uintptr_t jni_write_stream_ptr;
+};
+
+constexpr RuntimeOffsets kRuntimeProfiles[] = {
+    // PLZ110_17.0.1.200(CN01)
+    {"17.0.1.200", 0x2563dc, 0x256a4c, 0x2d0320, 0x2d0338},
+    // PLZ110_17.0.0.107(CN01)
+    {"17.0.0.107", 0x25628c, 0x2568fc, 0x2d0320, 0x2d0338},
+};
 
 constexpr size_t OFF_CTX_CHARACTERISTICS = 0x90;
 constexpr size_t OFF_CTX_RESULT = 0xa0;
@@ -261,17 +272,33 @@ __attribute__((constructor)) static void init_dada_rtfix() {
         return;
     }
 
-    g_orig_write_image = reinterpret_cast<WriteImageFn>(base + OFF_NATIVE_WRITE_IMAGE);
-    g_orig_write_stream = reinterpret_cast<WriteInputStreamFn>(base + OFF_NATIVE_WRITE_INPUT_STREAM);
+    const RuntimeOffsets* matched = nullptr;
+    for (const auto& p : kRuntimeProfiles) {
+        void* slot_img = *reinterpret_cast<void**>(base + p.jni_write_image_ptr);
+        void* slot_str = *reinterpret_cast<void**>(base + p.jni_write_stream_ptr);
+        if (slot_img == reinterpret_cast<void*>(base + p.native_write_image) &&
+            slot_str == reinterpret_cast<void*>(base + p.native_write_stream)) {
+            matched = &p;
+            break;
+        }
+    }
+    if (!matched) {
+        ALOGE("No matching libandroid_runtime.so profile found at base=0x%lx; skipping hooks",
+              static_cast<unsigned long>(base));
+        return;
+    }
 
-    bool ok1 = patch_ptr_slot(base + OFF_JNI_WRITE_IMAGE_PTR,
+    g_orig_write_image = reinterpret_cast<WriteImageFn>(base + matched->native_write_image);
+    g_orig_write_stream = reinterpret_cast<WriteInputStreamFn>(base + matched->native_write_stream);
+
+    bool ok1 = patch_ptr_slot(base + matched->jni_write_image_ptr,
                               reinterpret_cast<void*>(g_orig_write_image),
                               reinterpret_cast<void*>(&hook_nativeWriteImage));
-    bool ok2 = patch_ptr_slot(base + OFF_JNI_WRITE_STREAM_PTR,
+    bool ok2 = patch_ptr_slot(base + matched->jni_write_stream_ptr,
                               reinterpret_cast<void*>(g_orig_write_stream),
                               reinterpret_cast<void*>(&hook_nativeWriteInputStream));
-    ALOGI("Initialized for dada (base=0x%lx, writeImg=%d, writeStream=%d)",
-          static_cast<unsigned long>(base), ok1 ? 1 : 0, ok2 ? 1 : 0);
+    ALOGI("Initialized for dada [%s] (base=0x%lx, writeImg=%d, writeStream=%d)",
+          matched->tag, static_cast<unsigned long>(base), ok1 ? 1 : 0, ok2 ? 1 : 0);
 }
 
 } // namespace

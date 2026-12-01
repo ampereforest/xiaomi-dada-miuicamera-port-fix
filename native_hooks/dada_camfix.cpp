@@ -48,12 +48,22 @@ static FindFn g_find_fn = nullptr;
 static GetMaxJpegFn g_orig_get_max_jpeg = nullptr;
 static RoundBufDimFn g_orig_round_buf_dim = nullptr;
 
-// Offsets from ColorOS 17 V6 /system/lib64/libcameraservice.so
-constexpr uintptr_t OFF_GET_MAX_JPEG_IMPL = 0x3d4374;
-constexpr uintptr_t OFF_ROUND_BUF_DIM_IMPL = 0x3d4700;
-constexpr uintptr_t OFF_GOT_FIND_CONST = 0x522740;
-constexpr uintptr_t OFF_GOT_GET_MAX_JPEG = 0x523890;
-constexpr uintptr_t OFF_GOT_ROUND_BUF_DIM = 0x525240;
+// Verified /system/lib64/libcameraservice.so offset profiles (ColorOS 17 V6 bases)
+struct CamServiceOffsets {
+    const char* tag;
+    uintptr_t get_max_jpeg_impl;
+    uintptr_t round_buf_dim_impl;
+    uintptr_t got_find_const;
+    uintptr_t got_get_max_jpeg;
+    uintptr_t got_round_buf_dim;
+};
+
+constexpr CamServiceOffsets kCamProfiles[] = {
+    // PLZ110_17.0.1.200(CN01)
+    {"17.0.1.200", 0x3d4a88, 0x3d4e14, 0x522760, 0x5238b0, 0x525260},
+    // PLZ110_17.0.0.107(CN01)
+    {"17.0.0.107", 0x3d4374, 0x3d4700, 0x522740, 0x523890, 0x525240},
+};
 
 static bool is_dada_device() {
     char prop[PROP_VALUE_MAX] = {0};
@@ -169,17 +179,33 @@ __attribute__((constructor)) static void init_dada_camfix() {
         return;
     }
 
-    g_orig_get_max_jpeg = reinterpret_cast<GetMaxJpegFn>(base + OFF_GET_MAX_JPEG_IMPL);
-    g_orig_round_buf_dim = reinterpret_cast<RoundBufDimFn>(base + OFF_ROUND_BUF_DIM_IMPL);
-    g_find_fn = *reinterpret_cast<FindFn*>(base + OFF_GOT_FIND_CONST);
+    const CamServiceOffsets* matched = nullptr;
+    for (const auto& p : kCamProfiles) {
+        void* slot_max = *reinterpret_cast<void**>(base + p.got_get_max_jpeg);
+        void* slot_rnd = *reinterpret_cast<void**>(base + p.got_round_buf_dim);
+        if (slot_max == reinterpret_cast<void*>(base + p.get_max_jpeg_impl) &&
+            slot_rnd == reinterpret_cast<void*>(base + p.round_buf_dim_impl)) {
+            matched = &p;
+            break;
+        }
+    }
+    if (!matched) {
+        ALOGE("No matching libcameraservice.so profile found at base=0x%lx; skipping hooks",
+              static_cast<unsigned long>(base));
+        return;
+    }
+
+    g_orig_get_max_jpeg = reinterpret_cast<GetMaxJpegFn>(base + matched->get_max_jpeg_impl);
+    g_orig_round_buf_dim = reinterpret_cast<RoundBufDimFn>(base + matched->round_buf_dim_impl);
+    g_find_fn = *reinterpret_cast<FindFn*>(base + matched->got_find_const);
     if (!g_find_fn) {
         g_find_fn = reinterpret_cast<FindFn>(dlsym(RTLD_DEFAULT, "_ZNK7android14CameraMetadata4findEj"));
     }
 
-    bool ok1 = patch_got_slot(base + OFF_GOT_GET_MAX_JPEG, reinterpret_cast<void*>(&hook_getMaxJpegResolution));
-    bool ok2 = patch_got_slot(base + OFF_GOT_ROUND_BUF_DIM, reinterpret_cast<void*>(&hook_roundBufferDimensionNearest));
-    ALOGI("Initialized for dada (base=0x%lx, getMaxJpeg=%d, roundBufDim=%d, wmBlobPassthrough=1)",
-          static_cast<unsigned long>(base), ok1 ? 1 : 0, ok2 ? 1 : 0);
+    bool ok1 = patch_got_slot(base + matched->got_get_max_jpeg, reinterpret_cast<void*>(&hook_getMaxJpegResolution));
+    bool ok2 = patch_got_slot(base + matched->got_round_buf_dim, reinterpret_cast<void*>(&hook_roundBufferDimensionNearest));
+    ALOGI("Initialized for dada [%s] (base=0x%lx, getMaxJpeg=%d, roundBufDim=%d, wmBlobPassthrough=1)",
+          matched->tag, static_cast<unsigned long>(base), ok1 ? 1 : 0, ok2 ? 1 : 0);
 }
 
 } // namespace

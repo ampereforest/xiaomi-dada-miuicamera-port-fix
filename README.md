@@ -17,6 +17,8 @@ Permanent native framework shims, `MiuiCamera.apk` smali/adaptive-icon patches, 
 | **Portrait Mode Bokeh (`1x` / `1.5x` / `2.6x`)** | Zero depth blur on the `1x` / `1.5x` Wide+UW path, or half-screen blur dropouts (Mono fallback) indoors; weak blur on non-human foreground objects | (1) `StructRear.paramD=64` + strict SGBM leave most of `sp_disp_map` empty at close range; (2) DenseNN near-depth prior + `useConstDR=1, dR=2.0/2.2`; (3) `StructMt.paramIuxT=400` forces indoor Dual→Mono fallback; (4) `StructCalDofRadius_Mono` attenuates non-face blur 4x–60x | Patches to ODM camera configs (`dualcam_depth`, `dualcam_predepth`, `dualcam_bokeh`); no `.so` or `MiuiCamera.apk` changes | Verified on a non-human scene: 3/3 consecutive `1x` `f/0.95` shots, lower-left light-bulb blur `BL` `0.03` → `0.63–1.28`. Human subjects not yet verified (see Known Limitations) |
 | **Launcher Icon (Classic + Flux)** | Legacy HyperOS icon; missing ColorOS 17 `<adaptive-icon>` & `<monochrome>` layers | Ported `MiuiCamera.apk` shipped only legacy `.webp` icons; native `monochrome.png` (`92/180`) also scales smaller than ColorOS 17 Flux icons | `icon_port/port_coloros_icon.py` (`alpha_composite()`, `S_FG=0.96`, `S_MONO=1.524`) + `flb.xml` + `android:roundIcon="@mipmap/flb"` | Classic `halo/sq=0.914` (`center=(0,0)`); Flux `mono/sq=0.7812` (`+0.56%` vs native) |
 | **Top Chevron (`v`) / Swipe-Down Menu Crash** | Instant `FileNotFoundException` crash (`obfu_res/res/drawable/ic_west_coast_princess.webp`) when tapping top chevron or swiping down in Photo & Video modes | `LSf/a;->b` checks `LPf/a;->a` obfuscated-resource set and calls `LSf/a;->c` (`AssetManager.open("obfu_res/...")`) with no `FileNotFoundException` catch when an obfuscated asset is absent | `patches/miuicamera-top-menu-obfu-res-fallback.patch` (`classes3.dex` `LSf/a;->b` `try/catch (FileNotFoundException)` fallback to `LY/f$a;->a(resources, resId, theme)`) | 0 crashes across Photo & Video top-chevron tap and swipe-down; 50MP & Portrait bokeh preserved |
+| **ColorOS `17.0.1.200(CN01)` Base Rebase** | Upgrading `libcameraservice.so` + `libandroid_runtime.so` from `17.0.0.107` shifts GOT/JNI offsets and breaks old `libcameraimpl.so` ABI (`setCameraServiceInstance` SIGSEGV) | Offset deltas (`+0x714`/`+0x20` in `libcameraservice.so`, `+0x150` in `libandroid_runtime.so`) + Oplus `libcameraimpl.so` (64/32-bit) coupling | Auto-detecting multi-base `dada_camfix.cpp` + `dada_rtfix.cpp` (`17.0.1.200` & `17.0.0.107`), 16 KB `native_hooks/elf_add_needed.py`, and matching `17.0.1.200` `libcameraimpl.so` | Verified live on `PLZ110_17.0.1.200(CN01)`: 0 crashes, full 50MP/RAW/Watermark/Portrait parity |
+| **Clean-Flash Swipe-Up "More Modes" Drawer** | On fresh `/data` (or `pm clear com.android.camera`), swiping up on the shutter bar fails to open the More Modes drawer | `com/mi/device/Dada` inherited `Hongkong.H()I -> 0` (tab mode), causing `Lu2/T;->G()I` to initialize `pref_open_more_mode_type=0` | `patches/miuicamera-dada-clean-flash-drawer.patch` (`com/mi/device/Dada.smali` `.method public H()I -> 1`) | Live-verified after `pm clear com.android.camera`: initializes `pref_open_more_mode_type=1` and opens full More Modes drawer |
 
 ---
 
@@ -134,6 +136,29 @@ smali a smali_classes3 -o classes3.dex
 
 ---
 
+## ColorOS 17 `PLZ110_17.0.1.200(CN01)` Rebase & Clean-Flash Drawer Fix
+
+### 1. Multi-Base Native Hook Offsets (`17.0.1.200` & `17.0.0.107`)
+Both `native_hooks/dada_camfix.cpp` and `native_hooks/dada_rtfix.cpp` now auto-detect the running base at library load time by validating expected target pointers in the GOT / JNI table before patching:
+
+| Library | Symbol / Slot | `PLZ110_17.0.0.107(CN01)` | `PLZ110_17.0.1.200(CN01)` |
+| :--- | :--- | :--- | :--- |
+| `libcameraservice.so` | `getMaxJpegResolution` impl | `0x3d4374` | `0x3d4a88` |
+| `libcameraservice.so` | `roundBufferDimensionNearest` impl | `0x3d4700` | `0x3d4e14` |
+| `libcameraservice.so` | GOT `CameraMetadata::find` | `0x522740` | `0x522760` |
+| `libcameraservice.so` | GOT `getMaxJpegResolution` | `0x523890` | `0x5238b0` |
+| `libcameraservice.so` | GOT `roundBufferDimensionNearest` | `0x525240` | `0x525260` |
+| `libandroid_runtime.so` | `nativeWriteImage` impl | `0x25628c` | `0x2563dc` |
+| `libandroid_runtime.so` | `nativeWriteInputStream` impl | `0x2568fc` | `0x256a4c` |
+| `libandroid_runtime.so` | JNI slot `nativeWriteImage` / `Stream` | `0x2d0320` / `0x2d0338` | `0x2d0320` / `0x2d0338` |
+
+> **Note:** When rebasing onto `PLZ110_17.0.1.200(CN01)`, also pair `libcameraservice.so` with `17.0.1.200`'s `/system_ext/lib{,64}/libcameraimpl.so` (mismatched `107` `libcameraimpl.so` crashes inside `CameraServiceExtImpl::setCameraServiceInstance`), and inject `DT_NEEDED` with `native_hooks/elf_add_needed.py` to preserve 16 KB page alignment (`13` program headers).
+
+### 2. Clean-Flash Swipe-Up "More Modes" Drawer (`Dada.H()I -> 1`)
+On `MiuiCamera 6.8.002230.0`, `com/mi/device/Dada` inherits `Hongkong.H()I -> 0` (tab mode) from the Xiaomi 18 Pro profile. On a clean flash (or after `pm clear com.android.camera`), `Lu2/T;->G()I` falls back to `H()` and persists `pref_open_more_mode_type=0`, preventing the bottom shutter bar swipe-up from opening the More Modes drawer. Applying `patches/miuicamera-dada-clean-flash-drawer.patch` overrides `Dada.H()I` to return `1`, verified live after `pm clear com.android.camera` to write `<int name="pref_open_more_mode_type" value="1" />` and open the full More Modes drawer immediately.
+
+---
+
 ## Repository Layout
 
 ```text
@@ -146,12 +171,14 @@ smali a smali_classes3 -o classes3.dex
 │   ├── dada_camfix.cpp               # libcameraservice.so GOT shim (50MP BLOB/RAW + watermark BLOB passthrough)
 │   ├── dada_rtfix.cpp                # libandroid_runtime.so DngCreator JNI hook (50MP RAW + Ultra RAW)
 │   ├── patch_elf_needed.py           # Clean AArch64 ELF64 PT_LOAD + DT_NEEDED injector
+│   ├── elf_add_needed.py             # 16 KB-aligned ELF64 DT_NEEDED prepender (ColorOS 17 13-phdr safe)
 │   └── build.sh                      # Android NDK r26+ C++ build script
 ├── patches/
 │   ├── vendor_sepolicy_misys_watermark.cil        # 5-line static SELinux CIL fix for full-res watermarks (no MiuiGallery)
 │   ├── miuicamera_dng_thumbnail.patch             # Unified diff for smali/n7/x.smali
 │   ├── miuicamera_adaptive_icon.patch             # Unified diff for AndroidManifest.xml + flb.xml
 │   ├── miuicamera-top-menu-obfu-res-fallback.patch # Unified diff for smali_classes3/Sf/a.smali (top-chevron crash fix)
+│   ├── miuicamera-dada-clean-flash-drawer.patch    # Override com/mi/device/Dada.H()I -> 1 for clean-flash More Modes drawer
 │   ├── dualcam_predepth_params_pro.patch          # DenseNN switch & paramIsTrustAfCode = 0
 │   ├── dualcam_depth_params_pro.patch             # Stereo SGBM/BM/Mt tuning, paramSDR = 0, paramSDRT = 0.0
 │   ├── dualcam_bokeh_params_pro.patch             # DoF method & non-human Mono blur LUT
