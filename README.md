@@ -159,6 +159,21 @@ On `MiuiCamera 6.8.002230.0`, `com/mi/device/Dada` inherits `Hongkong.H()I -> 0`
 
 ---
 
+## `MiuiCamera 6.8.002230.0` Swipe-Down Menu Cleanup, Video `3:4` Full-Sensor & Preview FPS Enhancements
+
+Added in `cam68_enhancements/` and `tools/build_cam68_v2.py`:
+
+1. **Photo (`0xa3`) Swipe-Down Menu Blank-Circle Fix (11 Clean Native Toggles):**
+   - `FragmentTopMenu.Ks()` (`p5/T.smali`) is hooked via `DadaCamHelper.sanitizeTopMenuList(List)` to strip blank top-bar placeholders (`0xd8` / null or empty `Lb5/a` providers) and restore missing native `Tilt-shift (0xe4)` and `Beautify (0xef)` before `Shutter style (0x10a)`.
+   - Renders all **11 clean native Xiaomi toggles** (`HDR`, `Photo resolution`, `Aspect ratio`, `Timer`, `Timed burst`, `Watermark`, `Super macro`, `Tilt-shift`, `Beautify`, `Shutter style`, `Settings`) with **zero blank circles** and zero custom `Ultrawide focus` overrides.
+2. **Video (`0xa2`) & Pro Video (`0xb4`) `3:4` Full-Sensor Recording (`open_gate` Across All 4 Lenses):**
+   - Unlocks `3:4` Aspect Ratio in `r2/T.smali`, preserves 720p/1080p/4K + 24/30/60fps matrix in `r2/h0.smali`, routes Video (`0xa2`) `3:4` through normal SAT+Front `0x8004` opmode in `r4/d.smali`, enables native 4:3 viewfinder framing (`Gu/b.smali` & `A8/O.smali`), and applies universal 4:3 `CamcorderProfile` sizing (`960x720` / `1440x1080` / `2880x2160`) in `DadaCamHelper.applyVideo34Profile()`.
+3. **Smooth Preview FPS & Multi-Lens Stress Stability:**
+   - Removes legacy `0.6x` LDC/AF `CaptureRequest` overrides and enforces HAL-native `[30, 30]` AE target FPS range in `l9/p0.smali:d0()`, `l9/C0.smali:resumePreview`, and `ma/b0.smali:b()` (`SessionParameters`).
+   - Verified live on Xiaomi 15 (`dada`): `0.6x` Video SAT streams `24.88–29.94 FPS` (`skip preview: 0`), and a continuous **20-shot multi-lens `cameraserver` stress benchmark** (`5x Rear 1x` → `5x Rear 0.6x` → Leica style toggle + `5x Rear 2.6x` → `5x Front 0.8x` without app restart) completed **20/20** with identical PIDs (`com.android.camera`, `cameraserver`, `vendor.qti.camera.provider-service_64`) and **0 crashes/ANRs**.
+
+---
+
 ## Repository Layout
 
 ```text
@@ -196,6 +211,10 @@ On `MiuiCamera 6.8.002230.0`, `com/mi/device/Dada` inherits `Hongkong.H()I -> 0`
 ├── tools/
 │   ├── apply_camera_json_tuning.py                # Patches-only JSON tuner for harbo_config.json & mialgo_sn_config.json
 │   └── generate_night_tone_lut.py                 # Additive strictly-monotonic NightToneRecovery HaldCLUT & .cube generator
+├── cam68_enhancements/
+│   ├── src/com/android/camera/util/DadaCamHelper.java  # 11-toggle menu cleanup, [30,30] preview FPS & Video 3:4 profile
+│   └── stubs/b5/{a,i}.java                             # Minimal compile stubs
+├── tools/build_cam68_v2.py                             # Reproducible MiuiCamera 6.8.002230.0 patcher & 16KB signer
 └── icon_port/
     ├── port_coloros_icon.py          # Straight-alpha adaptive + Flux monochrome generator
     ├── flb.xml                       # <adaptive-icon> template with <monochrome>

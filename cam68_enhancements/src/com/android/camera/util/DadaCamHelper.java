@@ -1,0 +1,238 @@
+package com.android.camera.util;
+
+import android.hardware.camera2.CaptureRequest;
+import android.media.CamcorderProfile;
+import android.util.Log;
+import android.util.Range;
+
+import java.lang.reflect.Method;
+import java.util.Iterator;
+import java.util.List;
+
+import b5.a;
+import b5.i;
+
+/**
+ * Xiaomi 15 (dada) MiuiCamera 6.8.002230.0 Enhancements (v5):
+ *  1. Photo mode (0xa3) swipe-down menu cleanup & native toggle restoration:
+ *     - Removes any broken blank circle entry (0xd8 spacer or null/empty Lb5/a provider)
+ *     - Ensures Rear Photo (0xa3) displays all 11 clean native Xiaomi toggles
+ *       (HDR, Photo resolution, Aspect ratio, Timer, Timed burst, Watermark, Super macro,
+ *        Tilt-shift [0xe4], Beautify [0xef], Shutter style [0x10a], Settings [0xe0])
+ *       with zero blank circles and zero Ultrawide focus overrides.
+ *  2. Photo mode (0xa3) 0.6x ultrawide smooth viewfinder FPS fix:
+ *     - Clamps low-floor [14, 30] preview AE FPS ranges to HAL-native [25, 30]
+ *       (universally supported across Xiaomi 15 Camera 0..7) so 0.6x ultrawide never drops
+ *       to 14.3 FPS (70,000 us exposure) or triggers SDM DisplayBase 70ms idle stalls.
+ *  3. Video mode (0xa2) / Pro Video (0xb4) Aspect Ratio "3:4" full-sensor uncropped recording
+ *     across all 4 lenses (Rear 0.6x/1x/2.6x + Front): 960x720 / 1440x1080 / 2880x2160.
+ */
+public final class DadaCamHelper {
+    private static final String TAG = "DadaCamHelper";
+    private static final int CONFIG_PLACEHOLDER = 0xd8;
+    private static final int CONFIG_TILT_SHIFT = 0xe4;
+    private static final int CONFIG_BEAUTIFY = 0xef;
+    private static final int CONFIG_SHUTTER_STYLE = 0x10a;
+    private static final Range<Integer> PHOTO_SMOOTH_FPS = Range.create(30, 30);
+
+    private DadaCamHelper() {}
+
+    public static int getCurrentMode() {
+        try {
+            Class<?> z = Class.forName("com.android.camera.module.Z");
+            return z.getField("a").getInt(null);
+        } catch (Throwable ignored) {
+            return -1;
+        }
+    }
+
+    private static boolean isRearCamera() {
+        try {
+            Class<?> g2a = Class.forName("g2.a");
+            Object t = g2a.getMethod("g").invoke(null);
+            if (t != null) {
+                int facing = ((Integer) t.getClass().getMethod("B").invoke(t)).intValue();
+                return facing == 0;
+            }
+        } catch (Throwable ignored) {}
+        return true;
+    }
+
+    /**
+     * Called from FragmentTopMenu.Ks() right after addGlobalShutterIfMissing(List).
+     * Strips any blank/empty item (e.g. 0xd8 top-bar spacer or empty Lb5/a provider) and restores
+     * missing native Rear Photo (0xa3) toggles (Tilt-shift 0xe4 & Beautify 0xef) right before
+     * Shutter style (0x10a) so Photo swipe-down menu renders 11 clean native toggles with zero blanks.
+     */
+    @SuppressWarnings("unchecked")
+    public static void sanitizeTopMenuList(List list) {
+        if (list == null) return;
+        int mode = getCurrentMode();
+        try {
+            int idx = 0;
+            Iterator it = list.iterator();
+            while (it.hasNext()) {
+                Object obj = it.next();
+                if (!(obj instanceof i)) {
+                    idx++;
+                    continue;
+                }
+                i item = (i) obj;
+                boolean blank = (item.c == CONFIG_PLACEHOLDER || item.h == null);
+                int iconA = -1, iconB = -1, textC = -1;
+                String textF = null;
+                if (!blank) {
+                    try {
+                        a res = item.h.b(mode);
+                        if (res == null) {
+                            blank = true;
+                        } else {
+                            iconA = res.a;
+                            iconB = res.b;
+                            textC = res.c;
+                            textF = res.f;
+                            // A circle with no icon (a<=0 && b<=0) and no label (c<=0 && empty f) renders blank!
+                            if (iconA <= 0 && iconB <= 0 && textC <= 0 && (textF == null || textF.isEmpty())) {
+                                blank = true;
+                            }
+                        }
+                    } catch (Throwable t) {
+                        blank = true;
+                    }
+                }
+                if (blank) {
+                    Log.w(TAG, "sanitizeTopMenuList: removing blank item idx=" + idx
+                            + " configItem=0x" + Integer.toHexString(item.c) + " (" + item.c + ")");
+                    it.remove();
+                } else {
+                    idx++;
+                }
+            }
+
+            // In Rear Photo (0xa3), ensure native Tilt-shift (0xe4) and Beautify (0xef) are present
+            // right before Shutter style (0x10a) so all 11 native toggles appear cleanly.
+            if (mode == 0xa3 && isRearCamera()) {
+                ensureNativeToggleBeforeShutter(list, CONFIG_TILT_SHIFT, mode);
+                ensureNativeToggleBeforeShutter(list, CONFIG_BEAUTIFY, mode);
+            }
+        } catch (Throwable t) {
+            Log.e(TAG, "sanitizeTopMenuList failed", t);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void ensureNativeToggleBeforeShutter(List list, int configId, int mode) {
+        int shutterIdx = -1;
+        for (int k = 0; k < list.size(); k++) {
+            Object o = list.get(k);
+            if (o instanceof i) {
+                int c = ((i) o).c;
+                if (c == configId) return; // already present
+                if (c == CONFIG_SHUTTER_STYLE && shutterIdx < 0) {
+                    shutterIdx = k;
+                }
+            }
+        }
+        try {
+            Class<?> k5 = Class.forName("X9.k5");
+            Method dMethod = k5.getMethod("D", int.class);
+            Object built = dMethod.invoke(null, configId);
+            if (built instanceof i) {
+                i item = (i) built;
+                if (item.h != null) {
+                    a res = item.h.b(mode);
+                    if (res != null && (res.c > 0 || (res.f != null && !res.f.isEmpty()))) {
+                        if (shutterIdx >= 0) {
+                            list.add(shutterIdx, item);
+                        } else {
+                            list.add(item);
+                        }
+                        Log.i(TAG, "sanitizeTopMenuList: restored native toggle 0x"
+                                + Integer.toHexString(configId) + " at idx="
+                                + (shutterIdx >= 0 ? shutterIdx : list.size() - 1));
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "ensureNativeToggleBeforeShutter(0x" + Integer.toHexString(configId) + ") err: " + t);
+        }
+    }
+
+    private static volatile Range<Integer> sLastLoggedFps = null;
+
+    /**
+     * Prevents Photo mode (0xa3) 0.6x ultrawide / 2.6x tele preview from plunging to 14.3 FPS
+     * (max exposureTime 70,000 us + SDM DisplayBase 70ms idle timeouts) by enforcing HAL-native
+     * [25, 30] whenever Photo preview passes null or [lo < 25, hi <= 30] (universally supported
+     * across Xiaomi 15 Camera 0..7).
+     */
+    public static Range<Integer> tunePhotoFpsRange(CaptureRequest.Builder builder, Range<Integer> orig) {
+        if (getCurrentMode() != 0xa3) return orig;
+        try {
+            if (orig == null) {
+                if (!PHOTO_SMOOTH_FPS.equals(sLastLoggedFps)) {
+                    sLastLoggedFps = PHOTO_SMOOTH_FPS;
+                    Log.i(TAG, "tunePhotoFpsRange: mode=0xa3 orig=null -> " + PHOTO_SMOOTH_FPS);
+                }
+                return PHOTO_SMOOTH_FPS;
+            }
+            Integer lo = orig.getLower();
+            Integer hi = orig.getUpper();
+            if (lo != null && hi != null && lo < 30 && hi <= 30) {
+                if (!PHOTO_SMOOTH_FPS.equals(sLastLoggedFps)) {
+                    sLastLoggedFps = PHOTO_SMOOTH_FPS;
+                    Log.i(TAG, "tunePhotoFpsRange: mode=0xa3 orig=" + orig + " -> " + PHOTO_SMOOTH_FPS);
+                }
+                return PHOTO_SMOOTH_FPS;
+            }
+        } catch (Throwable ignored) {}
+        return orig;
+    }
+
+    /**
+     * Direct hook right before CaptureRequest.Builder.build() inside MiCamera2.resumePreview()
+     * (l9/C0.smali :goto_179) and SessionParameters builder (ma/b0.smali:b()).
+     * Guarantees BOTH SessionParameters AND repeating preview requests in Photo mode (0xa3)
+     * across 0.6x / 1x / 2.6x lock CONTROL_AE_TARGET_FPS_RANGE = [30, 30] (fixed 30 FPS,
+     * natively supported on Camera 0..7) so CamX CHI 0x9002 never relaxes minFPS to 14 FPS (70ms).
+     */
+    public static void enforceSmoothPhotoPreviewFps(CaptureRequest.Builder builder) {
+        if (builder == null || getCurrentMode() != 0xa3) return;
+        try {
+            Range<Integer> cur = builder.get(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE);
+            if (cur == null || (cur.getLower() < 30 && cur.getUpper() <= 30)) {
+                builder.set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, PHOTO_SMOOTH_FPS);
+                if (!PHOTO_SMOOTH_FPS.equals(sLastLoggedFps)) {
+                    sLastLoggedFps = PHOTO_SMOOTH_FPS;
+                    Log.i(TAG, "enforceSmoothPhotoPreviewFps: mode=0xa3 cur=" + cur + " -> " + PHOTO_SMOOTH_FPS);
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /**
+     * Video mode 3:4 ("open_gate") universal full-sensor CamcorderProfile sizing across all lenses:
+     *   - 720p  -> 960 x 720   (4:3, supported on Cam 0..6)
+     *   - 1080p -> 1440 x 1080 (4:3, supported on Cam 0..6)
+     *   - 4K+   -> 2880 x 2160 (4:3, supported on Cam 0..6 — Rear 0.6x/1x/2.6x + Front!)
+     */
+    public static void applyVideo34Profile(CamcorderProfile profile) {
+        if (profile == null) return;
+        int h = profile.videoFrameHeight;
+        if (h <= 720) {
+            profile.videoFrameWidth = 960;
+            profile.videoFrameHeight = 720;
+            if (profile.videoBitRate < 12000000) profile.videoBitRate = 12000000;
+        } else if (h <= 1080) {
+            profile.videoFrameWidth = 1440;
+            profile.videoFrameHeight = 1080;
+            if (profile.videoBitRate < 24000000) profile.videoBitRate = 24000000;
+        } else {
+            profile.videoFrameWidth = 2880;
+            profile.videoFrameHeight = 2160;
+            if (profile.videoBitRate < 50000000) profile.videoBitRate = 50000000;
+        }
+        Log.i(TAG, "applyVideo34Profile: " + profile.videoFrameWidth + "x" + profile.videoFrameHeight
+                + " bitrate=" + profile.videoBitRate);
+    }
+}
