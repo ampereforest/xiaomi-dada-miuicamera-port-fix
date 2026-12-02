@@ -1,13 +1,10 @@
 #!/usr/bin/env python3
 """
-Workstream 3 Builder — Xiaomi 15 (dada) MiuiCamera 6.8.002230.0 Enhancements (v8):
-  1. Photo mode (0xa3) swipe-down menu cleanup & native toggle restoration:
-     - Strips blank circle placeholders (0xd8 / null or empty Lb5/a) and restores native
-       Tilt-shift (0xe4) & Beautify (0xef) for 11 clean native Rear Photo toggles (zero Ultrawide focus).
-  2. Photo mode (0xa3) smooth preview FPS enforcement:
-     - Hooks l9/p0.d0(), l9/C0.smali (resumePreview), and ma/b0.b() (SessionParameters) to enforce
-       HAL-native [30, 30] AE target FPS range cleanly without 0.6x CaptureRequest/LDC stalls.
-  3. Video mode (0xa2) swipe-down "Aspect Ratio" menu: "3:4" full-sensor uncropped recording
+Workstream 3 Builder — Xiaomi 15 (dada) MiuiCamera 6.8.002230.0 Enhancements:
+  1. Photo mode (0xa3) swipe-down menu circular quick-toggle: "Ultrawide focus" ("On" / "Off" inside circle)
+     - Disables UltraWideLDC / EdgeWideLDC crop & resampling and applies uncropped hyper-sharp
+       CaptureRequest tuning strictly on 0.6x ultrawide (zoom < 0.95f) in Photo mode (0xa3).
+  2. Video mode (0xa2) swipe-down "Aspect Ratio" menu: "3:4" full-sensor uncropped recording
      - Unlocks native open_gate 3:4 aspect ratio in Video (0xa2) & Pro Video (0xb4) across all lenses
        (0.6x ultrawide, 1x main, 2.6x tele, and Front camera) using universal 4:3 PRIVATE OUTPUT
        resolutions (960x720 / 1440x1080 / 2880x2160) with native 3:4 viewfinder framing.
@@ -495,6 +492,43 @@ def patch_video_34_opengate(bdir: Path):
     print("  [OK] Enabled 3:4 viewfinder framing & preview surface for Video (0xa2) in Gu/b.smali & A8/O.smali")
 
 
+def patch_tele_parallax_sync(bdir: Path):
+    # 1. classes3/l9/C0$k.smali: hook DadaCamHelper.onPreviewResult(p3) in preview onCaptureCompleted
+    p_ck = bdir / "classes3/l9/C0$k.smali"
+    tck = p_ck.read_text(encoding="utf-8")
+    old_ck = """.method public final onCaptureCompleted(Landroid/hardware/camera2/CameraCaptureSession;Landroid/hardware/camera2/CaptureRequest;Landroid/hardware/camera2/TotalCaptureResult;)V
+    .registers 11"""
+    new_ck = """.method public final onCaptureCompleted(Landroid/hardware/camera2/CameraCaptureSession;Landroid/hardware/camera2/CaptureRequest;Landroid/hardware/camera2/TotalCaptureResult;)V
+    .registers 11
+
+    invoke-static {p3}, Lcom/android/camera/util/DadaCamHelper;->onPreviewResult(Landroid/hardware/camera2/TotalCaptureResult;)V"""
+    assert old_ck in tck, "l9/C0$k.smali onCaptureCompleted anchor not found!"
+    tck = tck.replace(old_ck, new_ck, 1)
+    p_ck.write_text(tck, encoding="utf-8")
+
+    # 2. classes2/Vu/f.smali: hook DadaCamHelper.adjustPreviewMatrix([F) after getTransformMatrix([F)
+    p_vf = bdir / "classes2/Vu/f.smali"
+    tvf = p_vf.read_text(encoding="utf-8")
+    old_vf1 = """    iget-object p0, p0, LVu/f;->c:Landroid/graphics/SurfaceTexture;
+
+    invoke-virtual {p0, p1}, Landroid/graphics/SurfaceTexture;->getTransformMatrix([F)V"""
+    new_vf1 = old_vf1 + """
+
+    invoke-static {p1}, Lcom/android/camera/util/DadaCamHelper;->adjustPreviewMatrix([F)V"""
+    old_vf2 = """    iget-object v0, p0, LVu/f;->c:Landroid/graphics/SurfaceTexture;
+
+    iget-object v1, p0, LVu/f;->f:[F
+
+    invoke-virtual {v0, v1}, Landroid/graphics/SurfaceTexture;->getTransformMatrix([F)V"""
+    new_vf2 = old_vf2 + """
+
+    invoke-static {v1}, Lcom/android/camera/util/DadaCamHelper;->adjustPreviewMatrix([F)V"""
+    assert old_vf1 in tvf and old_vf2 in tvf, "Vu/f.smali getTransformMatrix anchors not found!"
+    tvf = tvf.replace(old_vf1, new_vf1, 1).replace(old_vf2, new_vf2, 1)
+    p_vf.write_text(tvf, encoding="utf-8")
+    print("  [OK] Hooked hardware-synced 1x<->2.6x optical parallax alignment into l9/C0$k & Vu/f")
+
+
 def assemble_and_sign(bdir: Path):
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     rebuilt = {}
@@ -558,6 +592,8 @@ def main():
     patch_topmenu_and_fps(BUILD_DIR)
     print("=== [3/4] Patching Video 3:4 full-sensor recording (Video 0xa2 + all lenses) ===")
     patch_video_34_opengate(BUILD_DIR)
+    print("=== [3b/4] Patching Hardware-Synced 1x <-> 2.6x Optical Parallax Alignment ===")
+    patch_tele_parallax_sync(BUILD_DIR)
     print("=== [4/4] Assembling, 16KB-aligning & V1/V2/V3 signing MiuiCamera.apk ===")
     assemble_and_sign(BUILD_DIR)
 

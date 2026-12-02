@@ -212,14 +212,24 @@ Added in `cam68_enhancements/` and `tools/build_cam68_v2.py`:
 │   ├── apply_camera_json_tuning.py                # Patches-only JSON tuner for harbo_config.json & mialgo_sn_config.json
 │   └── generate_night_tone_lut.py                 # Additive strictly-monotonic NightToneRecovery HaldCLUT & .cube generator
 ├── cam68_enhancements/
-│   ├── src/com/android/camera/util/DadaCamHelper.java  # 11-toggle menu cleanup, [30,30] preview FPS & Video 3:4 profile
+│   ├── src/com/android/camera/util/DadaCamHelper.java  # 11-toggle menu cleanup, [30,30] preview FPS, Video 3:4 profile & hardware-synced 1x<->2.6x optical parallax alignment
 │   └── stubs/b5/{a,i}.java                             # Minimal compile stubs
-├── tools/build_cam68_v2.py                             # Reproducible MiuiCamera 6.8.002230.0 patcher & 16KB signer
+├── tools/build_cam68_v2.py                             # Reproducible MiuiCamera 6.8.002230.0 patcher & 16KB signer (v10)
 └── icon_port/
     ├── port_coloros_icon.py          # Straight-alpha adaptive + Flux monochrome generator
     ├── flb.xml                       # <adaptive-icon> template with <monochrome>
     └── README.md                     # Instructions to extract native ColorOS 17 layers
 ```
+
+---
+
+## Batch-10 Enhancement — Hardware-Synced `1x <-> 2.6x` Optical Parallax Alignment (`MiuiCamera` v10)
+
+- **Root Cause:** Xiaomi 15's physical `60mm` Telephoto lens (physical ID `"4"`, `9.00 mm`) is vertically displaced relative to the `23mm` Main Wide lens (physical ID `"2"`, `6.55 mm`), causing an upward portrait / leftward landscape framing jump during `1x <-> 2.6x` SAT lens handoff.
+- **Fix (`DadaCamHelper.java` + `build_cam68_v2.py`):**
+  - Hooks `MiCamera2` preview `CaptureCallback` (`classes3/l9/C0$k.smali:onCaptureCompleted`) -> `DadaCamHelper.onPreviewResult()` to track live `LOGICAL_MULTI_CAMERA_ACTIVE_PHYSICAL_ID` and `CONTROL_ZOOM_RATIO` on every hardware frame (**6 ms** sync latency).
+  - Hooks `RenderEngineV2` `SurfaceTexture.getTransformMatrix([F)` (`classes2/Vu/f.smali:i()` & `f([F)`) -> `DadaCamHelper.adjustPreviewMatrix()` applying a smooth cubic ease-in-out pre-scale ramp (`1.0x -> 1.12x` across `2.05x–2.52x`) and calibrated optical parallax compensation (`offU = -0.010`, `offV = +0.047`) strictly clamped inside `[0, 1]` for zero black borders.
+- **Live Verification (`d90f8986`):** Cross-correlation between `1x` and `2.6x` viewfinder frames dropped vertical jump from `dy = -0.101` (`-156 px`) to **`dy = +0.0050`** (`~8 px`, `corr = 0.968`) with exact `0.6x / 1x / 2x / 2.6x / 5x` zoom pills and zero black borders.
 
 ---
 

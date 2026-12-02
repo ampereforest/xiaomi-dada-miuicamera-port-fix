@@ -1,7 +1,10 @@
 package com.android.camera.util;
 
 import android.hardware.camera2.CaptureRequest;
+import android.hardware.camera2.CaptureResult;
+import android.hardware.camera2.TotalCaptureResult;
 import android.media.CamcorderProfile;
+import android.opengl.Matrix;
 import android.util.Log;
 import android.util.Range;
 
@@ -234,5 +237,116 @@ public final class DadaCamHelper {
         }
         Log.i(TAG, "applyVideo34Profile: " + profile.videoFrameWidth + "x" + profile.videoFrameHeight
                 + " bitrate=" + profile.videoBitRate);
+    }
+
+    // ---- Optical Parallax-Aligned 1x <-> 2.6x Smooth Zoom Viewfinder Sync (MiuiCamera) ----
+    // Xiaomi 15 logical Camera 0 physicalIds: "3"=UW(2.16mm), "2"=Wide(6.55mm), "4"=Tele(9.00mm).
+    // Empirically zeroed from Wave 5 live bench measurement (raw_dy=-0.053 -> offV=0.053/1.12=+0.047).
+    private static final float TELE_PARALLAX_SCALE = 1.12f;
+    private static final float TELE_OFF_U = -0.010f;
+    private static final float TELE_OFF_V = +0.047f;
+
+    private static volatile String sActivePhysicalId = "2";
+    private static volatile float sResultZoomRatio = 1.0f;
+    private static volatile boolean sIsTeleActive = false;
+    private static volatile boolean sIsFrontActive = false;
+    private static volatile boolean sLoggedMat = false;
+    private static volatile boolean sLastTele = false;
+    private static final float[] sParallaxMat = new float[16];
+    private static final float[] sTmpMat = new float[16];
+
+    /**
+     * Hooked into MiCamera2 preview CaptureCallback (l9/C0$k.onCaptureCompleted).
+     * Tracks hardware-exact physical lens ID & zoom ratio on every preview frame.
+     */
+    public static void onPreviewResult(TotalCaptureResult result) {
+        if (result == null) return;
+        try {
+            Float fl = result.get(CaptureResult.LENS_FOCAL_LENGTH);
+            Float zr = result.get(CaptureResult.CONTROL_ZOOM_RATIO);
+            if (zr != null && zr > 0.0f) {
+                sResultZoomRatio = zr;
+            }
+            String pid = null;
+            try {
+                pid = result.get(CaptureResult.LOGICAL_MULTI_CAMERA_ACTIVE_PHYSICAL_ID);
+            } catch (Throwable ignored) {}
+            if (pid != null && !pid.isEmpty()) {
+                if (!pid.equals(sActivePhysicalId)) {
+                    Log.i(TAG, "lens switch: phys=" + sActivePhysicalId + " -> " + pid
+                            + " fl=" + fl + " zoom=" + sResultZoomRatio);
+                    sActivePhysicalId = pid;
+                }
+                sIsTeleActive = "4".equals(pid);
+                sIsFrontActive = "1".equals(pid);
+            } else if (fl != null) {
+                sIsFrontActive = (fl > 2.5f && fl < 3.2f);
+                sIsTeleActive = (fl >= 8.0f);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private static float smoothstep(float edge0, float edge1, float x) {
+        float t = (x - edge0) / (edge1 - edge0);
+        if (t <= 0.0f) return 0.0f;
+        if (t >= 1.0f) return 1.0f;
+        return t * t * (3.0f - 2.0f * t);
+    }
+
+    /**
+     * Hooked into RenderEngineV2 SurfaceTexture matrix readers (Vu/f.i() & Vu/f.f([F)).
+     * Applies hardware-frame-synced optical parallax alignment (eliminating 1x <-> 2.6x jump)
+     * with smooth cubic ease-in-out pre-scale ramp and strict zero-black-border UV clamping.
+     */
+    public static void adjustPreviewMatrix(float[] mat) {
+        if (mat == null || mat.length < 16) return;
+        if (!sLoggedMat) {
+            sLoggedMat = true;
+            Log.i(TAG, "adjustPreviewMatrix active: m=["
+                    + mat[0] + "," + mat[1] + "," + mat[4] + "," + mat[5]
+                    + " | t=" + mat[12] + "," + mat[13] + "]");
+        }
+        if (sIsFrontActive || !isRearCamera()) return;
+
+        boolean tele = sIsTeleActive;
+        float z = sResultZoomRatio;
+        if (tele != sLastTele) {
+            sLastTele = tele;
+            Log.i(TAG, "adjustPreviewMatrix: tele=" + tele + " zoom=" + z);
+        }
+
+        float scale = 1.0f;
+        float offU = 0.0f;
+        float offV = 0.0f;
+
+        if (tele) {
+            scale = TELE_PARALLAX_SCALE;
+            offU = TELE_OFF_U;
+            offV = TELE_OFF_V;
+        } else if (z > 2.05f && z < 2.60f) {
+            float k = smoothstep(2.05f, 2.52f, z);
+            scale = 1.0f + (TELE_PARALLAX_SCALE - 1.0f) * k;
+        } else {
+            return;
+        }
+
+        if (scale <= 1.0005f) return;
+
+        float invS = 1.0f / scale;
+        float maxOff = 0.5f * (1.0f - invS) - 0.001f;
+        if (maxOff < 0.0f) maxOff = 0.0f;
+        if (offU > maxOff) offU = maxOff;
+        if (offU < -maxOff) offU = -maxOff;
+        if (offV > maxOff) offV = maxOff;
+        if (offV < -maxOff) offV = -maxOff;
+
+        Matrix.setIdentityM(sParallaxMat, 0);
+        sParallaxMat[0] = invS;
+        sParallaxMat[5] = invS;
+        sParallaxMat[12] = 0.5f * (1.0f - invS) + offU;
+        sParallaxMat[13] = 0.5f * (1.0f - invS) + offV;
+
+        System.arraycopy(mat, 0, sTmpMat, 0, 16);
+        Matrix.multiplyMM(mat, 0, sTmpMat, 0, sParallaxMat, 0);
     }
 }
