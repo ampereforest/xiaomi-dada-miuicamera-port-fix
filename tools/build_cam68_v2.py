@@ -12,12 +12,13 @@ Builds on exact live v9.0 base (1850100be310230c...), preserving 100% of existin
 obfu_res, META-INF/*, 16KB zipalign, and V1/V2/V3 signing.
 """
 import hashlib
+import os
 import shutil
 import subprocess
 import zipfile
 from pathlib import Path
 
-P = Path("/run/media/low/Local Disk/Project1")
+P = Path(os.environ.get("PROJECT_ROOT", "."))
 W = P / "work-v90/cam68_v2"
 BASE_APK = W / "base_MiuiCamera.apk"
 SMALI_SRC = W / "smali"
@@ -529,6 +530,285 @@ def patch_tele_parallax_sync(bdir: Path):
     print("  [OK] Hooked hardware-synced 1x<->2.6x optical parallax alignment into l9/C0$k & Vu/f")
 
 
+def patch_instant_gallery_thumb(bdir: Path):
+    # 1. Camera2Module.onThumbnailClicked(Z): arm/dispatch event-driven gallery launch instead of dropping early post-shutter taps
+    p_c2 = bdir / "classes/com/android/camera/module/Camera2Module.smali"
+    tc2 = p_c2.read_text(encoding="utf-8")
+    repls = [
+        (
+            """    const-string p0, "onThumbnailClicked: CannotGotoGallery...mWaitSaveFinish"
+
+    new-array p1, v2, [Ljava/lang/Object;
+
+    invoke-static {v1, p0, p1}, Lcom/android/camera/log/Log;->d(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V
+
+    return-void""",
+            """    invoke-static {p0, p1}, Lcom/android/camera/util/DadaCamHelper;->onThumbnailClickBlocked(Ljava/lang/Object;Z)V
+
+    const-string p0, "onThumbnailClicked: CannotGotoGallery...mWaitSaveFinish"
+
+    new-array p1, v2, [Ljava/lang/Object;
+
+    invoke-static {v1, p0, p1}, Lcom/android/camera/log/Log;->d(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V
+
+    return-void""",
+        ),
+        (
+            """    const-string p0, "onThumbnailClicked: DoingAction.."
+
+    new-array p1, v2, [Ljava/lang/Object;
+
+    invoke-static {v1, p0, p1}, Lcom/android/camera/log/Log;->d(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V
+
+    return-void""",
+            """    invoke-static {p0, p1}, Lcom/android/camera/util/DadaCamHelper;->onThumbnailClickBlocked(Ljava/lang/Object;Z)V
+
+    const-string p0, "onThumbnailClicked: DoingAction.."
+
+    new-array p1, v2, [Ljava/lang/Object;
+
+    invoke-static {v1, p0, p1}, Lcom/android/camera/log/Log;->d(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V
+
+    return-void""",
+        ),
+        (
+            """    const-string p0, "onThumbnailClicked: CannotGotoGallery..."
+
+    new-array p1, v2, [Ljava/lang/Object;
+
+    invoke-static {v1, p0, p1}, Lcom/android/camera/log/Log;->d(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V
+
+    return-void""",
+            """    invoke-static {p0, p1}, Lcom/android/camera/util/DadaCamHelper;->onThumbnailClickBlocked(Ljava/lang/Object;Z)V
+
+    const-string p0, "onThumbnailClicked: CannotGotoGallery..."
+
+    new-array p1, v2, [Ljava/lang/Object;
+
+    invoke-static {v1, p0, p1}, Lcom/android/camera/log/Log;->d(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V
+
+    return-void""",
+        ),
+    ]
+    for idx, (old_s, new_s) in enumerate(repls):
+        assert old_s in tc2, f"Camera2Module.onThumbnailClicked anchor #{idx} not found!"
+        tc2 = tc2.replace(old_s, new_s, 1)
+    p_c2.write_text(tc2, encoding="utf-8")
+
+    # 2. Camera.gotoGallery: when thumbnail URI is still null, arm event-driven launch instead of dropping tap
+    p_cam = bdir / "classes/com/android/camera/Camera.smali"
+    tcam = p_cam.read_text(encoding="utf-8")
+    old_cam = """    const-string v0, "gotoGallery: thumbnail uri is not ready"
+
+    new-array v3, v2, [Ljava/lang/Object;
+
+    invoke-static {v8, v0, v3}, Lcom/android/camera/log/Log;->w(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V"""
+    new_cam = old_cam + """
+
+    move/from16 v0, p2
+
+    invoke-static {v7, v0}, Lcom/android/camera/util/DadaCamHelper;->onThumbnailUriNotReady(Ljava/lang/Object;Z)V"""
+    assert old_cam in tcam, "Camera.smali thumbnail uri is not ready anchor not found!"
+    tcam = tcam.replace(old_cam, new_cam, 1)
+    p_cam.write_text(tcam, encoding="utf-8")
+
+    # 3. ThumbnailUpdater (E1/o5.smali:d): fire pending gallery launch the exact millisecond saved URI arrives
+    p_o5 = bdir / "classes/E1/o5.smali"
+    to5 = p_o5.read_text(encoding="utf-8")
+    old_o5 = """.method public final d(LE1/k5;ZZZ)V
+    .registers 5
+
+    iput-object p1, p0, LE1/o5;->a:LE1/k5;"""
+    new_o5 = """.method public final d(LE1/k5;ZZZ)V
+    .registers 5
+
+    iput-object p1, p0, LE1/o5;->a:LE1/k5;
+
+    if-eqz p1, :cond_dada_skip
+
+    iget-object p2, p1, LE1/k5;->a:Landroid/net/Uri;
+
+    if-eqz p2, :cond_dada_uri
+
+    iput-object p2, p0, LE1/o5;->f:Landroid/net/Uri;
+
+    :cond_dada_uri
+    invoke-static {p0, p1}, Lcom/android/camera/util/DadaCamHelper;->onThumbnailUpdated(Ljava/lang/Object;Ljava/lang/Object;)V
+
+    :cond_dada_skip"""
+    # WAIT: p2 is a boolean parameter used immediately after in `if-eqz p2, :cond_7`! Do NOT clobber p2!
+    # Hook cleanly at the end of d() using a single extra register or right before :cond_26 where p0/p1 are still valid!
+    old_o5 = """    const-string p2, "ThumbnailUpdater"
+
+    invoke-static {p2, p0, p1}, Lcom/android/camera/log/Log;->d(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V
+
+    :cond_26
+    return-void
+.end method"""
+    # Note: in o5.d(), p0 & p1 were overwritten at lines 264-280! So insert at the VERY start of d() using NO extra registers, AFTER setting o5.a & o5.f?
+    # Better: increase .registers 5 -> .registers 6 (adds v0 without touching p0..p4) and invoke after o5.a & o5.f are set!
+    old_o5_full = """.method public final d(LE1/k5;ZZZ)V
+    .registers 5
+
+    iput-object p1, p0, LE1/o5;->a:LE1/k5;
+
+    if-eqz p2, :cond_7
+
+    invoke-virtual {p0, p3, p4}, LE1/o5;->e(ZZ)V
+
+    :cond_7
+    if-eqz p1, :cond_26
+
+    iget-object p1, p1, LE1/k5;->a:Landroid/net/Uri;
+
+    iput-object p1, p0, LE1/o5;->f:Landroid/net/Uri;
+
+    new-instance p1, Ljava/lang/StringBuilder;
+
+    const-string/jumbo p2, "setThumbnail mLastUri="
+
+    invoke-direct {p1, p2}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    iget-object p0, p0, LE1/o5;->f:Landroid/net/Uri;
+
+    invoke-virtual {p1, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/Object;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {p1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object p0
+
+    const/4 p1, 0x0
+
+    new-array p1, p1, [Ljava/lang/Object;
+
+    const-string p2, "ThumbnailUpdater"
+
+    invoke-static {p2, p0, p1}, Lcom/android/camera/log/Log;->d(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V
+
+    :cond_26
+    return-void
+.end method"""
+    new_o5_full = """.method public final d(LE1/k5;ZZZ)V
+    .registers 6
+
+    iput-object p1, p0, LE1/o5;->a:LE1/k5;
+
+    if-eqz p2, :cond_7
+
+    invoke-virtual {p0, p3, p4}, LE1/o5;->e(ZZ)V
+
+    :cond_7
+    if-eqz p1, :cond_26
+
+    iget-object v0, p1, LE1/k5;->a:Landroid/net/Uri;
+
+    iput-object v0, p0, LE1/o5;->f:Landroid/net/Uri;
+
+    invoke-static {p0, p1}, Lcom/android/camera/util/DadaCamHelper;->onThumbnailUpdated(Ljava/lang/Object;Ljava/lang/Object;)V
+
+    new-instance p1, Ljava/lang/StringBuilder;
+
+    const-string/jumbo p2, "setThumbnail mLastUri="
+
+    invoke-direct {p1, p2}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    iget-object p0, p0, LE1/o5;->f:Landroid/net/Uri;
+
+    invoke-virtual {p1, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/Object;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {p1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object p0
+
+    const/4 p1, 0x0
+
+    new-array p1, p1, [Ljava/lang/Object;
+
+    const-string p2, "ThumbnailUpdater"
+
+    invoke-static {p2, p0, p1}, Lcom/android/camera/log/Log;->d(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V
+
+    :cond_26
+    return-void
+.end method"""
+    assert old_o5_full in to5, "E1/o5.smali d() anchor not found!"
+    to5 = to5.replace(old_o5_full, new_o5_full, 1)
+    p_o5.write_text(to5, encoding="utf-8")
+
+    # 4. FragmentBottomAction (z4/z.smali): catch UI-layer dropped thumbnail taps (isEnableClick/isIgnoreTouchEvent/mThumbnailLoading)
+    p_z4 = bdir / "classes/z4/z.smali"
+    tz4 = p_z4.read_text(encoding="utf-8")
+    z4_repls = [
+        (
+            """    iget-object p0, p0, Lcom/xiaomi/camera/base/ui/fragments/f;->TAG:Ljava/lang/String;
+
+    const-string p1, "onClick: disabled" """,
+            """    invoke-static {p0, p1}, Lcom/android/camera/util/DadaCamHelper;->onBottomActionClickBlocked(Ljava/lang/Object;Landroid/view/View;)V
+
+    iget-object p0, p0, Lcom/xiaomi/camera/base/ui/fragments/f;->TAG:Ljava/lang/String;
+
+    const-string p1, "onClick: disabled" """,
+        ),
+        (
+            """    iget-object p0, p0, Lcom/xiaomi/camera/base/ui/fragments/f;->TAG:Ljava/lang/String;
+
+    const-string p1, "onClick: ignore click event, because module isn\\'t ready" """,
+            """    invoke-static {p0, p1}, Lcom/android/camera/util/DadaCamHelper;->onBottomActionClickBlocked(Ljava/lang/Object;Landroid/view/View;)V
+
+    iget-object p0, p0, Lcom/xiaomi/camera/base/ui/fragments/f;->TAG:Ljava/lang/String;
+
+    const-string p1, "onClick: ignore click event, because module isn\\'t ready" """,
+        ),
+        (
+            """    iget-object p0, p0, Lcom/xiaomi/camera/base/ui/fragments/f;->TAG:Ljava/lang/String;
+
+    const-string v0, "onClick: ignore thumbnail click event as loading thumbnail" """,
+            """    const/4 v0, 0x0
+
+    invoke-static {p0, v0}, Lcom/android/camera/util/DadaCamHelper;->onBottomActionClickBlocked(Ljava/lang/Object;Landroid/view/View;)V
+
+    iget-object p0, p0, Lcom/xiaomi/camera/base/ui/fragments/f;->TAG:Ljava/lang/String;
+
+    const-string v0, "onClick: ignore thumbnail click event as loading thumbnail" """,
+        ),
+    ]
+    z4_repls = [(a.rstrip(), b.rstrip()) for a, b in z4_repls]
+    for idx, (old_s, new_s) in enumerate(z4_repls):
+        assert old_s in tz4, f"z4/z.smali thumbnail gate anchor #{idx} not found!"
+        tz4 = tz4.replace(old_s, new_s, 1)
+
+    # Also hook FragmentBottomAction.X0() (onSnapClick) so sUriBeforeShutter & sQuickViewPending are ALWAYS set on shutter!
+    x0_anchor = ".method public final X0()V\n    .registers"
+    assert x0_anchor in tz4, "z4/z.smali X0() onSnapClick anchor not found!"
+    idx_x0 = tz4.index(x0_anchor)
+    eol_x0 = tz4.index("\n", idx_x0 + len(x0_anchor))
+    tz4 = tz4[:eol_x0 + 1] + "\n    invoke-static {p0}, Lcom/android/camera/util/DadaCamHelper;->onCaptureShutterFromFrag(Ljava/lang/Object;)V\n" + tz4[eol_x0 + 1:]
+    p_z4.write_text(tz4, encoding="utf-8")
+
+    # 5. ImageActionImpl (m6/f.smali) + CaptureModule$a: arm sQuickViewPending on EVERY shutter click
+    #    so an instant post-shutter thumbnail tap ALWAYS opens the BRAND-NEW photo (never the previous one!)
+    p_m6f = bdir / "classes/m6/f.smali"
+    tm6f = p_m6f.read_text(encoding="utf-8")
+    sh_anchor = ".method public onShutterButtonClick(I)Z\n    .registers 14\n"
+    assert sh_anchor in tm6f, "m6/f.smali onShutterButtonClick(I)Z anchor not found!"
+    tm6f = tm6f.replace(
+        sh_anchor,
+        sh_anchor + "\n    invoke-static {}, Lcom/android/camera/util/DadaCamHelper;->onCaptureShutter()V\n",
+        1,
+    )
+    p_m6f.write_text(tm6f, encoding="utf-8")
+
+    p_cma = bdir / "classes/com/android/camera/features/mode/capture/CaptureModule$a.smali"
+    tcma = p_cma.read_text(encoding="utf-8")
+    cma_anchor = ".method public final onShutterButtonClick(I)Z\n    .registers"
+    assert cma_anchor in tcma, "CaptureModule$a onShutterButtonClick(I)Z anchor not found!"
+    idx_c = tcma.index(cma_anchor)
+    eol_c = tcma.index("\n", idx_c + len(cma_anchor))
+    tcma = tcma[:eol_c + 1] + "\n    invoke-static {}, Lcom/android/camera/util/DadaCamHelper;->onCaptureShutter()V\n" + tcma[eol_c + 1:]
+    p_cma.write_text(tcma, encoding="utf-8")
+    print("  [OK] Hooked event-driven instant post-shutter Gallery launch into z4/z, m6/f, CaptureModule$a, Camera2Module, Camera & E1/o5")
+
+
 def assemble_and_sign(bdir: Path):
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     rebuilt = {}
@@ -594,6 +874,8 @@ def main():
     patch_video_34_opengate(BUILD_DIR)
     print("=== [3b/4] Patching Hardware-Synced 1x <-> 2.6x Optical Parallax Alignment ===")
     patch_tele_parallax_sync(BUILD_DIR)
+    print("=== [3c/4] Patching Event-Driven Instant Post-Shutter Gallery Thumbnail Launch ===")
+    patch_instant_gallery_thumb(BUILD_DIR)
     print("=== [4/4] Assembling, 16KB-aligning & V1/V2/V3 signing MiuiCamera.apk ===")
     assemble_and_sign(BUILD_DIR)
 

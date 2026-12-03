@@ -1,13 +1,21 @@
 package com.android.camera.util;
 
+import android.app.Activity;
 import android.hardware.camera2.CaptureRequest;
 import android.hardware.camera2.CaptureResult;
 import android.hardware.camera2.TotalCaptureResult;
 import android.media.CamcorderProfile;
+import android.net.Uri;
 import android.opengl.Matrix;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Log;
 import android.util.Range;
+import android.view.View;
 
+import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Iterator;
 import java.util.List;
@@ -348,5 +356,254 @@ public final class DadaCamHelper {
 
         System.arraycopy(mat, 0, sTmpMat, 0, 16);
         Matrix.multiplyMM(mat, 0, sTmpMat, 0, sParallaxMat, 0);
+    }
+
+    // ---- Event-Driven Instant Post-Shutter Thumbnail -> ColorOS Gallery Launch (Batch-13) ----
+    // Zero polling loops: tracks quick-view vs final MediaStore URI transitions in LE1/o5.d()
+    // and fires the queued gotoGallery() on the main Looper the exact millisecond the saved URI arrives.
+    private static final long PENDING_GALLERY_TTL_MS = 3500L;
+    private static final int THUMB_ID_1 = 0x7f0b0b22;
+    private static final int THUMB_ID_2 = 0x7f0b0c31;
+    private static final int THUMB_ID_3 = 0x7f0b0c33;
+    private static final Handler sMainHandler = new Handler(Looper.getMainLooper());
+    private static volatile boolean sQuickViewPending = false;
+    private static volatile long sLastShutterMs = 0L;
+    private static volatile Uri sUriBeforeShutter = null;
+    private static volatile long sPendingGalleryUntilMs = 0L;
+    private static volatile boolean sPendingZ = false;
+    private static volatile WeakReference<Object> sPendingModuleRef = null;
+    private static volatile WeakReference<Activity> sPendingActivityRef = null;
+
+    private static Activity getActivityFromFragment(Object fragment) {
+        if (fragment == null) return null;
+        try {
+            Object ctx = fragment.getClass().getMethod("getActivity").invoke(fragment);
+            if (ctx instanceof Activity) return (Activity) ctx;
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    /**
+     * Hooked into FragmentBottomAction.X0() (onSnapClick) so sQuickViewPending + sUriBeforeShutter
+     * are ALWAYS captured on shutter press — guaranteeing an instant post-shutter thumbnail tap
+     * waits for and opens the BRAND-NEW photo instead of cancelling capture or opening the previous one.
+     */
+    public static void onCaptureShutterFromFrag(Object fragment) {
+        Activity act = getActivityFromFragment(fragment);
+        sUriBeforeShutter = getCurrentThumbnailUri(act);
+        sQuickViewPending = true;
+        sLastShutterMs = SystemClock.uptimeMillis();
+        sPendingGalleryUntilMs = 0L;
+        Log.i(TAG, "onCaptureShutterFromFrag: armed quickViewPending=true prevUri=" + sUriBeforeShutter);
+    }
+
+    public static void onCaptureShutter() {
+        sQuickViewPending = true;
+        sLastShutterMs = SystemClock.uptimeMillis();
+        sPendingGalleryUntilMs = 0L;
+    }
+
+    /**
+     * Hooked into FragmentBottomAction (z4/z.smali) onClick(View) & ft() whenever UI-level gates
+     * (isEnableClick==false, isIgnoreTouchEvent==true, or mThumbnailLoading==true) would silently
+     * drop a user's post-shutter tap on the thumbnail button before Camera2Module ever sees it.
+     */
+    public static void onBottomActionClickBlocked(Object fragment, View view) {
+        if (fragment == null) return;
+        if (view != null) {
+            int id = view.getId();
+            if (id != THUMB_ID_1 && id != THUMB_ID_2 && id != THUMB_ID_3) {
+                return;
+            }
+        }
+        Activity act = getActivityFromFragment(fragment);
+        if (act == null || act.isFinishing() || act.isDestroyed()) return;
+
+        long now = SystemClock.uptimeMillis();
+        Uri readyUri = getCurrentThumbnailUri(act);
+        Uri prevUri = sUriBeforeShutter;
+        boolean recentlyShuttered = (sLastShutterMs > 0L) && (now - sLastShutterMs < PENDING_GALLERY_TTL_MS);
+        boolean isNewUriReady = (readyUri != null) && (prevUri != null) && !readyUri.equals(prevUri);
+        // Only launch synchronously if NO shutter happened in the last 3.5s OR a confirmed NEW URI already arrived.
+        // Otherwise ALWAYS arm the event-driven callback so we NEVER pause MiuiCamera mid-capture!
+        if (!recentlyShuttered && !sQuickViewPending && readyUri != null) {
+            Log.i(TAG, "onBottomActionClickBlocked: idle URI ready (" + readyUri + "), launching!");
+            sPendingGalleryUntilMs = 0L;
+            invokeGotoGalleryNow(null, act, false);
+            return;
+        }
+        if (isNewUriReady) {
+            Log.i(TAG, "onBottomActionClickBlocked: brand-new URI already ready (" + readyUri + "), launching!");
+            sQuickViewPending = false;
+            sUriBeforeShutter = null;
+            sPendingGalleryUntilMs = 0L;
+            invokeGotoGalleryNow(null, act, false);
+            return;
+        }
+        sPendingModuleRef = null;
+        sPendingActivityRef = new WeakReference<>(act);
+        sPendingZ = false;
+        sPendingGalleryUntilMs = now + PENDING_GALLERY_TTL_MS;
+        Log.i(TAG, "onBottomActionClickBlocked: armed event-driven gallery launch waiting for NEW uri (prev="
+                + prevUri + ", cur=" + readyUri + ")");
+    }
+
+    private static boolean isModulePaused(Object module) {
+        if (module == null) return true;
+        try {
+            Object state = module.getClass().getMethod("getModuleState").invoke(module);
+            if (state != null) {
+                Object paused = state.getClass().getMethod("s").invoke(state);
+                if (paused instanceof Boolean && ((Boolean) paused).booleanValue()) return true;
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    private static Activity getActivityFromModule(Object module) {
+        if (module == null) return null;
+        try {
+            Object act = module.getClass().getMethod("getActivity").invoke(module);
+            if (act instanceof Activity) return (Activity) act;
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    private static Uri getCurrentThumbnailUri(Activity activity) {
+        if (activity == null) return null;
+        try {
+            Object updater = activity.getClass().getMethod("ps").invoke(activity);
+            if (updater == null) return null;
+            Field fA = updater.getClass().getField("a");
+            Object k5 = fA.get(updater);
+            if (k5 == null) return null;
+            Field fUri = k5.getClass().getField("a");
+            Object uri = fUri.get(k5);
+            if (uri instanceof Uri) return (Uri) uri;
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    private static void invokeGotoGalleryNow(final Object module, final Activity activity, final boolean z) {
+        sMainHandler.post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    if (activity != null && (activity.isFinishing() || activity.isDestroyed())) {
+                        return;
+                    }
+                    if (module != null && !isModulePaused(module)) {
+                        Method m = module.getClass().getMethod("gotoGallery", boolean.class, boolean.class);
+                        Log.i(TAG, "instantGallery: dispatching module.gotoGallery(false, " + z + ")");
+                        m.invoke(module, Boolean.FALSE, Boolean.valueOf(z));
+                        return;
+                    }
+                    if (activity != null && !activity.isFinishing() && !activity.isDestroyed()) {
+                        // Fallback: call active module from Camera activity if module ref was null
+                        Object mgr = activity.getClass().getMethod("ms").invoke(activity);
+                        if (mgr != null) {
+                            Field fO = mgr.getClass().getField("o");
+                            Object curMod = fO.get(mgr);
+                            if (curMod != null && !isModulePaused(curMod)) {
+                                Method m = curMod.getClass().getMethod("gotoGallery", boolean.class, boolean.class);
+                                Log.i(TAG, "instantGallery: dispatching activeMod.gotoGallery(false, " + z + ")");
+                                m.invoke(curMod, Boolean.FALSE, Boolean.valueOf(z));
+                            }
+                        }
+                    }
+                } catch (Throwable t) {
+                    Log.w(TAG, "instantGallery dispatch failed", t);
+                }
+            }
+        });
+    }
+
+    /**
+     * Hooked into Camera2Module.onThumbnailClicked(Z) whenever MiuiCamera would drop an immediate
+     * post-shutter tap due to needWaitSaveFinish() / DoingAction / isCannotGotoGallery().
+     */
+    public static void onThumbnailClickBlocked(Object module, boolean z) {
+        if (module == null || isModulePaused(module)) return;
+        Activity act = getActivityFromModule(module);
+        if (act == null || act.isFinishing() || act.isDestroyed()) return;
+        long now = SystemClock.uptimeMillis();
+        Uri readyUri = getCurrentThumbnailUri(act);
+        Uri prevUri = sUriBeforeShutter;
+        boolean recentlyShuttered = (sLastShutterMs > 0L) && (now - sLastShutterMs < PENDING_GALLERY_TTL_MS);
+        boolean isNewUriReady = (readyUri != null) && (prevUri != null) && !readyUri.equals(prevUri);
+        if (isNewUriReady || (!recentlyShuttered && !sQuickViewPending && readyUri != null)) {
+            Log.i(TAG, "onThumbnailClickBlocked: URI ready (" + readyUri + "), launching!");
+            sQuickViewPending = false;
+            sUriBeforeShutter = null;
+            sPendingGalleryUntilMs = 0L;
+            invokeGotoGalleryNow(module, act, z);
+            return;
+        }
+        sPendingModuleRef = new WeakReference<>(module);
+        sPendingActivityRef = new WeakReference<>(act);
+        sPendingZ = z;
+        sPendingGalleryUntilMs = now + PENDING_GALLERY_TTL_MS;
+        Log.i(TAG, "onThumbnailClickBlocked: armed event-driven gallery launch waiting for NEW uri (prev="
+                + prevUri + ", cur=" + readyUri + ")");
+    }
+
+    /**
+     * Hooked into Camera.gotoGallery when thumbnail URI is still null right after shutter.
+     */
+    public static void onThumbnailUriNotReady(Object activityObj, boolean z) {
+        if (!(activityObj instanceof Activity)) return;
+        Activity act = (Activity) activityObj;
+        if (act.isFinishing() || act.isDestroyed()) return;
+        long now = SystemClock.uptimeMillis();
+        sPendingActivityRef = new WeakReference<>(act);
+        sPendingZ = z;
+        sPendingGalleryUntilMs = now + PENDING_GALLERY_TTL_MS;
+        Log.i(TAG, "onThumbnailUriNotReady: armed event-driven gallery launch");
+    }
+
+    /**
+     * Hooked into ThumbnailUpdater (LE1/o5.d(LE1/k5;ZZZ)) after o5.a and o5.f are updated.
+     * Fires immediately on the exact MediaStore-save callback with zero polling.
+     */
+    public static void onThumbnailUpdated(Object updater, Object k5) {
+        if (k5 == null) return;
+        Uri uri = null;
+        try {
+            Object u = k5.getClass().getField("a").get(k5);
+            if (u instanceof Uri) uri = (Uri) u;
+        } catch (Throwable ignored) {}
+
+        if (uri == null) {
+            sQuickViewPending = true;
+            return;
+        }
+
+        // Ignore stale pre-shutter URI callbacks if we are waiting for a brand-new capture URI
+        Uri prevUri = sUriBeforeShutter;
+        long now = SystemClock.uptimeMillis();
+        if (sQuickViewPending && prevUri != null && uri.equals(prevUri) && (now - sLastShutterMs < PENDING_GALLERY_TTL_MS)) {
+            return;
+        }
+
+        sQuickViewPending = false;
+        sUriBeforeShutter = null;
+        long deadline = sPendingGalleryUntilMs;
+        if (deadline <= 0L) return;
+        sPendingGalleryUntilMs = 0L;
+        if (now > deadline) return;
+
+        Object mod = (sPendingModuleRef != null) ? sPendingModuleRef.get() : null;
+        Activity act = (sPendingActivityRef != null) ? sPendingActivityRef.get() : null;
+        if (act == null && updater != null) {
+            try {
+                Object ref = updater.getClass().getField("c").get(updater);
+                if (ref instanceof WeakReference) {
+                    Object a = ((WeakReference<?>) ref).get();
+                    if (a instanceof Activity) act = (Activity) a;
+                }
+            } catch (Throwable ignored) {}
+        }
+        Log.i(TAG, "onThumbnailUpdated: saved URI arrived (" + uri + "), firing instant gallery launch!");
+        invokeGotoGalleryNow(mod, act, sPendingZ);
     }
 }
