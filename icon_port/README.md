@@ -26,3 +26,12 @@ python3 port_coloros_icon.py --src-dir ./icon_src --apk-dir /path/to/MiuiCamera_
 - **Straight-Alpha Preservation:** Uses Pillow `alpha_composite()` instead of `Image.paste(..., mask=)` so semi-transparent pixels in `recfg.png` (`alpha ~ 178`) are never premultiplied against black (which would turn the outer bezel ring dark grey).
 - **Calibrated Scales:** `S_FG = 0.96` keeps crisp squircle margins in Classic mode (`~0.92` outer halo ratio), and `S_MONO = 1.524` scales `monochrome.png` (`92/180` native opaque bounding box) so Flux (`Match wallpaper color`) matches native ColorOS 17 system icons (`~0.78` ratio) with zero opaque pixel clipping.
 - **Manifest & XML:** Copies `flb.xml` to `res/mipmap-anydpi-v26/flb.xml` and adds `android:roundIcon="@mipmap/flb"` alongside `android:icon="@mipmap/flb"`.
+
+
+## 3. v9.6 Stock HyperOS/MiuiCamera Adaptive + Native ColorOS 17 Flux Icon (`build_stock_flux_icon.py`)
+
+Restores the authentic stock MiuiCamera camera-body icon (charcoal rounded camera silhouette with viewfinder hump, beveled silver lens ring, and dual-glow cobalt optical glass on cool-silver gradient background) while natively supporting ColorOS 17 **Flux Icons** (`Match wallpaper color` Light & Dark) at 1:1 native launcher scale (`~79.9%` of the `288px` xxxhdpi adaptive viewport, `LA` mode `L=0` with ColorOS 17 multi-tone Alpha `0 / 160 / 0 / 205 / 255 / 88`).
+
+```bash
+python3 build_stock_flux_icon.py --out-dir ./out_res --preview ./icon_preview_sheet.png
+```
