@@ -7,8 +7,8 @@ Generate 1:1 stock MiuiCamera adaptive + native ColorOS 17 Flux monochrome icon 
   cool-silver horizontal gradient background, soft charcoal rounded camera body with smooth
   filleted viewfinder hump, beveled silver lens ring, and deep cobalt-blue dual-glow optics.
 - Flux monochrome layer (fja_mono.png, LA mode, L=0 + multi-tone Alpha) uses ColorOS 17
-  OplusLauncher's exact native alpha-encoded two-tone Flux shading (0 / 160 / 0 / 215 / 255)
-  calibrated to 228px / 79.2% of the 288px xxxhdpi viewport (matching native ColorOS icons).
+  OplusLauncher's exact native alpha-encoded two-tone Flux shading (0 / 212 / 0 / 232 / 255 / 92)
+  calibrated to 215px / 74.7% of the 288px xxxhdpi viewport (1:1 dock padding & density match).
 """
 
 import argparse
@@ -254,10 +254,10 @@ def render_mono_supersampled(render_sz: int, icon_span_ratio: float) -> Image.Im
     Render ColorOS 17 native Flux monochrome layer (mode=LA, L=0, multi-tone Alpha).
     Calibrated to exact OplusLauncher Flux encoding observed in native system icons:
       - Outside body: A = 0   (Flux light tinted background)
-      - Camera body:  A = 160 (mid-tone Flux tint, crisp camera silhouette + viewfinder hump)
+      - Camera body:  A = 212 (rich Flux tint matching adjacent dock icons 1:1)
       - Lens ring:    A = 0   (bright crisp Flux ring cutout)
-      - Outer lens:   A = 215 (deep Flux barrel)
-      - Inner lens:   A = 255 (deepest Flux core) with subtle twin optical reflections (A = 120)
+      - Outer lens:   A = 232 (deep Flux barrel)
+      - Inner lens:   A = 255 (deepest Flux core) with subtle center optical glint (A = 92)
     """
     coords = (np.arange(render_sz, dtype=np.float64) + 0.5) / render_sz
     u = 0.5 + (coords[None, :] - 0.5) / icon_span_ratio
@@ -281,15 +281,15 @@ def render_mono_supersampled(render_sz: int, icon_span_ratio: float) -> Image.Im
     ring_cut = (1.0 - smoothstep(r_ring_out - 0.9 * px_step, r_ring_out + 0.9 * px_step, r)) * \
                smoothstep(r_ring_in - 0.9 * px_step, r_ring_in + 0.9 * px_step, r)
 
-    # Outer lens barrel (A=205) & inner deep optical core (A=255) + crisp native ColorOS center glint (A=88)
+    # Outer lens barrel (A=232) & inner deep optical core (A=255) + crisp native ColorOS center glint (A=92)
     lens_outer = 1.0 - smoothstep(r_ring_in - 0.9 * px_step, r_ring_in + 0.9 * px_step, r)
     lens_core = 1.0 - smoothstep(r_core - 1.2 * px_step, r_core + 1.2 * px_step, r)
     center_dot = 1.0 - smoothstep(r_pupil_dot - 1.0 * px_step, r_pupil_dot + 1.0 * px_step, r)
 
-    # Assemble multi-tone Flux Alpha channel (exact match to ColorOS 17 native LA encoding: 0 / 160 / 0 / 205 / 255 / 88)
-    alpha = body_mask * 160.0
+    # Assemble multi-tone Flux Alpha channel (ColorOS 17 native LA encoding: 0 / 212 / 0 / 232 / 255 / 92)
+    alpha = body_mask * 212.0
     alpha = alpha * (1.0 - ring_cut)
-    lens_alpha = 205.0 + 50.0 * lens_core - 167.0 * center_dot
+    lens_alpha = 232.0 + 23.0 * lens_core - 163.0 * center_dot
     alpha = alpha * (1.0 - lens_outer) + lens_alpha * lens_outer
 
     la = np.zeros((render_sz, render_sz, 2), dtype=np.uint8)
@@ -298,13 +298,13 @@ def render_mono_supersampled(render_sz: int, icon_span_ratio: float) -> Image.Im
     return Image.fromarray(la, mode="LA")
 
 
-def generate_all(out_dir: str, fg_body_vp_ratio: float = 0.775, mono_body_vp_ratio: float = 0.795,
+def generate_all(out_dir: str, fg_body_vp_ratio: float = 0.730, mono_body_vp_ratio: float = 0.746,
                  preview_path: str | None = None, ref_path: str | None = None) -> None:
     """
     fg_body_vp_ratio: camera body width as fraction of the 72dp (288px) adaptive viewport.
-      micam-icon.jpg body is 0.728 of full icon; 0.775 fills ColorOS squircle boldly without clipping.
+      micam-icon.jpg body is 0.728 of full icon; 0.730 (~212px) matches ColorOS squircle padding 1:1.
     mono_body_vp_ratio: camera body width as fraction of 288px viewport in Flux monochrome mode
-      (0.795 -> ~229px on 432px canvas, matching native ColorOS 17 Flux icons 224px 1:1).
+      (0.746 -> ~215px / 74.7% on 432px canvas, matching Phone/Messages/OBreeze dock padding 1:1).
     """
     # Convert body/viewport ratio -> full [0..1] icon span ratio on 108dp canvas (viewport = 2/3 canvas)
     fg_icon_span = (fg_body_vp_ratio / 0.728) * (2.0 / 3.0)
@@ -383,8 +383,8 @@ def generate_all(out_dir: str, fg_body_vp_ratio: float = 0.775, mono_body_vp_rat
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--out-dir", required=True, help="Output res/ directory (creates mipmap-{x,xx,xxx}hdpi)")
-    p.add_argument("--fg-ratio", type=float, default=0.775, help="FG body width / 288px viewport")
-    p.add_argument("--mono-ratio", type=float, default=0.795, help="Mono body width / 288px viewport")
+    p.add_argument("--fg-ratio", type=float, default=0.730, help="FG body width / 288px viewport")
+    p.add_argument("--mono-ratio", type=float, default=0.746, help="Mono body width / 288px viewport")
     p.add_argument("--preview", default=None, help="Optional 4-panel verification sheet PNG path")
     p.add_argument("--ref", default=None, help="Optional reference micam-icon.jpg for panel 1")
     args = p.parse_args()
