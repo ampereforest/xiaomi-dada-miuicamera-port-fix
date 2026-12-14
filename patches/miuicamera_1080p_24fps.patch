@@ -1,0 +1,46 @@
+--- a/classes/r2/h0.smali
++++ b/classes/r2/h0.smali
+@@ -5986,11 +5986,10 @@
+     goto :goto_a7
+ 
+     :cond_61
+-    if-nez p4, :cond_64
++    const/16 v4, 0x618
+ 
+-    goto :goto_83
++    if-eqz p4, :cond_dada_1080p24_chk
+ 
+-    :cond_64
+     invoke-interface {p4}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+ 
+     move-result-object v0
+@@ -6000,7 +5999,7 @@
+ 
+     move-result v3
+ 
+-    if-eqz v3, :cond_83
++    if-eqz v3, :cond_dada_1080p24_chk
+ 
+     invoke-interface {v0}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+ 
+@@ -6012,10 +6011,18 @@
+ 
+     move-result v3
+ 
+-    const/16 v4, 0x618
+-
+     if-ne v3, v4, :cond_68
+ 
++    goto :goto_dada_1080p24_add
++
++    :cond_dada_1080p24_chk
++    invoke-static {v4, p3, p4}, Lr2/h0;->p(ILr2/p1$a;Ljava/util/List;)Z
++
++    move-result v3
++
++    if-eqz v3, :cond_83
++
++    :goto_dada_1080p24_add
+     invoke-static {v4}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+ 
+     move-result-object v0

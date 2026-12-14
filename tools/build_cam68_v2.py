@@ -410,8 +410,98 @@ def patch_video_34_opengate(bdir: Path):
     if-eqz p2, :cond_64"""
     assert old_h0_2 in th0, "r2/h0.smali second W(I) anchor not found!"
     th0 = th0.replace(old_h0_2, new_h0_2, 1)
+
+    # 3b. Enable 1080p 24fps (0x618 / "6,24") via standard r2/h0.p() fallback matching 720p/4K/8K 24fps
+    old_h0_1080p24 = """    :cond_61
+    if-nez p4, :cond_64
+
+    goto :goto_83
+
+    :cond_64
+    invoke-interface {p4}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+
+    move-result-object v0
+
+    :cond_68
+    invoke-interface {v0}, Ljava/util/Iterator;->hasNext()Z
+
+    move-result v3
+
+    if-eqz v3, :cond_83
+
+    invoke-interface {v0}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+
+    move-result-object v3
+
+    check-cast v3, Ljava/lang/Integer;
+
+    invoke-virtual {v3}, Ljava/lang/Integer;->intValue()I
+
+    move-result v3
+
+    const/16 v4, 0x618
+
+    if-ne v3, v4, :cond_68
+
+    invoke-static {v4}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+
+    move-result-object v0
+
+    invoke-virtual {p1, v0}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+
+    :cond_83
+    :goto_83"""
+    new_h0_1080p24 = """    :cond_61
+    const/16 v4, 0x618
+
+    if-eqz p4, :cond_dada_1080p24_chk
+
+    invoke-interface {p4}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+
+    move-result-object v0
+
+    :cond_68
+    invoke-interface {v0}, Ljava/util/Iterator;->hasNext()Z
+
+    move-result v3
+
+    if-eqz v3, :cond_dada_1080p24_chk
+
+    invoke-interface {v0}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+
+    move-result-object v3
+
+    check-cast v3, Ljava/lang/Integer;
+
+    invoke-virtual {v3}, Ljava/lang/Integer;->intValue()I
+
+    move-result v3
+
+    if-ne v3, v4, :cond_68
+
+    goto :goto_dada_1080p24_add
+
+    :cond_dada_1080p24_chk
+    invoke-static {v4, p3, p4}, Lr2/h0;->p(ILr2/p1$a;Ljava/util/List;)Z
+
+    move-result v3
+
+    if-eqz v3, :cond_83
+
+    :goto_dada_1080p24_add
+    invoke-static {v4}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+
+    move-result-object v0
+
+    invoke-virtual {p1, v0}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+
+    :cond_83
+    :goto_83"""
+    assert old_h0_1080p24 in th0, "r2/h0.smali 0x618 (1080p 24fps) anchor not found!"
+    th0 = th0.replace(old_h0_1080p24, new_h0_1080p24, 1)
+
     p_h0.write_text(th0, encoding="utf-8")
-    print("  [OK] Preserved full 720p/1080p/4K + FPS matrix for Video (0xa2) 3:4 in r2/h0.smali")
+    print("  [OK] Preserved full 720p/1080p/4K + FPS matrix & enabled 1080p 24fps (0x618) in r2/h0.smali")
 
     # 4. r4/d.smali: restrict 0xf010 to Pro Video (0xb4) so Video (0xa2) 3:4 uses normal SAT + Front opmode (0x8004)
     p_d = bdir / "classes/r4/d.smali"
