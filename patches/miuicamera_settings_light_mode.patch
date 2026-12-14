@@ -1,0 +1,35 @@
+# MiuiCamera Settings Light Mode UI Fix (ColorOS 17 / Android 17)
+# Companion source: cam68_enhancements/src/com/android/camera/fragment/settings/DadaSettingsUiFix.java
+#
+# 1. classes2.dex: miuix/appcompat/app/J.smali -> a(Landroid/app/Activity;)V
+#    Replaces legacy FLAG_TRANSLUCENT_STATUS (0x04000000) & FLAG_TRANSLUCENT_NAVIGATION (0x08000000)
+#    with clean edge-to-edge transparent system bars + ContrastEnforced(false) + adaptive light/dark icons.
+--- a/classes2/miuix/appcompat/app/J.smali
++++ b/classes2/miuix/appcompat/app/J.smali
+@@ -1,6 +1,11 @@
+ .class public final Lmiuix/appcompat/app/J;
+ .super Ljava/lang/Object;
+ .source "SourceFile"
+ 
++# direct methods
++.method public static a(Landroid/app/Activity;)V
++    .registers 1
++    invoke-static {p0}, Lcom/android/camera/fragment/settings/DadaSettingsUiFix;->applySystemBars(Landroid/app/Activity;)V
++    return-void
++.end method
++
+# 2. classes.dex: miuix/miuixbasewidget/widget/FilterSortView.smali -> <init>(Landroid/content/Context;I)V
+#    Restores #ECECF0 rounded capsule track + #FFFFFF elevated-contrast (elevation=0f behind text) active pill
+#    for the Photo | Video | General segmented tab bar in Light Mode while preserving Dark Mode 100% untouched.
+--- a/classes/miuix/miuixbasewidget/widget/FilterSortView.smali
++++ b/classes/miuix/miuixbasewidget/widget/FilterSortView.smali
+@@ -555,4 +555,8 @@
+     invoke-virtual {p0, v6}, Lmiuix/miuixbasewidget/widget/FilterSortView;->setStroke(Z)V
+ 
+     invoke-virtual {p0, v7}, Lmiuix/miuixbasewidget/widget/FilterSortView;->setMiShadowEnabled(Z)V
++
++    iget-object v0, p0, Lmiuix/miuixbasewidget/widget/FilterSortView;->s:Lmiuix/miuixbasewidget/widget/FilterSortView$TabView;
++
++    invoke-static {p0, v0}, Lcom/android/camera/fragment/settings/DadaSettingsUiFix;->styleSegmentedTabBar(Landroid/view/View;Landroid/view/View;)V
+ 
+     return-void
