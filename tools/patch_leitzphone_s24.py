@@ -1,25 +1,27 @@
 #!/usr/bin/env python3
 """
-Sprint 24 Reproducible Patcher — MiuiCamera 6.8.002230.0 "LEITZPHONE theme" Toggle
-Credit: @itzdfplayer (Camera+_v4_mod.apk / t.me/itzdfplayer_stash2)
+Sprint 24 + Addendum Reproducible Patcher — MiuiCamera 6.8.002230.0:
+  - Instant Live "LEITZPHONE theme" Toggle (ZERO manual app restart!)
+    Credit: @itzdfplayer (Camera+_v4_mod.apk / t.me/itzdfplayer_stash2)
+  - Restores Missing Row 3 Col 1 "Tilt-shift" (0xe4) Icon/Anim in Leitzphone Swipe-Down Menu
+    (classes10.dex Gp/j.smali Z(Z)I + q(Z)I) with ZERO button shifts and ZERO swipe-up impact.
 
-Applies 4 minimal, zero-regression DEX hooks on top of the Sprint 22 MiuiCamera.apk
+Applies clean, zero-regression DEX hooks on top of the Sprint 22 MiuiCamera.apk
 (preserving 100% of existing features: 1080p 24fps, Light Mode Settings UI fix,
 3:4 Video, tele parallax sync, instant Gallery thumb, META-INF/services/*,
 16 KB page alignment, and V1/V2/V3 signing):
-  1. classes.dex:  CameraAppImpl.attachBaseContext -> DadaLeitzTheme.initAppContext(p1)
-                   at entry (strictly BEFORE LSa/c;->q0 triggers Sa/c.<clinit>).
-  2. classes3.dex: Sa/c.<clinit> -> DadaLeitzTheme.overrideLeitzThemeProp(v0)
-                   before sput-object v0, LSa/c;->q (ro.theme_customize).
-  3. classes3.dex: U8/j -> DadaLeitzTheme.overrideLeitzThemeProp(v2)
-                   at :cond_3a before lowercasing into LGg/s$a;->d (watermark/cloud theme).
-  4. classes.dex:  CameraCommonPreferenceFragment.addCommonPreferences2()
-                   reorders group2 to:
-                     (1) custom_shutter_sound_key ("Shutter sound | Distinct >")
-                     (2) pref_theme ("LEITZPHONE theme" / "Unique theme made in inspiration with LEICA cameras (needs camera restart)")
-                     (3) pref_camerasound_key ("Shutter sound" toggle)
-                   and hooks CameraCommonPreferenceFragment.onPreferenceChange() to commit
-                   pref_theme synchronously to camera_settings_global.
+  1. classes.dex:   CameraAppImpl.attachBaseContext -> DadaLeitzTheme.initAppContext(p1)
+  2. classes3.dex:  Sa/c -> non-final q + <clinit> override + reloadLeitzProp(String)
+  3. classes3.dex:  U8/j -> :cond_3a override + registerWatermarkConfig(v1)
+  4. classes.dex:   CameraCommonPreferenceFragment.addCommonPreferences2()
+                    (Shutter sound Distinct > | LEITZPHONE theme | Shutter sound toggle)
+                    with instant-apply summary (removed "(needs camera restart)")
+  5. classes.dex:   ActivityBase (com/android/camera/a.smali) onRestart() ->
+                    DadaLeitzTheme.maybeApplyThemeOnRestart(p0)
+  6. classes.dex:   Y6/k, i2/a, g2/a$a -> non-final + reload()V for live hot-swap
+  7. classes3.dex:  q9/a -> non-final + reload()V for live hot-swap
+  8. classes10.dex: Gp/j (Leitzphone LY6/l) Z(Z)I & q(Z)I -> ic_vector_config_tilt_on/off_mm
+                    & top_anim_tilt_on/off (restores Tilt-shift in Row 3 Col 1 beside Shutter style!)
 """
 import hashlib
 import os
@@ -38,8 +40,8 @@ JAVA_SRC = REPO / "cam68_enhancements/src/com/android/camera/util/DadaLeitzTheme
 
 SDK_JAR = P / "phase3_work/openeuicc/toolchain/sdk/platforms/android-37.0/android.jar"
 BUILD_TOOLS = P / "tools/android-sdk/build-tools-37.0.0"
-BAKSMALI = P / "tools/bin/baksmali"
-SMALI = P / "tools/bin/smali"
+BAKSMALI = P / "tools/bin/baksmali" if (P / "tools/bin/baksmali").exists() else Path("/usr/bin/baksmali")
+SMALI = P / "tools/bin/smali" if (P / "tools/bin/smali").exists() else Path("/usr/bin/smali")
 D8 = BUILD_TOOLS / "d8"
 ZIPALIGN = BUILD_TOOLS / "zipalign"
 APKSIGNER = BUILD_TOOLS / "apksigner"
@@ -191,7 +193,7 @@ def patch_classes_dex(cdir: Path):
 
     const v6, 0x7f140f5f
 
-    const-string v7, "Unique theme made in inspiration with LEICA cameras (needs camera restart)"
+    const-string v7, "Unique theme made in inspiration with LEICA cameras"
 
     invoke-virtual/range {v2 .. v7}, Lcom/android/camera/fragment/settings/b;->addCheckBoxPreference(Landroidx/preference/PreferenceGroup;Ljava/lang/String;ZILjava/lang/String;)Landroidx/preference/CheckBoxPreference;
 
@@ -264,13 +266,64 @@ def patch_classes_dex(cdir: Path):
     t_frag = t_frag.replace(old_onchg, new_onchg, 1)
 
     p_frag.write_text(t_frag, encoding="utf-8")
-    print("  [OK] Hook 4: CameraCommonPreferenceFragment (LEITZPHONE theme between Shutter sound Distinct > & Shutter sound toggle + sync commit)")
+    print("  [OK] Hook 4: CameraCommonPreferenceFragment (LEITZPHONE theme instant-apply summary + sync commit)")
+
+    # Hook 5: ActivityBase (com/android/camera/a.smali) onRestart() -> DadaLeitzTheme.maybeApplyThemeOnRestart(p0)
+    p_act = cdir / "com/android/camera/a.smali"
+    t_act = p_act.read_text(encoding="utf-8")
+    old_restart = (
+        "    invoke-super {p0}, Landroid/app/Activity;->onRestart()V\n\n"
+        "    invoke-virtual {p0}, Lcom/android/camera/a;->Fs()V"
+    )
+    new_restart = (
+        "    invoke-super {p0}, Landroid/app/Activity;->onRestart()V\n\n"
+        "    invoke-static {p0}, Lcom/android/camera/util/DadaLeitzTheme;->maybeApplyThemeOnRestart(Landroid/app/Activity;)Z\n\n"
+        "    move-result v0\n\n"
+        "    if-eqz v0, :cond_dada_re_cont\n\n"
+        "    return-void\n\n"
+        "    :cond_dada_re_cont\n"
+        "    invoke-virtual {p0}, Lcom/android/camera/a;->Fs()V"
+    )
+    assert old_restart in t_act, "ActivityBase.onRestart anchor not found!"
+    assert t_act.count(old_restart) == 1
+    t_act = t_act.replace(old_restart, new_restart, 1)
+    p_act.write_text(t_act, encoding="utf-8")
+    print("  [OK] Hook 5: ActivityBase.onRestart -> DadaLeitzTheme.maybeApplyThemeOnRestart(p0)")
+
+    # Hook 6a: Y6/k.smali -> non-final a + reload()V
+    make_clinit_reloadable(cdir / "Y6/k.smali", "LY6/k;", ".field public static final a:LY6/l;", ".field public static a:LY6/l;")
+    # Hook 6b: i2/a.smali -> non-final a + reload()V
+    make_clinit_reloadable(cdir / "i2/a.smali", "Li2/a;", ".field public static final a:Li2/b;", ".field public static a:Li2/b;")
+    # Hook 6c: g2/a$a.smali -> non-final a + reload()V
+    make_clinit_reloadable(cdir / "g2/a$a.smali", "Lg2/a$a;", ".field public static final a:Lg2/a;", ".field public static a:Lg2/a;")
+    print("  [OK] Hook 6: Y6/k, i2/a, g2/a$a -> live reload()V")
+
+
+def make_clinit_reloadable(smali_path: Path, class_desc: str, old_field: str, new_field: str):
+    txt = smali_path.read_text(encoding="utf-8")
+    assert old_field in txt, f"{smali_path.name}: field {old_field} not found!"
+    txt = txt.replace(old_field, new_field, 1)
+    cl_hdr = ".method static constructor <clinit>()V\n"
+    assert cl_hdr in txt, f"{smali_path.name}: <clinit> not found!"
+    txt = txt.replace(
+        cl_hdr,
+        ".method static constructor <clinit>()V\n"
+        "    .registers 0\n\n"
+        f"    invoke-static {{}}, {class_desc}->reload()V\n\n"
+        "    return-void\n"
+        ".end method\n\n"
+        ".method public static reload()V\n",
+        1,
+    )
+    smali_path.write_text(txt, encoding="utf-8")
 
 
 def patch_classes3_dex(c3dir: Path):
-    # Hook 2: Sa/c.<clinit> ro.theme_customize -> Sa/c.q
+    # Hook 2: Sa/c.<clinit> ro.theme_customize -> Sa/c.q (non-final + reloadLeitzProp)
     p_sac = c3dir / "Sa/c.smali"
     t_sac = p_sac.read_text(encoding="utf-8")
+    assert ".field public static final q:Ljava/lang/String;" in t_sac, "Sa/c.q final field not found!"
+    t_sac = t_sac.replace(".field public static final q:Ljava/lang/String;", ".field public static q:Ljava/lang/String;", 1)
     old_sac = (
         '    const-string/jumbo v0, "ro.theme_customize"\n\n'
         "    invoke-static {v0, v4}, LKr/g;->b(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;\n\n"
@@ -288,10 +341,17 @@ def patch_classes3_dex(c3dir: Path):
     assert old_sac in t_sac, "Sa/c.smali ro.theme_customize anchor not found!"
     assert t_sac.count(old_sac) == 1
     t_sac = t_sac.replace(old_sac, new_sac, 1)
+    t_sac = t_sac.rstrip() + (
+        "\n\n.method public static reloadLeitzProp(Ljava/lang/String;)V\n"
+        "    .registers 1\n\n"
+        "    sput-object p0, LSa/c;->q:Ljava/lang/String;\n\n"
+        "    return-void\n"
+        ".end method\n"
+    )
     p_sac.write_text(t_sac, encoding="utf-8")
-    print("  [OK] Hook 2: Sa/c.<clinit> -> DadaLeitzTheme.overrideLeitzThemeProp(v0) -> Sa/c.q")
+    print("  [OK] Hook 2: Sa/c -> non-final q + <clinit> override + reloadLeitzProp(String)")
 
-    # Hook 3: U8/j LGg/s$a.d watermark/cloud theme
+    # Hook 3: U8/j LGg/s$a.d watermark/cloud theme + registerWatermarkConfig(v1)
     p_u8j = c3dir / "U8/j.smali"
     t_u8j = p_u8j.read_text(encoding="utf-8")
     old_u8j = (
@@ -313,8 +373,80 @@ def patch_classes3_dex(c3dir: Path):
     assert old_u8j in t_u8j, "U8/j.smali :cond_3a anchor not found!"
     assert t_u8j.count(old_u8j) == 1
     t_u8j = t_u8j.replace(old_u8j, new_u8j, 1)
+    old_wm = (
+        "    iput-object v2, v1, LGg/s$a;->d:Ljava/lang/String;\n\n"
+        "    :cond_4b\n"
+        '    const-string/jumbo v2, "ro.miui.build.region"'
+    )
+    new_wm = (
+        "    iput-object v2, v1, LGg/s$a;->d:Ljava/lang/String;\n\n"
+        "    :cond_4b\n"
+        "    invoke-static {v1}, Lcom/android/camera/util/DadaLeitzTheme;->registerWatermarkConfig(Ljava/lang/Object;)V\n\n"
+        '    const-string/jumbo v2, "ro.miui.build.region"'
+    )
+    assert old_wm in t_u8j, "U8/j.smali :cond_4b anchor not found!"
+    assert t_u8j.count(old_wm) == 1
+    t_u8j = t_u8j.replace(old_wm, new_wm, 1)
     p_u8j.write_text(t_u8j, encoding="utf-8")
-    print("  [OK] Hook 3: U8/j -> DadaLeitzTheme.overrideLeitzThemeProp(v2) -> Gg/s$a.d")
+    print("  [OK] Hook 3: U8/j -> overrideLeitzThemeProp(v2) + registerWatermarkConfig(v1)")
+
+    # Hook 7: q9/a.smali -> non-final a + reload()V
+    make_clinit_reloadable(c3dir / "q9/a.smali", "Lq9/a;", ".field public static final a:Lq9/b;", ".field public static a:Lq9/b;")
+    print("  [OK] Hook 7: q9/a -> live reload()V")
+
+
+def patch_classes10_dex(c10dir: Path):
+    # Hook 8 (Resection 2B): Restore missing Tilt-shift (0xe4) icon & anim in Leitzphone LY6/l (Gp/j.smali)
+    # Fixes empty Row 3 Col 1 gap left of "Shutter style" without shifting ANY other button or touching swipe-up!
+    p_gpj = c10dir / "Gp/j.smali"
+    t_gpj = p_gpj.read_text(encoding="utf-8")
+
+    old_z = (
+        ".method public Z(Z)I\n"
+        "    .registers 2\n\n"
+        "    const/4 p0, 0x0\n\n"
+        "    return p0\n"
+        ".end method"
+    )
+    new_z = (
+        ".method public Z(Z)I\n"
+        "    .registers 2\n\n"
+        "    if-eqz p1, :cond_5\n\n"
+        "    sget p0, LRh/b;->ic_vector_config_tilt_on_mm:I\n\n"
+        "    return p0\n\n"
+        "    :cond_5\n"
+        "    sget p0, LRh/b;->ic_vector_config_tilt_off_mm:I\n\n"
+        "    return p0\n"
+        ".end method"
+    )
+    assert old_z in t_gpj, "Gp/j.smali Z(Z)I anchor not found!"
+    assert t_gpj.count(old_z) == 1
+    t_gpj = t_gpj.replace(old_z, new_z, 1)
+
+    old_q = (
+        ".method public q(Z)I\n"
+        "    .registers 2\n\n"
+        "    const/4 p0, 0x0\n\n"
+        "    return p0\n"
+        ".end method"
+    )
+    new_q = (
+        ".method public q(Z)I\n"
+        "    .registers 2\n\n"
+        "    if-eqz p1, :cond_5\n\n"
+        "    sget p0, LRh/d;->top_anim_tilt_on:I\n\n"
+        "    return p0\n\n"
+        "    :cond_5\n"
+        "    sget p0, LRh/d;->top_anim_tilt_off:I\n\n"
+        "    return p0\n"
+        ".end method"
+    )
+    assert old_q in t_gpj, "Gp/j.smali q(Z)I anchor not found!"
+    assert t_gpj.count(old_q) == 1
+    t_gpj = t_gpj.replace(old_q, new_q, 1)
+
+    p_gpj.write_text(t_gpj, encoding="utf-8")
+    print("  [OK] Hook 8: Gp/j.smali Z(Z)I & q(Z)I -> restored Tilt-shift (0xe4) in Row 3 Col 1 beside Shutter style")
 
 
 def main():
@@ -325,21 +457,23 @@ def main():
     WORK.mkdir(parents=True)
     OUT_APK.parent.mkdir(parents=True, exist_ok=True)
 
-    print(f"=== [1/4] Extracting & baksmaling classes.dex + classes3.dex from {BASE_APK.name} ===")
+    print(f"=== [1/4] Extracting & baksmaling classes.dex + classes3.dex + classes10.dex from {BASE_APK.name} ===")
     with zipfile.ZipFile(BASE_APK, "r") as zin:
-        for dex in ("classes.dex", "classes3.dex"):
+        for dex in ("classes.dex", "classes3.dex", "classes10.dex"):
             (WORK / dex).write_bytes(zin.read(dex))
     run([BAKSMALI, "d", WORK / "classes.dex", "-o", WORK / "sm_classes"])
     run([BAKSMALI, "d", WORK / "classes3.dex", "-o", WORK / "sm_classes3"])
+    run([BAKSMALI, "d", WORK / "classes10.dex", "-o", WORK / "sm_classes10"])
 
-    print("=== [2/4] Compiling DadaLeitzTheme & applying 4 hooks ===")
+    print("=== [2/4] Compiling DadaLeitzTheme & applying instant-apply + Tilt-shift hooks ===")
     compile_leitz_helper(WORK / "sm_classes")
     patch_classes_dex(WORK / "sm_classes")
     patch_classes3_dex(WORK / "sm_classes3")
+    patch_classes10_dex(WORK / "sm_classes10")
 
-    print("=== [3/4] Assembling classes.dex & classes3.dex ===")
+    print("=== [3/4] Assembling classes.dex, classes3.dex & classes10.dex ===")
     rebuilt = {}
-    for dex, sdir in (("classes.dex", "sm_classes"), ("classes3.dex", "sm_classes3")):
+    for dex, sdir in (("classes.dex", "sm_classes"), ("classes3.dex", "sm_classes3"), ("classes10.dex", "sm_classes10")):
         out_dex = WORK / f"new_{dex}"
         run([SMALI, "a", "--api", "35", WORK / sdir, "-o", out_dex])
         rebuilt[dex] = out_dex.read_bytes()
