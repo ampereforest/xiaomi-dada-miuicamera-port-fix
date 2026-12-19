@@ -1,0 +1,533 @@
+--- a/smali_c1/v6/b.smali
++++ b/smali_c1/v6/b.smali
+@@ -545,9 +545,7 @@
+ 
+     invoke-static {v2, v3, v5}, Lcom/android/camera/log/Log;->d(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V
+ 
+-    invoke-static {}, LAt/a;->i()Z
+-
+-    move-result v2
++    const/4 v2, 0x1
+ 
+     if-eqz v2, :cond_82
+ 
+--- a/smali_c1/v6/e.smali
++++ b/smali_c1/v6/e.smali
+@@ -1381,9 +1381,7 @@
+ 
+     iput-object v0, p0, Lv6/e;->i:Ljava/util/ArrayList;
+ 
+-    invoke-static {}, LAt/a;->i()Z
+-
+-    move-result v0
++    const/4 v0, 0x1
+ 
+     if-eqz v0, :cond_b4
+ 
+--- a/smali_c1/y3/a.smali
++++ b/smali_c1/y3/a.smali
+@@ -62,13 +62,37 @@
+ 
+ # virtual methods
+ .method public final A(Ly3/g;)I
+-    .registers 3
++    .registers 4
+     .annotation build Lcom/android/camera/jacoco/JacocoIgnore;
+         ignore = false
+         key = "supportAlgoUp"
+         type = 0x0
+     .end annotation
+ 
++    invoke-virtual {p1}, Ly3/v;->a()Z
++
++    move-result v0
++
++    if-nez v0, :cond_dada_front
++
++    iget v0, p1, Ly3/v;->c:I
++
++    const/4 v1, 0x1
++
++    if-ne v0, v1, :cond_dada_not_front
++
++    :cond_dada_front
++    iget-object p0, p0, Ly3/e;->a:Ljava/lang/String;
++
++    const-string p1, "getOperatingMode: dada front -> SESSION_OPERATION_MODE_ALGO_UP_QCFA (0x9001)"
++
++    invoke-static {p0, p1}, Lcom/android/camera/log/LogK;->i(Ljava/lang/String;Ljava/lang/String;)V
++
++    const p0, 0x9001
++
++    return p0
++
++    :cond_dada_not_front
+     invoke-static {}, Lv6/f;->R()Lv6/f;
+ 
+     move-result-object v0
+--- a/smali_c3/com/android/camera/ui/b$b.smali
++++ b/smali_c3/com/android/camera/ui/b$b.smali
+@@ -52,37 +52,21 @@
+ .end method
+ 
+ .method public static a()Ljava/lang/reflect/Method;
+-    .registers 2
++    .registers 1
+ 
+-    sget-object v0, Lcom/android/camera/ui/b$b;->b:Lgv/n;
+-
+-    invoke-virtual {v0}, Lgv/n;->getValue()Ljava/lang/Object;
++    invoke-static {}, Lcom/android/camera/ui/DadaCanvasCompat;->getRestoreMethod()Ljava/lang/reflect/Method;
+ 
+     move-result-object v0
+ 
+-    const-string v1, "getValue(...)"
+-
+-    invoke-static {v0, v1}, Lwv/l;->g(Ljava/lang/Object;Ljava/lang/String;)V
+-
+-    check-cast v0, Ljava/lang/reflect/Method;
+-
+     return-object v0
+ .end method
+ 
+ .method public static b()Ljava/lang/reflect/Method;
+-    .registers 2
++    .registers 1
+ 
+-    sget-object v0, Lcom/android/camera/ui/b$b;->a:Lgv/n;
+-
+-    invoke-virtual {v0}, Lgv/n;->getValue()Ljava/lang/Object;
++    invoke-static {}, Lcom/android/camera/ui/DadaCanvasCompat;->getSaveMethod()Ljava/lang/reflect/Method;
+ 
+     move-result-object v0
+ 
+-    const-string v1, "getValue(...)"
+-
+-    invoke-static {v0, v1}, Lwv/l;->g(Ljava/lang/Object;Ljava/lang/String;)V
+-
+-    check-cast v0, Ljava/lang/reflect/Method;
+-
+     return-object v0
+ .end method
+--- a/smali_c3/l9/f.smali
++++ b/smali_c3/l9/f.smali
+@@ -2152,34 +2152,22 @@
+ 
+     iput-object p2, p0, Ll9/f;->f:Ljava/util/HashMap;
+ 
+-    invoke-static {}, LAt/a;->i()Z
+-
+-    move-result p2
+-
+-    if-eqz p2, :cond_398
+-
+-    invoke-static {p1}, LTp/b;->c(Landroid/hardware/camera2/CameraCharacteristics;)Landroid/hardware/camera2/impl/CameraMetadataNative;
+-
+-    move-result-object p2
+-
+-    const-class v0, Landroid/hardware/camera2/CaptureRequest$Key;
+-
+-    invoke-virtual {p2, v0}, Landroid/hardware/camera2/impl/CameraMetadataNative;->getAllVendorKeys(Ljava/lang/Class;)Ljava/util/ArrayList;
++    invoke-virtual {p1}, Landroid/hardware/camera2/CameraCharacteristics;->getAvailableCaptureRequestKeys()Ljava/util/List;
+ 
+     move-result-object p2
+ 
+-    if-eqz p2, :cond_3b8
++    if-eqz p2, :cond_dada_after_avail
+ 
+     invoke-interface {p2}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+ 
+     move-result-object p2
+ 
+-    :goto_382
++    :goto_3a2
+     invoke-interface {p2}, Ljava/util/Iterator;->hasNext()Z
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_3b8
++    if-eqz v0, :cond_dada_after_avail
+ 
+     invoke-interface {p2}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+ 
+@@ -2195,10 +2183,18 @@
+ 
+     invoke-virtual {v1, v2, v0}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+ 
+-    goto :goto_382
++    goto :goto_3a2
+ 
+-    :cond_398
+-    invoke-virtual {p1}, Landroid/hardware/camera2/CameraCharacteristics;->getAvailableCaptureRequestKeys()Ljava/util/List;
++    :cond_dada_after_avail
++    invoke-static {p1}, LTp/b;->c(Landroid/hardware/camera2/CameraCharacteristics;)Landroid/hardware/camera2/impl/CameraMetadataNative;
++
++    move-result-object p2
++
++    if-eqz p2, :cond_3b8
++
++    const-class v0, Landroid/hardware/camera2/CaptureRequest$Key;
++
++    invoke-virtual {p2, v0}, Landroid/hardware/camera2/impl/CameraMetadataNative;->getAllVendorKeys(Ljava/lang/Class;)Ljava/util/ArrayList;
+ 
+     move-result-object p2
+ 
+@@ -2208,7 +2204,7 @@
+ 
+     move-result-object p2
+ 
+-    :goto_3a2
++    :goto_382
+     invoke-interface {p2}, Ljava/util/Iterator;->hasNext()Z
+ 
+     move-result v0
+@@ -2221,6 +2217,16 @@
+ 
+     check-cast v0, Landroid/hardware/camera2/CaptureRequest$Key;
+ 
++    invoke-virtual {v0}, Landroid/hardware/camera2/CaptureRequest$Key;->getName()Ljava/lang/String;
++
++    move-result-object v2
++
++    invoke-static {v2}, Lcom/android/camera/util/DadaMiviCompat;->allowExtraVendorKey(Ljava/lang/String;)Z
++
++    move-result v1
++
++    if-eqz v1, :goto_382
++
+     iget-object v1, p0, Ll9/f;->f:Ljava/util/HashMap;
+ 
+     invoke-virtual {v0}, Landroid/hardware/camera2/CaptureRequest$Key;->getName()Ljava/lang/String;
+@@ -2229,7 +2235,7 @@
+ 
+     invoke-virtual {v1, v2, v0}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+ 
+-    goto :goto_3a2
++    goto :goto_382
+ 
+     :cond_3b8
+     sget-object p2, LTp/b;->n:Landroid/hardware/camera2/CameraCharacteristics$Key;
+--- a/smali_c3/Mf/a.smali
++++ b/smali_c3/Mf/a.smali
+@@ -83,14 +83,18 @@
+ 
+     if-eqz v0, :cond_1a
+ 
+-    const/4 p2, 0x0
++    :try_start_0
++    const/4 v0, 0x0
+ 
+-    invoke-static {p0, p1, p2}, LMf/a;->c(Landroid/content/res/Resources;ILjava/lang/Integer;)Landroid/graphics/drawable/Drawable;
++    invoke-static {p0, p1, v0}, LMf/a;->c(Landroid/content/res/Resources;ILjava/lang/Integer;)Landroid/graphics/drawable/Drawable;
+ 
+-    move-result-object p0
++    move-result-object v0
+ 
+-    return-object p0
++    return-object v0
++    :try_end_0
++    .catch Ljava/io/FileNotFoundException; {:try_start_0 .. :try_end_0} :catch_fnf
+ 
++    :catch_fnf
+     :cond_1a
+     sget-object v0, LX/h;->a:Ljava/lang/ThreadLocal;
+ 
+--- a/smali_c3/Pe/c.smali
++++ b/smali_c3/Pe/c.smali
+@@ -41,7 +41,7 @@
+ .method static constructor <clinit>()V
+     .registers 5
+ 
+-    sget-object v0, Landroid/os/Build;->DEVICE:Ljava/lang/String;
++    const-string v0, "dada"
+ 
+     sput-object v0, LPe/c;->a:Ljava/lang/String;
+ 
+--- a/smali_c3/U8/d.smali
++++ b/smali_c3/U8/d.smali
+@@ -460,6 +460,47 @@
+     goto :goto_79
+ 
+     :goto_81
++    if-eqz v9, :cond_dada_wm_bytes
++
++    invoke-interface {v8}, LVh/e;->b()Lxp/a;
++
++    move-result-object v15
++
++    invoke-virtual {v15}, Lxp/a;->duplicateBuffer()Ljava/nio/ByteBuffer;
++
++    move-result-object v15
++
++    invoke-static {v15, v10, v12}, Lcom/android/camera/util/DadaMiviCompat;->tryDecodeJpegWatermark(Ljava/nio/ByteBuffer;ILandroid/graphics/ColorSpace;)Landroid/graphics/Bitmap;
++
++    move-result-object v15
++
++    goto :goto_dada_wm_chk
++
++    :cond_dada_wm_bytes
++    invoke-interface {v8}, LVh/e;->d()[B
++
++    move-result-object v15
++
++    invoke-static {v15, v10, v12}, Lcom/android/camera/util/DadaMiviCompat;->tryDecodeJpegWatermark([BILandroid/graphics/ColorSpace;)Landroid/graphics/Bitmap;
++
++    move-result-object v15
++
++    :goto_dada_wm_chk
++    if-eqz v15, :cond_dada_wm_yuv
++
++    iget-object v5, v0, Lzi/a;->a:Ljava/lang/String;
++
++    invoke-static {v5}, LBi/b;->e(Ljava/lang/String;)Lcom/xiaomi/cam/watermark/a;
++
++    move-result-object v5
++
++    const/4 v11, 0x1
++
++    move-object/from16 v20, v15
++
++    goto :goto_ea
++
++    :cond_dada_wm_yuv
+     sget-object v15, Landroid/graphics/Bitmap$Config;->ARGB_8888:Landroid/graphics/Bitmap$Config;
+ 
+     move/from16 v17, v5
+--- a/smali_c3/ud/z.smali
++++ b/smali_c3/ud/z.smali
+@@ -262,9 +262,9 @@
+     goto :goto_7d
+ 
+     :catch_78
+-    new-instance v0, LSe/a;
++    new-instance v0, L娸娴娶婵娶娲婵娿娾娭娲娸娾婵娣娲娺娴娶娲婵娘娴娶娶娴娵娝娷娺娼娨娳娲娫;
+ 
+-    invoke-direct {v0}, L싯싣싡슢싡싥슢싨싩싺싥싯싩슢싯싣싡싡싣싢슢싏싣싡싡싣싢;-><init>()V
++    invoke-direct {v0}, L娸娴娶婵娶娲婵娿娾娭娲娸娾婵娣娲娺娴娶娲婵娘娴娶娶娴娵娝娷娺娼娨娳娲娫;-><init>()V
+ 
+     :goto_7d
+     sput-object v0, Lud/z;->d:L싯싣싡슢싡싥슢싨싩싺싥싯싩슢싯싣싡싡싣싢슢싏싣싡싡싣싢;
+--- a/smali_c3/娸娴娶婵娶娲婵娿娾娭娲娸娾婵娣娲娺娴娶娲婵娘娴娶娶娴娵娝娷娺娼娨娳娲娫.smali
++++ b/smali_c3/娸娴娶婵娶娲婵娿娾娭娲娸娾婵娣娲娺娴娶娲婵娘娴娶娶娴娵娝娷娺娼娨娳娲娫.smali
+@@ -66,6 +66,15 @@
+ 
+ 
+ # virtual methods
++
++.method public H()I
++    .registers 2
++
++    const/4 v0, 0x1
++
++    return v0
++.end method
++
+ .method public A()I
+     .registers 1
+ 
+@@ -999,7 +1008,7 @@
+ 
+     move-result-object v2
+ 
+-    const v3, 0x404ccccd    # 3.2f
++    const v3, 0x40266666    # 2.6f
+ 
+     invoke-static {v3}, Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;
+ 
+@@ -1013,6 +1022,14 @@
+ 
+     invoke-virtual {p0, v5, v4}, Landroid/util/SparseArray;->put(ILjava/lang/Object;)V
+ 
++    filled-new-array {v0, v1, v2, v3}, [Ljava/lang/Float;
++
++    move-result-object v4
++
++    const/16 v5, 0xa7
++
++    invoke-virtual {p0, v5, v4}, Landroid/util/SparseArray;->put(ILjava/lang/Object;)V
++
+     filled-new-array {v0, v1, v2}, [Ljava/lang/Float;
+ 
+     move-result-object v2
+@@ -1399,7 +1416,7 @@
+ 
+     move-result-object v5
+ 
+-    const v2, 0x404ccccd    # 3.2f
++    const v2, 0x40266666    # 2.6f
+ 
+     invoke-static {v2}, Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;
+ 
+--- a/smali_c8/com/xiaomi/camera/mivi/qcom/bean/ResultImageData.smali
++++ b/smali_c8/com/xiaomi/camera/mivi/qcom/bean/ResultImageData.smali
+@@ -605,6 +605,12 @@
+ 
+     check-cast p1, Ljava/lang/String;
+ 
++    iget-wide v0, p0, Lcom/xiaomi/camera/mivi/qcom/bean/ResultImageData;->mFrameNumber:J
++
++    invoke-static {p1, v0, v1}, Lcom/android/camera/util/DadaMiviCompat;->resolve(Ljava/lang/String;J)Ljava/lang/String;
++
++    move-result-object p1
++
+     const-string v0, "setCaptureResult :"
+ 
+     const-string v1, ", mPictureName :"
+--- a/smali_c8/com/xiaomi/camera/mivi/qcom/bean/ResultOutputData.smali
++++ b/smali_c8/com/xiaomi/camera/mivi/qcom/bean/ResultOutputData.smali
+@@ -127,6 +127,10 @@
+ .method public addOutputData(LVh/e;IIII)V
+     .registers 9
+ 
++    invoke-static {p1}, Lcom/android/camera/util/DadaMiviCompat;->trimImageData(LVh/e;)LVh/e;
++
++    move-result-object p1
++
+     new-instance v0, Ljava/lang/StringBuilder;
+ 
+     const-string v1, "addOutputData: "
+--- a/smali_c8/com/xiaomi/camera/mivi/qcom/CvReProcessor.smali
++++ b/smali_c8/com/xiaomi/camera/mivi/qcom/CvReProcessor.smali
+@@ -234,6 +234,10 @@
+ 
+     move-result-object v6
+ 
++    invoke-static {v6}, Lcom/android/camera/util/DadaMiviCompat;->trimImageData(LVh/e;)LVh/e;
++
++    move-result-object v6
++
+     iget-object v5, p0, Lcom/xiaomi/camera/mivi/qcom/CvReProcessor;->mResultOutputData:Lcom/xiaomi/camera/mivi/qcom/bean/ResultOutputData;
+ 
+     invoke-virtual {p1}, Landroid/media/Image;->getFormat()I
+--- a/smali_c8/com/xiaomi/camera/mivi/qcom/MIVICaptureManagerQcomImpl.smali
++++ b/smali_c8/com/xiaomi/camera/mivi/qcom/MIVICaptureManagerQcomImpl.smali
+@@ -879,6 +879,10 @@
+ .method private synthetic lambda$notifyAllFrameCompleted$4(Ljava/lang/String;J)V
+     .registers 8
+ 
++    invoke-static {p1, p2, p3}, Lcom/android/camera/util/DadaMiviCompat;->resolve(Ljava/lang/String;J)Ljava/lang/String;
++
++    move-result-object p1
++
+     const-string v0, "notifyAllFrameCompleted: ready pictureName = "
+ 
+     const-string v1, ",frameNumber:"
+@@ -983,6 +987,10 @@
+ 
+     const-string v0, "MIVICaptureManager"
+ 
++    invoke-static {p1, p2, p3}, Lcom/android/camera/util/DadaMiviCompat;->resolve(Ljava/lang/String;J)Ljava/lang/String;
++
++    move-result-object p1
++
+     invoke-virtual {p0, p1, p2, p3}, Lcom/xiaomi/camera/mivi/MIVICaptureManagerImpl;->createKey(Ljava/lang/String;J)Ljava/lang/String;
+ 
+     move-result-object v1
+@@ -1151,6 +1159,10 @@
+ .method private lambda$notifyCaptureFailed$3(Ljava/lang/String;Ljava/lang/String;J)V
+     .registers 13
+ 
++    invoke-static {p1, p3, p4}, Lcom/android/camera/util/DadaMiviCompat;->resolve(Ljava/lang/String;J)Ljava/lang/String;
++
++    move-result-object p1
++
+     invoke-static {}, Lcom/xiaomi/camera/mivi/MIVISDKConfig;->getInstance()Lcom/xiaomi/camera/mivi/MIVISDKConfig;
+ 
+     move-result-object v0
+@@ -1422,6 +1434,12 @@
+ 
+     move-result-wide v3
+ 
++    iget-object v5, p0, Lcom/xiaomi/camera/mivi/qcom/MIVICaptureManagerQcomImpl;->mParallelTaskDataMap:Ljava/util/concurrent/ConcurrentHashMap;
++
++    invoke-static {v0, v3, v4, v5}, Lcom/android/camera/util/DadaMiviCompat;->resolveWithMap(Ljava/lang/String;JLjava/util/concurrent/ConcurrentHashMap;)Ljava/lang/String;
++
++    move-result-object v0
++
+     invoke-virtual {p0, v0, v3, v4}, Lcom/xiaomi/camera/mivi/MIVICaptureManagerImpl;->createKey(Ljava/lang/String;J)Ljava/lang/String;
+ 
+     move-result-object v3
+@@ -1780,6 +1798,8 @@
+ .method public addAll(JLjava/lang/String;LSh/u;Lcom/xiaomi/camera/mivi/MIVICaptureManager$FinalPictureListener;Ljava/lang/String;)V
+     .registers 8
+ 
++    invoke-static {p1, p2, p3}, Lcom/android/camera/util/DadaMiviCompat;->recordFrame(JLjava/lang/String;)V
++
+     invoke-virtual {p0, p3, p1, p2}, Lcom/xiaomi/camera/mivi/MIVICaptureManagerImpl;->createKey(Ljava/lang/String;J)Ljava/lang/String;
+ 
+     move-result-object v0
+@@ -1807,6 +1827,8 @@
+ 
+     .line 8
+     :cond_5
++    invoke-static {p1, p2, p3}, Lcom/android/camera/util/DadaMiviCompat;->recordFrame(JLjava/lang/String;)V
++
+     invoke-virtual {p0, p3, p1, p2}, Lcom/xiaomi/camera/mivi/MIVICaptureManagerImpl;->createKey(Ljava/lang/String;J)Ljava/lang/String;
+ 
+     move-result-object p0
+@@ -1937,6 +1959,8 @@
+     .registers 5
+ 
+     .line 1
++    invoke-static {p1}, Lcom/android/camera/util/DadaMiviCompat;->recordPending(Ljava/lang/String;)V
++
+     sget-object p0, Lcom/xiaomi/camera/mivi/qcom/MIVICaptureManagerQcomImpl;->mListenerLock:Ljava/util/concurrent/locks/Lock;
+ 
+     invoke-interface {p0}, Ljava/util/concurrent/locks/Lock;->lock()V
+@@ -2196,6 +2220,12 @@
+     monitor-enter v0
+ 
+     :try_start_f
++    iget-object v1, p0, Lcom/xiaomi/camera/mivi/qcom/MIVICaptureManagerQcomImpl;->mParallelTaskDataMap:Ljava/util/concurrent/ConcurrentHashMap;
++
++    invoke-static {p1, p2, p3, v1}, Lcom/android/camera/util/DadaMiviCompat;->resolveWithMap(Ljava/lang/String;JLjava/util/concurrent/ConcurrentHashMap;)Ljava/lang/String;
++
++    move-result-object p1
++
+     invoke-virtual {p0, p1, p2, p3}, Lcom/xiaomi/camera/mivi/MIVICaptureManagerImpl;->createKey(Ljava/lang/String;J)Ljava/lang/String;
+ 
+     move-result-object p2
+@@ -2753,6 +2783,10 @@
+     .registers 7
+ 
+     .line 3
++    invoke-static {p1, p2, p3}, Lcom/android/camera/util/DadaMiviCompat;->resolve(Ljava/lang/String;J)Ljava/lang/String;
++
++    move-result-object p1
++
+     invoke-virtual {p0, p1, p2, p3}, Lcom/xiaomi/camera/mivi/MIVICaptureManagerImpl;->createKey(Ljava/lang/String;J)Ljava/lang/String;
+ 
+     move-result-object p2
+--- a/smali_c3/Pe/b.smali
++++ b/smali_c3/Pe/b.smali
+@@ -937,14 +937,28 @@
+ .end method
+ 
+ .method public final B()Ljava/lang/String;
+-    .registers 2
++    .registers 3
+ 
+     invoke-virtual {p0}, LPe/b;->y()[Ljava/lang/String;
+ 
+     move-result-object p0
+ 
+     const/4 v0, 0x1
+ 
+     aget-object p0, p0, v0
+ 
++    if-eqz p0, :cond_dada_wm15
++
++    const-string v1, "MI PHONE"
++
++    invoke-virtual {v1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result v1
++
++    if-eqz v1, :cond_dada_wm_ret
++
++    :cond_dada_wm15
++    const-string p0, "15"
++
++    :cond_dada_wm_ret
+     return-object p0
+ .end method
