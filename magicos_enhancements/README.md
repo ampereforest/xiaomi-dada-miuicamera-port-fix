@@ -33,3 +33,12 @@ Rebase of `MiuiCamera` **6.8.003500.6** (`Mi18Pro` base) for Xiaomi 15 (`dada`, 
 New classes are in `src/com/android/camera/util/` (`DadaLeitzTheme`, `DadaMenu`, `DadaShutter`, `DadaZoom`). They are placed in `classes8.dex`, because the first dex files are at the limit of 65,536 references.
 
 The four `odm/etc/thermal-*camera.conf` files must be the unchanged stock files of the phone. They are not part of this repository.
+
+## Phase 7.0: themed icon
+`monet_icon/add_monet_icon.py` gives the camera an adaptive icon with a themed (monochrome) layer, so that its icon follows the wallpaper's colours. `monet_icon/ic_camera.xml` is the drawing: the lens has the size of the camera icon in Honor's dock and keeps the two reflections of the original icon, one at the top and one at the bottom. Without themed icons the original picture is shown.
+
+```bash
+python3 monet_icon/add_monet_icon.py IN.apk OUT_UNSIGNED.apk AAPT2 ANDROID_JAR WORK_DIR
+```
+
+Only `resources.arsc` changes and one XML file is added. Align and sign the result afterwards.
