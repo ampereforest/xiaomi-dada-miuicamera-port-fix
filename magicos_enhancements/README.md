@@ -20,3 +20,16 @@ Rebase of `MiuiCamera` **6.8.003500.6** (`Mi18Pro` base) for Xiaomi 15 (`dada`, 
 - **OPEN (documented):**
   - Rear Portrait (`mid=171, cid=5`): `sr_harbo_warpper: mage dst mat init failed -> AISP_SR HarboProcess 1031903 -> smallPicture` fallback.
   - Movie / Cinematography (`mid=227`): preview opens cleanly with `createRecordSurface`, shutter intercepted (`isSwitchingModule=true`).
+
+## Phase 6.9
+`build_phase69.py` adds these changes to the APK made by `build_phase68.py`:
+
+- **LEITZPHONE theme**: switch in Settings > General, below "Shutter sound effect". Takes effect without a restart of the phone. All entries of the swipe menus and of the settings are present with the theme on and off.
+- **Shutter style**: in the swipe-down menu of every mode and in both themes, with a fifth style, **Miku**. The style is drawn in all normal photo and video modes; stock drew it in two modes only. Panorama, dual video, clone and short film keep their own button.
+- **Beautify** is offered in Photo and Video in the normal theme too.
+- **Live cinematography**: the clip is recorded from the preview stream. The stabilised stream of this driver has twice the expected size, and the encoder kept only its upper left part. These clips therefore have no electronic stabilisation.
+- **Pro zoom buttons**: the zoom glides. The lens is changed where both lenses show the same view; the last picture stays until the exposure of the new lens has settled. Pinch and dial are unchanged.
+
+New classes are in `src/com/android/camera/util/` (`DadaLeitzTheme`, `DadaMenu`, `DadaShutter`, `DadaZoom`). They are placed in `classes8.dex`, because the first dex files are at the limit of 65,536 references.
+
+The four `odm/etc/thermal-*camera.conf` files must be the unchanged stock files of the phone. They are not part of this repository.

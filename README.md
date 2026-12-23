@@ -201,9 +201,10 @@ Known limits: the purple-fringe step (`libmorpho_Depurple.so`) fails and crashes
 ### Build
 
 ```bash
-# 1. Base port, 2. Phase 6.8 changes
+# 1. Base port, 2. Phase 6.8 changes, 3. Phase 6.9 changes (see magicos_enhancements/README.md)
 BASE_APK=Mi18Pro_6.8.003500.6.apk OUT_APK=MiuiCamera_mi18pro.apk python3 magicos_enhancements/build_cam68pro_magicos.py
 BASE_APK=MiuiCamera_mi18pro.apk OUT_APK=MiuiCamera_p68.apk python3 magicos_enhancements/build_phase68.py
+BASE_APK=MiuiCamera_p68.apk OUT_APK=MiuiCamera_p69.apk python3 magicos_enhancements/build_phase69.py
 # Libraries
 ANDROID_NDK_HOME=/path/to/ndk native_hooks/build.sh
 # The camera service loads libdada_camid.so, cameraserver loads libdada_camfix_mos.so
