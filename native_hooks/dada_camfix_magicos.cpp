@@ -1,7 +1,9 @@
 #include <android/log.h>
 #include <dlfcn.h>
 #include <link.h>
+#include <pthread.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
 #include <unistd.h>
@@ -65,6 +67,59 @@ static bool patch_got_slot(uintptr_t addr, void* new_val) {
     return true;
 }
 
+// Same layout as camera_metadata_ro_entry.
+struct MetadataEntry {
+    size_t index;
+    uint32_t tag;
+    uint8_t type;
+    size_t count;
+    const int32_t* i32;
+};
+using FindFn = MetadataEntry (*)(const void* metadata, uint32_t tag);
+
+constexpr uintptr_t kGotFindConst = 0x3d1f48;
+constexpr uintptr_t kRoundDimFindCall = 0x2e914c;  // find() call in roundBufferDimensionNearest
+constexpr uint32_t kRoundDimFindInsn = 0x9402babd;  // bl 0x397c40
+constexpr uint32_t kXiaomiStreamConfigs = 0x81b90000;  // xiaomi.scaler.availableStreamConfigurations
+constexpr int32_t kRaw16 = 0x20;
+constexpr size_t kFields = 4;  // format, width, height, is_input
+
+static FindFn g_orig_find = nullptr;
+static uintptr_t g_round_dim_return = 0;
+static pthread_key_t g_list_key;
+
+static bool has_config(const MetadataEntry& list, const int32_t* config) {
+    for (size_t i = 0; i + kFields <= list.count; i += kFields) {
+        if (memcmp(list.i32 + i, config, kFields * sizeof(int32_t)) == 0) return true;
+    }
+    return false;
+}
+
+// Honor's size check only knows android.scaler.availableStreamConfigurations. Xiaomi's virtual camera
+// returns finished RAW photos in sizes the HAL lists in its own tag, so add those for this one caller.
+static MetadataEntry hook_find(const void* metadata, uint32_t tag) {
+    MetadataEntry entry = g_orig_find(metadata, tag);
+    if (reinterpret_cast<uintptr_t>(__builtin_return_address(0)) != g_round_dim_return) return entry;
+    MetadataEntry vendor = g_orig_find(metadata, kXiaomiStreamConfigs);
+    if (vendor.count < kFields || !vendor.i32 || (entry.count && !entry.i32)) return entry;
+    auto* list = static_cast<int32_t*>(malloc((entry.count + vendor.count) * sizeof(int32_t)));
+    if (!list) return entry;
+    size_t count = entry.count;
+    if (count) memcpy(list, entry.i32, count * sizeof(int32_t));
+    for (size_t i = 0; i + kFields <= vendor.count; i += kFields) {
+        const int32_t* config = vendor.i32 + i;
+        if (config[0] == kRaw16 && config[3] == 0 && !has_config(entry, config)) {
+            memcpy(list + count, config, kFields * sizeof(int32_t));
+            count += kFields;
+        }
+    }
+    free(pthread_getspecific(g_list_key));  // The caller is done with its previous list.
+    pthread_setspecific(g_list_key, list);
+    entry.count = count;
+    entry.i32 = list;
+    return entry;
+}
+
 static int phdr_cb(struct dl_phdr_info* info, size_t, void* data) {
     // On Android/Bionic, the main executable has dlpi_name == "" or full path ending in /cameraserver.
     if (!info->dlpi_name || info->dlpi_name[0] == '\0' ||
@@ -95,6 +150,16 @@ __attribute__((constructor)) static void init_dada_camfix_mos() {
                              reinterpret_cast<void*>(&hook_GetHalJpegBufferSize));
     ALOGI("Initialized for dada MagicOS (base=0x%lx, orig=%p, gotOk=%d)",
           static_cast<unsigned long>(base), reinterpret_cast<void*>(g_orig_get_hal_jpeg), ok ? 1 : 0);
+
+    if (*reinterpret_cast<const uint32_t*>(base + kRoundDimFindCall) != kRoundDimFindInsn ||
+        pthread_key_create(&g_list_key, free) != 0) {
+        ALOGE("RAW size hook skipped: unknown cameraserver build or no thread key");
+        return;
+    }
+    g_round_dim_return = base + kRoundDimFindCall + 4;
+    g_orig_find = reinterpret_cast<FindFn>(dlsym(RTLD_DEFAULT, "_ZNK7android14CameraMetadata4findEj"));
+    ok = g_orig_find && patch_got_slot(base + kGotFindConst, reinterpret_cast<void*>(&hook_find));
+    ALOGI("RAW size hook gotOk=%d", ok ? 1 : 0);
 }
 
 } // namespace

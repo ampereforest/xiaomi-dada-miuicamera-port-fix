@@ -86,48 +86,12 @@ public final class DadaMiviCompat {
     }
 
     /**
-     * Allowlist extra keys returned by CameraMetadataNative.getAllVendorKeys() that are
-     * absent from getAvailableCaptureRequestKeys(). On MagicOS 11, merging all vendor keys
-     * locks Photo (163) ("ZoomToggle isn't interactive" / "ignore touch event in snap view"),
-     * whereas Rear Portrait (171, 0x9000 DualBokeh) needs bokeh/dualcal/portrait/sessionparams
-     * keys beyond "bokeh" alone to avoid CamxResultExtBindFailed (MemMap errno=22).
+     * Vendor keys the app may see besides getAvailableCaptureRequestKeys(). Every key is needed for
+     * some stock feature (Ultra RAW, 50 MP sizes, movie looks, motion capture...). Only satPip is
+     * hidden: with it Photo mode waits for a second preview MagicOS never delivers, and ignores touches.
      */
     public static boolean allowExtraVendorKey(String name) {
-        if (name == null) {
-            return false;
-        }
-        String lower = name.toLowerCase(Locale.US);
-        if (lower.contains("livephoto") || lower.contains("liveshot")) {
-            return false;
-        }
-        // Binary search step 2 (m2p12): allow xiaomi.* extra keys + m2p10 portrait/bokeh set
-        // (m2p11 proved the Photo 163 breaker is in !xiaomi.*, and the Rear Portrait fixer is in xiaomi.*)
-        if (lower.startsWith("xiaomi.")) {
-            return true;
-        }
-        // com.xiaomi.scaler.availableMinDigitalZoom carries each lens' native ratio (tele = 2.6 on dada).
-        // Without it l9/h.E() is null, Lr/i.h() falls back to 2.0 and Pro crops the tele 2.6/2.0 = 1.3x.
-        if (lower.equals("com.xiaomi.scaler.availablemindigitalzoom")) {
-            return true;
-        }
-        // Video capability descriptors (read-only): per-mode video qualities (videoHdr/videoNight/
-        // videologformat/Cinelook.quality), QCOM custom HFR fps table and video SAT range. Without
-        // them ComponentConfigVideoQuality offers 1080p only and ComponentConfigVideoSubFPS is empty.
-        if (lower.startsWith("com.xiaomi.capabilities.")
-                || lower.startsWith("com.xiaomi.videosat.")
-                || lower.startsWith("org.quic.camera2.customhfrfps.")) {
-            return true;
-        }
-        return lower.contains("bokeh")
-                || lower.contains("dualcal")
-                || lower.contains("portrait")
-                || lower.contains("depth")
-                || lower.contains("madrid")
-                || lower.contains("aperture")
-                || lower.contains("sessionparams")
-                || lower.contains("mfnr")
-                || lower.contains("beauty")
-                || lower.contains("supernight");
+        return name != null && !name.endsWith(".satPip");
     }
 
     private static final int MIN_BLOATED_BLOB = 12 * 1024 * 1024;

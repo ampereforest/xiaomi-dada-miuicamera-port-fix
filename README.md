@@ -178,6 +178,40 @@ Added in `cam68_enhancements/` and `tools/build_cam68_v2.py`:
 
 ---
 
+## MagicOS 11 port (branch `for_magicos`)
+
+Camera app 6.8.003500.6 (Xiaomi 18 Pro) with the Xiaomi 15 camera service on MagicOS 11. Status of Phase 6.8, measured on the device:
+
+| Area | Result | Where |
+| :--- | :--- | :--- |
+| Device settings | The app has no settings class for `dada` and used generic ones. 48 settings of the stock Xiaomi 15 camera are back | `com/mi/device/Dada.smali` in the patch |
+| Phone identity | Camera libraries check `ro.product.device`, which MagicOS sets to its own name. Lookups are redirected inside the camera service only | `native_hooks/dada_camid.cpp` |
+| Essential Moment | `B&W film`, `Modern vintage`, `Iconic CCD` differ in preview and photo | patch |
+| Live cinematography | All four styles save motion photos. `Red carpet` is a 120 fps session without a photo stream, so its still is 1920x1080 | `DadaLiveFrame.java` |
+| Motion photos | Google format plus the tag that the MagicOS Gallery reads | `DadaLiveTag.java` |
+| Video | `720p 24`, `720p 60`, `1080p 24` added | patch |
+| Pro mode | `JPG` / `RAW` / `URAW`, 12.5 and 50 MP, real 50 MP DNG files | `DadaDng.java`, `DadaDngHeader.java` |
+| 50 MP Ultra RAW | Three frames merged on the CPU, noise 1.5 to 2 times lower. Not the Xiaomi AI merge: its 50 MP model is not in any firmware we have | `dada_aisp.cpp`, `raw_merge.cpp` |
+| Leica switch | `Vibrant` / `Authentic` without a new camera session, about 65 ms | patch |
+| AI Camera | The first photo is enhanced too. Xiaomi's plug-in skips it because its model is still loading | `dada_aiie.cpp` |
+| Permissions | Granted by a default-permissions file, no dialogs on first start | `default-permissions-com.android.camera.xml` |
+
+Known limits: the purple-fringe step (`libmorpho_Depurple.so`) fails and crashes the camera service, so it stays off with `persist.vendor.camera.algoengine.depurple.enable=0`. The Essential Moment colour tables are chosen from the ones in the app to match the look, they are not Xiaomi's originals.
+
+### Build
+
+```bash
+# 1. Base port, 2. Phase 6.8 changes
+BASE_APK=Mi18Pro_6.8.003500.6.apk OUT_APK=MiuiCamera_mi18pro.apk python3 magicos_enhancements/build_cam68pro_magicos.py
+BASE_APK=MiuiCamera_mi18pro.apk OUT_APK=MiuiCamera_p68.apk python3 magicos_enhancements/build_phase68.py
+# Libraries
+ANDROID_NDK_HOME=/path/to/ndk native_hooks/build.sh
+# The camera service loads libdada_camid.so, cameraserver loads libdada_camfix_mos.so
+python3 native_hooks/elf_add_needed.py vendor.qti.camera.provider-service_64 provider.patched libdada_camid.so
+```
+
+Install `libdada_camid.so` to `/odm/lib64` (0644, `vendor_file`), the patched service to `/odm/bin/hw` (0755, root:shell, `hal_camera_default_exec`) and the permission file to `/system/etc/default-permissions` (0644).
+
 ## Repository Layout
 
 ```text
@@ -259,7 +293,7 @@ Added in `cam68_enhancements/` and `tools/build_cam68_v2.py`:
 ## Known Limitations (Future Work)
 
 1. **Portrait Human-Subject Verification:** The Portrait fix above is verified on non-human subjects (box, desk, light bulb). Human-subject Portrait captures were not part of the recorded verification run, so human edge quality and `f/0.95` blur on people remain to be confirmed. Non-human `1x` `f/0.95` light-bulb blur also varies between shots (`BL` `0.63–1.28`).
-2. **50MP 14-bit Ultra RAW:** Pro 50MP RAW works at `8192x6144` (`10-bit`, `WhiteLevel=1023`), and Ultra RAW works at `12.5MP` (`4096x3072`, `14-bit`, `WhiteLevel=16383`). Full `8192x6144` 14-bit Ultra RAW remains unimplemented.
+2. **50MP 14-bit Ultra RAW:** on ColorOS, Ultra RAW works at `12.5MP` only. The MagicOS port adds `8192x6144` with its own CPU merge, see [MagicOS 11 port](#magicos-11-port-branch-for_magicos).
 
 ---
 

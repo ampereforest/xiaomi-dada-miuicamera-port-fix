@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Build libdada_camfix.so and libdada_rtfix.so for AArch64 (Android API 34+)
+# Build the camera libraries for AArch64 (Android API 34+). MagicOS uses the last two.
 # Usage: ANDROID_NDK_HOME=/path/to/ndk ./build.sh
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -45,8 +45,25 @@ COMMON_FLAGS=(
   "$SCRIPT_DIR/dada_rtfix.cpp" \
   -o "$OUT_DIR/libdada_rtfix.so"
 
+# MagicOS: loaded by cameraserver through an added NEEDED entry (elf_add_needed.py).
+"$CXX" "${COMMON_FLAGS[@]}" -Werror \
+  -Wl,-soname,libdada_camfix_mos.so \
+  "$SCRIPT_DIR/dada_camfix_magicos.cpp" \
+  -o "$OUT_DIR/libdada_camfix_mos.so"
+
+# MagicOS: loaded by the camera provider the same way. Its functions must come before those of the
+# libraries that the provider loads later, hence -z global.
+"$CXX" "${COMMON_FLAGS[@]}" -O3 -Werror -nostdlib++ -fno-exceptions -fno-rtti \
+  -fvisibility=hidden -mbranch-protection=standard \
+  -Wl,--no-undefined -Wl,--as-needed -Wl,-z,global \
+  -Wl,-soname,libdada_camid.so \
+  "$SCRIPT_DIR/dada_camid.cpp" "$SCRIPT_DIR/dada_aisp.cpp" "$SCRIPT_DIR/dada_aiie.cpp" "$SCRIPT_DIR/raw_merge.cpp" \
+  -ldl -llog \
+  -o "$OUT_DIR/libdada_camid.so"
+
+LIBRARIES=("$OUT_DIR"/libdada_{camfix,rtfix,camfix_mos,camid}.so)
 if [[ -x "$STRIP" ]]; then
-  "$STRIP" --strip-unneeded "$OUT_DIR/libdada_camfix.so" "$OUT_DIR/libdada_rtfix.so"
+  "$STRIP" --strip-unneeded "${LIBRARIES[@]}"
 fi
 
-ls -lh "$OUT_DIR/libdada_camfix.so" "$OUT_DIR/libdada_rtfix.so"
+ls -lh "${LIBRARIES[@]}"
