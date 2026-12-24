@@ -59,7 +59,7 @@ Only `resources.arsc` changes and one XML file is added. Align and sign the resu
 | 720p / 1080p at 960 fps | 300 frames at 30 fps, 10 s |
 | Time-lapse 4x to 1800x (13 speeds) | 2160p HEVC, 30 fps, no missing frames |
 
-## Phase 7.2: Portrait, Video Leica, Fastshot, theme
+## Phase 7.2: Portrait, Video Leica, Fastshot, theme, smooth zoom
 `build_phase72.py` adds these changes. The Java sources of the new classes are in `phase72/src`.
 
 - **No more freeze after a lens change in Portrait.** The camera driver fixes the pair of lenses for depth when the session is made: main + ultra wide below 2.6x, main + telephoto from there on. The port asked the running session for the other pair, and the driver stopped for good. Crossing that border now starts a new session (`DadaPortrait`).
@@ -86,3 +86,21 @@ Fastshot closed at once, because the port has no lens data for this phone. The f
 
 ### LEITZPHONE theme on by default
 A new installation starts with the theme. A stored choice stays as it is. The first page of the introduction is left out, since it explains a ring around the lenses that this phone does not have.
+
+### Smooth lens changes in Video
+A tap on 0.6x, 1x, 2x, 2.6x or 5x while recording jumped, most of all with something near in front of the phone. Three causes:
+
+- **Too fast.** The app gave the driver a target zoom, and the driver ran there in 5 or 6 equal steps. In Video the driver now follows the app, which speeds up and slows down softly over 250 to 350 ms (`DadaVideoZoom`).
+- **Short step back when leaving 2x and 5x.** The driver waits five frames there for another sensor mode. The zoom now starts with a tiny step, so that this wait does not show.
+- **The picture jumped sideways at the lens change.** The driver shifts one lens to match the other. With near things it used a wrong shift, and it built it up within one frame. `phase72/video_zoom/patch_misat.py` corrects this in two files of `/odm`.
+
+Largest sideways step from one frame to the next, measured on recordings (1080p, 30 fps, board at 25 cm):
+
+| Change | Before | Now |
+| --- | --- | --- |
+| 0.6x to 1x | 4.9 % | 1.3 % |
+| 2x to 2.6x | 9.9 % | 3.6 % |
+| 5x to 2x | 15.7 % | 6.6 % |
+| 1x to 0.6x | 10.3 % | 2.4 % |
+
+What remains is a pan spread over the whole zoom. The lenses sit side by side, so with near things the background still moves a little against the foreground.
