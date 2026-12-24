@@ -59,7 +59,7 @@ Only `resources.arsc` changes and one XML file is added. Align and sign the resu
 | 720p / 1080p at 960 fps | 300 frames at 30 fps, 10 s |
 | Time-lapse 4x to 1800x (13 speeds) | 2160p HEVC, 30 fps, no missing frames |
 
-## Phase 7.2: Portrait
+## Phase 7.2: Portrait, Video Leica, Fastshot, theme
 `build_phase72.py` adds these changes. The Java sources of the new classes are in `phase72/src`.
 
 - **No more freeze after a lens change in Portrait.** The camera driver fixes the pair of lenses for depth when the session is made: main + ultra wide below 2.6x, main + telephoto from there on. The port asked the running session for the other pair, and the driver stopped for good. Crossing that border now starts a new session (`DadaPortrait`).
@@ -67,3 +67,22 @@ Only `resources.arsc` changes and one XML file is added. Align and sign the resu
 - **Master lenses in the viewfinder** (`DadaLensRenderer`): the driver draws the look of the lens into the photo, but its viewfinder engine ignores the lens. The app now draws it: darker corners for Noctilux, soft picture and lifted bright tones for Thambar. The numbers come from photos that carry their untouched source. Summicron and Anamorphic only differ in the blur itself.
 
 Known limit: viewfinder and photo use two different depth engines of the driver. The viewfinder separates subject and background with a neural network, the photo compares two lenses. With a subject about 20 cm away the photo left parts of the background sharp that the viewfinder showed blurred. At normal distance the photo separates both cleanly.
+
+### Leica Authentic and Vibrant in Video
+The button of Photo is now in Video too, left of the resolution (`DadaVideoStyle`). It is the app's own style element, added to mode 162.
+
+- **Vibrant** is the look Video already had. **Authentic** is colour table 180 of the camera driver, so viewfinder and recording get it from the same place. The table holds the step from Vibrant to Authentic, measured on photo pairs of this phone.
+- Works in 720p, 1080p and 4K at 30 and 60 fps. In 8K the app records 1080p with a table, as it does with every film.
+- With Authentic, the 12 films use tables 181 to 192: the film applied on top of Authentic. Changing the resolution puts the film back to Standard, as in the original app.
+
+This part needs changes outside the APK; without them the button does not appear:
+
+1. `phase72/video_leica/patch_videofilter.py IN.so OUT.so` for `/odm/lib64/camera/components/com.mi.node.videofilter.so` and `/odm/lib64/camera/plugins/com.xiaomi.plugin.videofilter.so`. The driver then reads table numbers it does not know from `/odm/etc/camera/videofilter/<number>.png`.
+2. The tables in that folder: `180.png` is here. 181 to 192 are made from the vendor's film tables (order: 129, 130, 131, 132, 134, 169 to 175) and are not in this repository.
+3. The property `debug.dada.video_leica_table=180` in a `build.prop` of the ROM.
+
+### Fastshot
+Fastshot closed at once, because the port has no lens data for this phone. The focal lengths (28, 35, 50 and 75 mm) and the values for the sharp range now come from the phone's own camera app. Focus distances from 0.2 to 35 m, exposure, motion capture, panning and quick presets work.
+
+### LEITZPHONE theme on by default
+A new installation starts with the theme. A stored choice stays as it is. The first page of the introduction is left out, since it explains a ring around the lenses that this phone does not have.

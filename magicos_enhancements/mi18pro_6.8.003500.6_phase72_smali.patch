@@ -1,3 +1,171 @@
+--- a/classes/A5/f.smali
++++ b/classes/A5/f.smali
+@@ -63,7 +63,7 @@
+ 
+     sget p0, Lcom/android/camera/fragment/watermark/wmSettingV2/signature/SignatureByHandActivity;->f0:I
+ 
+-    const-string p0, "response"
++    const-string/jumbo p0, "response"
+ 
+     invoke-static {p1, p0}, Lwv/l;->h(Ljava/lang/Object;Ljava/lang/String;)V
+ 
+@@ -95,16 +95,16 @@
+ 
+     const/4 p0, 0x1
+ 
+-    if-ne p1, p0, :cond_46
++    if-ne p1, p0, :cond_47
+ 
+     invoke-virtual {v1, v0}, Lcom/android/camera/fragment/watermark/wmSettingV2/signature/SignatureByHandActivity;->Kr(Landroid/graphics/Bitmap;)V
+ 
+-    goto :goto_88
++    goto :goto_89
+ 
+-    :cond_46
++    :cond_47
+     const/4 v3, -0x2
+ 
+-    if-ne p1, v3, :cond_7c
++    if-ne p1, v3, :cond_7d
+ 
+     const p1, 0x7f1405be
+ 
+@@ -116,72 +116,70 @@
+ 
+     const/4 v0, 0x4
+ 
+-    if-eqz p1, :cond_59
++    if-eqz p1, :cond_5a
+ 
+     invoke-virtual {p1, v0}, Landroid/view/View;->setVisibility(I)V
+ 
+-    :cond_59
++    :cond_5a
+     iget-object p1, v1, Lcom/android/camera/fragment/watermark/wmSettingV2/signature/SignatureByHandActivity;->a0:Landroid/view/View;
+ 
+-    if-eqz p1, :cond_60
++    if-eqz p1, :cond_61
+ 
+     invoke-virtual {p1, v0}, Landroid/view/View;->setVisibility(I)V
+ 
+-    :cond_60
++    :cond_61
+     iget-object p1, v1, Lcom/android/camera/fragment/watermark/wmSettingV2/signature/SignatureByHandActivity;->X:Landroid/widget/FrameLayout;
+ 
+     const/4 v0, 0x0
+ 
+-    if-eqz p1, :cond_76
++    if-eqz p1, :cond_77
+ 
+     invoke-virtual {p1, p0}, Landroid/view/View;->setEnabled(Z)V
+ 
+     iget-object p0, v1, Lcom/android/camera/fragment/watermark/wmSettingV2/signature/SignatureByHandActivity;->c0:LA5/j;
+ 
+-    if-eqz p0, :cond_88
++    if-eqz p0, :cond_89
+ 
+     iget-object p1, v1, Lcom/android/camera/fragment/watermark/wmSettingV2/signature/SignatureByHandActivity;->b0:Landroid/os/Handler;
+ 
+-    if-eqz p1, :cond_73
++    if-eqz p1, :cond_74
+ 
+     invoke-virtual {p1, p0}, Landroid/os/Handler;->removeCallbacks(Ljava/lang/Runnable;)V
+ 
+-    :cond_73
++    :cond_74
+     iput-object v0, v1, Lcom/android/camera/fragment/watermark/wmSettingV2/signature/SignatureByHandActivity;->c0:LA5/j;
+ 
+-    goto :goto_88
++    goto :goto_89
+ 
+-    :cond_76
++    :cond_77
+     const-string p0, "mClearSignatureButton"
+ 
+     invoke-static {p0}, Lwv/l;->o(Ljava/lang/String;)V
+ 
+     throw v0
+ 
+-    :cond_7c
++    :cond_7d
+     const/4 p0, -0x3
+ 
+-    if-eq p1, p0, :cond_85
++    if-eq p1, p0, :cond_86
+ 
+     const/4 p0, -0x1
+ 
+-    if-eq p1, p0, :cond_85
++    if-eq p1, p0, :cond_86
+ 
+     const/4 p0, -0x4
+ 
+-    if-ne p1, p0, :cond_88
++    if-ne p1, p0, :cond_89
+ 
+-    :cond_85
++    :cond_86
+     invoke-virtual {v1, v0}, Lcom/android/camera/fragment/watermark/wmSettingV2/signature/SignatureByHandActivity;->Kr(Landroid/graphics/Bitmap;)V
+ 
+-    :cond_88
+-    :goto_88
++    :cond_89
++    :goto_89
+     sget-object p0, Lgv/A;->a:Lgv/A;
+ 
+     return-object p0
+ 
+-    nop
+-
+     :pswitch_data_8c
+     .packed-switch 0x0
+         :pswitch_1a
+--- a/classes/com/android/camera/data/data/F.smali
++++ b/classes/com/android/camera/data/data/F.smali
+@@ -663,11 +663,22 @@
+ .method public static L(I)Z
+     .registers 3
+ 
++    invoke-static {p0}, Lcom/android/camera/util/DadaVideoStyle;->authentic(I)Z
++
++    move-result v0
++
++    if-eqz v0, :cond_8
++
++    const/4 p0, 0x1
++
++    return p0
++
++    :cond_8
+     invoke-static {p0}, Lr2/G;->l(I)Z
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_17
++    if-eqz v0, :cond_1f
+ 
+     invoke-static {}, Lg2/a;->a()Lr2/r1;
+ 
+@@ -687,7 +698,7 @@
+ 
+     return p0
+ 
+-    :cond_17
++    :cond_1f
+     invoke-static {}, Lg2/a;->j()Lv2/K0;
+ 
+     move-result-object v0
+--- a/classes/com/android/camera/fragment/settings/CameraCommonPreferenceFragment.smali
++++ b/classes/com/android/camera/fragment/settings/CameraCommonPreferenceFragment.smali
+@@ -994,7 +994,7 @@
+ 
+     const-string v4, "pref_theme"
+ 
+-    const/4 v5, 0x0
++    const/4 v5, 0x1
+ 
+     const v6, 0x7f140f78
+ 
 --- a/classes/com/android/camera/module/Camera2Module.smali
 +++ b/classes/com/android/camera/module/Camera2Module.smali
 @@ -41228,6 +41228,8 @@
@@ -253,6 +421,1036 @@
      const/4 p0, 0x0
  
      return p0
+--- a/classes/K5/m.smali
++++ b/classes/K5/m.smali
+@@ -36,11 +36,11 @@
+ 
+     iget v0, p0, LK5/m;->a:I
+ 
+-    packed-switch v0, :pswitch_data_96
++    packed-switch v0, :pswitch_data_98
+ 
+     check-cast p1, Los/d;
+ 
+-    const-string v0, "response"
++    const-string/jumbo v0, "response"
+ 
+     invoke-static {p1, v0}, Lwv/l;->h(Ljava/lang/Object;Ljava/lang/String;)V
+ 
+@@ -76,16 +76,16 @@
+ 
+     check-cast p0, Lx5/d;
+ 
+-    if-ne p1, v2, :cond_33
++    if-ne p1, v2, :cond_34
+ 
+     invoke-virtual {p0, v0}, Lx5/d;->fs(Landroid/net/Uri;)V
+ 
+-    goto :goto_6d
++    goto :goto_6e
+ 
+-    :cond_33
++    :cond_34
+     const/4 v2, -0x2
+ 
+-    if-ne p1, v2, :cond_61
++    if-ne p1, v2, :cond_62
+ 
+     invoke-virtual {p0}, Landroidx/fragment/app/Fragment;->getActivity()Landroidx/fragment/app/m;
+ 
+@@ -101,58 +101,58 @@
+ 
+     const/16 v0, 0x8
+ 
+-    if-eqz p1, :cond_4b
++    if-eqz p1, :cond_4c
+ 
+     invoke-virtual {p1, v0}, Landroid/view/View;->setVisibility(I)V
+ 
+-    :cond_4b
++    :cond_4c
+     iget-object p1, p0, Lx5/d;->l:Landroid/view/View;
+ 
+-    if-eqz p1, :cond_52
++    if-eqz p1, :cond_53
+ 
+     invoke-virtual {p1, v0}, Landroid/view/View;->setVisibility(I)V
+ 
+-    :cond_52
++    :cond_53
+     iget-object p1, p0, Lx5/d;->n:LE1/P2;
+ 
+-    if-eqz p1, :cond_6d
++    if-eqz p1, :cond_6e
+ 
+     iget-object v0, p0, Lx5/d;->m:Landroid/os/Handler;
+ 
+-    if-eqz v0, :cond_5d
++    if-eqz v0, :cond_5e
+ 
+     invoke-virtual {v0, p1}, Landroid/os/Handler;->removeCallbacks(Ljava/lang/Runnable;)V
+ 
+-    :cond_5d
++    :cond_5e
+     const/4 p1, 0x0
+ 
+     iput-object p1, p0, Lx5/d;->n:LE1/P2;
+ 
+-    goto :goto_6d
++    goto :goto_6e
+ 
+-    :cond_61
++    :cond_62
+     const/4 v1, -0x3
+ 
+-    if-eq p1, v1, :cond_6a
++    if-eq p1, v1, :cond_6b
+ 
+     const/4 v1, -0x1
+ 
+-    if-eq p1, v1, :cond_6a
++    if-eq p1, v1, :cond_6b
+ 
+     const/4 v1, -0x4
+ 
+-    if-ne p1, v1, :cond_6d
++    if-ne p1, v1, :cond_6e
+ 
+-    :cond_6a
++    :cond_6b
+     invoke-virtual {p0, v0}, Lx5/d;->fs(Landroid/net/Uri;)V
+ 
+-    :cond_6d
+-    :goto_6d
++    :cond_6e
++    :goto_6e
+     sget-object p0, Lgv/A;->a:Lgv/A;
+ 
+     return-object p0
+ 
+-    :pswitch_70
++    :pswitch_71
+     check-cast p1, Lio/reactivex/q;
+ 
+     const-string v0, "it"
+@@ -187,8 +187,10 @@
+ 
+     return-object p0
+ 
+-    :pswitch_data_96
++    nop
++
++    :pswitch_data_98
+     .packed-switch 0x0
+-        :pswitch_70
++        :pswitch_71
+     .end packed-switch
+ .end method
+--- a/classes/Q4/q0.smali
++++ b/classes/Q4/q0.smali
+@@ -40,7 +40,7 @@
+ 
+     check-cast p1, Los/d;
+ 
+-    const-string v0, "response"
++    const-string/jumbo v0, "response"
+ 
+     invoke-static {p1, v0}, Lwv/l;->h(Ljava/lang/Object;Ljava/lang/String;)V
+ 
+@@ -76,16 +76,16 @@
+ 
+     check-cast p0, Lx5/b;
+ 
+-    if-ne p1, v2, :cond_33
++    if-ne p1, v2, :cond_34
+ 
+     invoke-virtual {p0, v0}, Lx5/b;->fs(Landroid/graphics/Bitmap;)V
+ 
+-    goto :goto_6d
++    goto :goto_6e
+ 
+-    :cond_33
++    :cond_34
+     const/4 v2, -0x2
+ 
+-    if-ne p1, v2, :cond_61
++    if-ne p1, v2, :cond_62
+ 
+     invoke-virtual {p0}, Landroidx/fragment/app/Fragment;->getActivity()Landroidx/fragment/app/m;
+ 
+@@ -101,58 +101,58 @@
+ 
+     const/16 v0, 0x8
+ 
+-    if-eqz p1, :cond_4b
++    if-eqz p1, :cond_4c
+ 
+     invoke-virtual {p1, v0}, Landroid/view/View;->setVisibility(I)V
+ 
+-    :cond_4b
++    :cond_4c
+     iget-object p1, p0, Lx5/b;->k:Landroid/view/View;
+ 
+-    if-eqz p1, :cond_52
++    if-eqz p1, :cond_53
+ 
+     invoke-virtual {p1, v0}, Landroid/view/View;->setVisibility(I)V
+ 
+-    :cond_52
++    :cond_53
+     iget-object p1, p0, Lx5/b;->m:LG6/s;
+ 
+-    if-eqz p1, :cond_6d
++    if-eqz p1, :cond_6e
+ 
+     iget-object v0, p0, Lx5/b;->l:Landroid/os/Handler;
+ 
+-    if-eqz v0, :cond_5d
++    if-eqz v0, :cond_5e
+ 
+     invoke-virtual {v0, p1}, Landroid/os/Handler;->removeCallbacks(Ljava/lang/Runnable;)V
+ 
+-    :cond_5d
++    :cond_5e
+     const/4 p1, 0x0
+ 
+     iput-object p1, p0, Lx5/b;->m:LG6/s;
+ 
+-    goto :goto_6d
++    goto :goto_6e
+ 
+-    :cond_61
++    :cond_62
+     const/4 v1, -0x3
+ 
+-    if-eq p1, v1, :cond_6a
++    if-eq p1, v1, :cond_6b
+ 
+     const/4 v1, -0x1
+ 
+-    if-eq p1, v1, :cond_6a
++    if-eq p1, v1, :cond_6b
+ 
+     const/4 v1, -0x4
+ 
+-    if-ne p1, v1, :cond_6d
++    if-ne p1, v1, :cond_6e
+ 
+-    :cond_6a
++    :cond_6b
+     invoke-virtual {p0, v0}, Lx5/b;->fs(Landroid/graphics/Bitmap;)V
+ 
+-    :cond_6d
+-    :goto_6d
++    :cond_6e
++    :goto_6e
+     sget-object p0, Lgv/A;->a:Lgv/A;
+ 
+     return-object p0
+ 
+-    :pswitch_70
++    :pswitch_71
+     check-cast p1, Lr2/h;
+ 
+     iget-object v0, p0, LQ4/q0;->b:Ljava/lang/Object;
+@@ -169,7 +169,7 @@
+ 
+     return-object p0
+ 
+-    :pswitch_7f
++    :pswitch_80
+     check-cast p1, LR6/j0;
+ 
+     const-string v0, "featureUI"
+@@ -198,7 +198,7 @@
+ 
+     const/4 v4, 0x3
+ 
+-    if-eqz v2, :cond_a5
++    if-eqz v2, :cond_a6
+ 
+     invoke-virtual {v1}, Ljava/lang/Integer;->intValue()I
+ 
+@@ -206,18 +206,18 @@
+ 
+     invoke-virtual {v0, v3, v1, v4}, Lg6/z;->h(III)Lg6/y;
+ 
+-    :cond_a5
++    :cond_a6
+     const/16 v1, 0xf5
+ 
+     invoke-interface {p1, v3, v1}, LR6/j0;->e(II)Z
+ 
+     move-result v2
+ 
+-    if-eqz v2, :cond_b0
++    if-eqz v2, :cond_b1
+ 
+     invoke-virtual {v0, v3, v1, v4}, Lg6/z;->h(III)Lg6/y;
+ 
+-    :cond_b0
++    :cond_b1
+     iget-object p0, p0, LQ4/q0;->c:Ljava/lang/Object;
+ 
+     check-cast p0, LQ4/J0;
+@@ -232,7 +232,7 @@
+ 
+     move-result v1
+ 
+-    if-eqz v1, :cond_c7
++    if-eqz v1, :cond_c8
+ 
+     invoke-virtual {p0}, Lcom/android/camera/fragment/a;->getContainerType()I
+ 
+@@ -240,7 +240,7 @@
+ 
+     invoke-virtual {v0, p0, v2, v4}, Lg6/z;->h(III)Lg6/y;
+ 
+-    :cond_c7
++    :cond_c8
+     const/16 p0, 0x15
+ 
+     const/16 v1, 0xdd3
+@@ -249,11 +249,11 @@
+ 
+     move-result v2
+ 
+-    if-eqz v2, :cond_d4
++    if-eqz v2, :cond_d5
+ 
+     invoke-virtual {v0, p0, v1, v4}, Lg6/z;->h(III)Lg6/y;
+ 
+-    :cond_d4
++    :cond_d5
+     new-instance p0, Lg6/J;
+ 
+     invoke-direct {p0}, Lg6/J;-><init>()V
+@@ -266,11 +266,9 @@
+ 
+     return-object p0
+ 
+-    nop
+-
+     :pswitch_data_e2
+     .packed-switch 0x0
+-        :pswitch_7f
+-        :pswitch_70
++        :pswitch_80
++        :pswitch_71
+     .end packed-switch
+ .end method
+--- a/classes/r2/c0.smali
++++ b/classes/r2/c0.smali
+@@ -1518,7 +1518,11 @@
+ 
+     invoke-virtual {v0}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
+ 
+-    const/4 v0, 0x0
++    iget v0, p0, Lr2/c0;->a:I
++
++    invoke-static {v0}, Lcom/android/camera/util/DadaFastshot;->focusRange(I)[F
++
++    move-result-object v0
+ 
+     iput-object v0, p0, Lr2/c0;->c:[F
+ 
+--- a/classes/r2/i0.smali
++++ b/classes/r2/i0.smali
+@@ -1598,7 +1598,7 @@
+ 
+     iput v2, v0, Lr2/i0;->j:I
+ 
+-    invoke-static {v4}, Ll9/g;->f2(Ll9/f;)Z
++    invoke-static {v4}, Lcom/android/camera/util/DadaVideoStyle;->filmsIn4k(Ll9/f;)Z
+ 
+     move-result v2
+ 
+--- a/classes/r2/m.smali
++++ b/classes/r2/m.smali
+@@ -634,71 +634,75 @@
+ 
+     const/16 v0, 0xa7
+ 
+-    if-eq p1, v0, :cond_2c
++    if-eq p1, v0, :cond_30
+ 
+     const/16 v0, 0xa8
+ 
+     const-string v1, "pref_camera_cv_type_key_"
+ 
+-    if-eq p1, v0, :cond_27
++    if-eq p1, v0, :cond_2b
++
++    const/16 v0, 0xa2
++
++    if-eq p1, v0, :cond_2b
+ 
+     const/16 v0, 0xab
+ 
+-    if-eq p1, v0, :cond_1b
++    if-eq p1, v0, :cond_1f
+ 
+     const/16 p0, 0xe1
+ 
+-    if-eq p1, p0, :cond_2c
++    if-eq p1, p0, :cond_30
+ 
+     const/16 p0, 0xe5
+ 
+-    if-eq p1, p0, :cond_2c
++    if-eq p1, p0, :cond_30
+ 
+     const/16 p0, 0xe6
+ 
+-    if-eq p1, p0, :cond_27
++    if-eq p1, p0, :cond_2b
+ 
+-    goto :goto_24
++    goto :goto_28
+ 
+-    :cond_1b
++    :cond_1f
+     iget-boolean p0, p0, Lr2/m;->c:Z
+ 
+-    if-eqz p0, :cond_24
++    if-eqz p0, :cond_28
+ 
+     invoke-static {p1, v1}, LI5/h;->a(ILjava/lang/String;)Ljava/lang/String;
+ 
+     move-result-object p0
+ 
+-    goto :goto_2e
++    goto :goto_32
+ 
+-    :cond_24
+-    :goto_24
++    :cond_28
++    :goto_28
+     const-string p0, "pref_camera_cv_type_key163"
+ 
+-    goto :goto_2e
++    goto :goto_32
+ 
+-    :cond_27
++    :cond_2b
+     invoke-static {p1, v1}, LI5/h;->a(ILjava/lang/String;)Ljava/lang/String;
+ 
+     move-result-object p0
+ 
+-    goto :goto_2e
++    goto :goto_32
+ 
+-    :cond_2c
++    :cond_30
+     const-string p0, "pref_camera_cv_type_key"
+ 
+-    :goto_2e
++    :goto_32
+     invoke-static {}, Lcom/android/camera/data/data/j;->x0()Z
+ 
+     move-result p1
+ 
+-    if-eqz p1, :cond_38
++    if-eqz p1, :cond_3c
+ 
+     invoke-static {p0}, Lcom/android/camera/data/data/c;->getKey4ExternalScreen(Ljava/lang/String;)Ljava/lang/String;
+ 
+     move-result-object p0
+ 
+-    :cond_38
++    :cond_3c
+     return-object p0
+ .end method
+ 
+@@ -1250,7 +1254,7 @@
+     invoke-virtual {v8, v1}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+ 
+     :cond_f1
+-    if-eqz v4, :cond_27a
++    if-eqz v4, :cond_280
+ 
+     iget-object v1, v4, Ll9/f;->d2:Ljava/lang/Boolean;
+ 
+@@ -1273,7 +1277,7 @@
+ 
+     move-result v1
+ 
+-    if-eqz v1, :cond_27a
++    if-eqz v1, :cond_280
+ 
+     new-instance v1, Lcom/android/camera/data/data/d;
+ 
+@@ -1337,10 +1341,10 @@
+ 
+     invoke-virtual {v8, v1}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+ 
+-    goto/16 :goto_27a
++    goto/16 :goto_280
+ 
+     :cond_147
+-    if-nez v1, :cond_27a
++    if-nez v1, :cond_280
+ 
+     sget-boolean v1, LPe/b;->j:Z
+ 
+@@ -1352,50 +1356,56 @@
+ 
+     move-result v1
+ 
+-    if-eqz v1, :cond_27a
++    if-eqz v1, :cond_280
+ 
+-    if-nez v3, :cond_27a
++    if-nez v3, :cond_280
+ 
+     const/16 v1, 0xa3
+ 
+-    if-eq v2, v1, :cond_179
++    if-eq v2, v1, :cond_17f
+ 
+     const/16 v1, 0xa8
+ 
+-    if-eq v2, v1, :cond_179
++    if-eq v2, v1, :cond_17f
+ 
+     const/16 v1, 0xe6
+ 
+-    if-eq v2, v1, :cond_179
++    if-eq v2, v1, :cond_17f
+ 
+     const/16 v1, 0xa7
+ 
+-    if-eq v2, v1, :cond_179
++    if-eq v2, v1, :cond_17f
+ 
+     const/16 v1, 0xe4
+ 
+-    if-eq v2, v1, :cond_179
++    if-eq v2, v1, :cond_17f
+ 
+     invoke-static {v2}, Lcom/android/camera/module/b0;->l(I)Z
+ 
+     move-result v1
+ 
+-    if-nez v1, :cond_179
++    if-nez v1, :cond_17f
+ 
+     const/16 v1, 0xad
+ 
+-    if-eq v2, v1, :cond_179
++    if-eq v2, v1, :cond_17f
++
++    invoke-static {v2}, Lcom/android/camera/util/DadaVideoStyle;->supports(I)Z
++
++    move-result v1
++
++    if-nez v1, :cond_17f
+ 
+     const/16 v1, 0xab
+ 
+-    if-ne v2, v1, :cond_27a
++    if-ne v2, v1, :cond_280
+ 
+-    :cond_179
++    :cond_17f
+     invoke-static {v4}, Ll9/g;->E2(Ll9/f;)Z
+ 
+     move-result v1
+ 
+-    if-eqz v1, :cond_20e
++    if-eqz v1, :cond_214
+ 
+     new-instance v1, Lcom/android/camera/data/data/d;
+ 
+@@ -1537,9 +1547,9 @@
+ 
+     invoke-virtual {v8, v1}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+ 
+-    goto :goto_27a
++    goto :goto_280
+ 
+-    :cond_20e
++    :cond_214
+     new-instance v1, Lcom/android/camera/data/data/d;
+ 
+     invoke-direct {v1}, Ljava/lang/Object;-><init>()V
+@@ -1646,8 +1656,8 @@
+ 
+     invoke-virtual {v8, v1}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+ 
+-    :cond_27a
+-    :goto_27a
++    :cond_280
++    :goto_280
+     invoke-static {v8}, Ljava/util/Collections;->unmodifiableList(Ljava/util/List;)Ljava/util/List;
+ 
+     move-result-object v1
+@@ -1660,7 +1670,7 @@
+ 
+     move-result v1
+ 
+-    if-nez v1, :cond_29d
++    if-nez v1, :cond_2aa
+ 
+     iget-object v1, v0, Lr2/m;->b:Ll9/f;
+ 
+@@ -1672,20 +1682,29 @@
+ 
+     iput-boolean v6, v0, Lr2/m;->d:Z
+ 
+-    if-eqz v1, :cond_29d
++    const/16 v3, 0xa2
++
++    if-ne v2, v3, :cond_29f
++
++    iput-boolean v7, v0, Lr2/m;->d:Z
++
++    return-void
++
++    :cond_29f
++    if-eqz v1, :cond_2aa
+ 
+     const/16 v1, 0xa8
+ 
+-    if-eq v2, v1, :cond_29b
++    if-eq v2, v1, :cond_2a8
+ 
+     iput-boolean v7, v0, Lr2/m;->d:Z
+ 
+     return-void
+ 
+-    :cond_29b
++    :cond_2a8
+     iput-boolean v6, v0, Lr2/m;->d:Z
+ 
+-    :cond_29d
++    :cond_2aa
+     return-void
+ .end method
+ 
+--- a/classes/r4/c.smali
++++ b/classes/r4/c.smali
+@@ -149,7 +149,7 @@
+ 
+     if-eqz p0, :cond_6c
+ 
+-    goto :goto_cb
++    goto :goto_da
+ 
+     :cond_6c
+     if-nez v1, :cond_8d
+@@ -189,15 +189,15 @@
+ 
+     invoke-virtual {p0}, LPe/b;->M1()V
+ 
+-    if-eqz v2, :cond_b2
++    if-eqz v2, :cond_c1
+ 
+-    if-nez v1, :cond_b2
++    if-nez v1, :cond_c1
+ 
+     invoke-static {}, Lcom/android/camera/data/data/m;->f0()Z
+ 
+     move-result p0
+ 
+-    if-nez p0, :cond_b2
++    if-nez p0, :cond_c1
+ 
+     invoke-static {}, LX9/k5;->G()Lb5/h$a;
+ 
+@@ -209,6 +209,21 @@
+ 
+     invoke-virtual {v0, v1}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+ 
++    const/16 p0, 0xa2
++
++    invoke-static {p0}, Lcom/android/camera/util/DadaVideoStyle;->supports(I)Z
++
++    move-result p0
++
++    if-eqz p0, :cond_b9
++
++    invoke-static {}, LX9/k5;->f()Lb5/h$a;
++
++    move-result-object p0
++
++    invoke-static {p0, v0}, LE1/V2;->d(Lb5/h$a;Ljava/util/ArrayList;)V
++
++    :cond_b9
+     invoke-static {}, LX9/k5;->H()Lb5/h$a;
+ 
+     move-result-object p0
+@@ -217,12 +232,12 @@
+ 
+     return-object v0
+ 
+-    :cond_b2
++    :cond_c1
+     invoke-static {}, Lcom/android/camera/data/data/m;->f0()Z
+ 
+     move-result p0
+ 
+-    if-eqz p0, :cond_cb
++    if-eqz p0, :cond_da
+ 
+     invoke-static {}, LX9/k5;->y()Lb5/h$a;
+ 
+@@ -240,8 +255,8 @@
+ 
+     invoke-static {p0, v0}, LE1/V2;->d(Lb5/h$a;Ljava/util/ArrayList;)V
+ 
+-    :cond_cb
+-    :goto_cb
++    :cond_da
++    :goto_da
+     return-object v0
+ .end method
+ 
+--- a/classes/R5/H.smali
++++ b/classes/R5/H.smali
+@@ -217,13 +217,11 @@
+ 
+     move-result-object v3
+ 
+-    invoke-interface {v3}, Lr9/f;->a()Z
++    const/4 v3, 0x0
+ 
+-    move-result v3
++    if-eqz v3, :cond_cd
+ 
+-    if-eqz v3, :cond_d0
+-
+-    if-eqz v2, :cond_d0
++    if-eqz v2, :cond_cd
+ 
+     new-instance v4, LR5/E;
+ 
+@@ -259,7 +257,7 @@
+ 
+     invoke-virtual {v1, v4}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+ 
+-    :cond_d0
++    :cond_cd
+     invoke-interface {v0}, Lq9/b;->d()Lr9/f;
+ 
+     move-result-object v2
+@@ -276,9 +274,9 @@
+ 
+     move-result v4
+ 
+-    if-eqz v4, :cond_110
++    if-eqz v4, :cond_10d
+ 
+-    if-eqz v2, :cond_110
++    if-eqz v2, :cond_10d
+ 
+     new-instance v5, LR5/E;
+ 
+@@ -298,16 +296,16 @@
+ 
+     sget-boolean v6, LPe/c;->m:Z
+ 
+-    if-eqz v6, :cond_fd
++    if-eqz v6, :cond_fa
+ 
+     const v6, 0x7f140350
+ 
+-    goto :goto_100
++    goto :goto_fd
+ 
+-    :cond_fd
++    :cond_fa
+     const v6, 0x7f14034f
+ 
+-    :goto_100
++    :goto_fd
+     invoke-virtual {v4, v6}, Landroid/content/Context;->getString(I)Ljava/lang/String;
+ 
+     move-result-object v9
+@@ -324,7 +322,7 @@
+ 
+     invoke-virtual {v1, v5}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+ 
+-    :cond_110
++    :cond_10d
+     sget-boolean v2, LPe/b;->j:Z
+ 
+     iget-object v2, v3, LPe/b;->e:L싯싣싡슢싡싥슢싨싩싺싥싯싩슢싯싣싡싡싣싢슢싏싣싡싡싣싢;
+@@ -333,7 +331,7 @@
+ 
+     move-result v4
+ 
+-    if-eqz v4, :cond_142
++    if-eqz v4, :cond_13f
+ 
+     new-instance v5, LR5/E;
+ 
+@@ -373,7 +371,7 @@
+ 
+     invoke-virtual {v1, v5}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+ 
+-    :cond_142
++    :cond_13f
+     invoke-static {}, Lv6/f;->R()Lv6/f;
+ 
+     move-result-object v4
+@@ -386,7 +384,7 @@
+ 
+     move-result v4
+ 
+-    if-eqz v4, :cond_182
++    if-eqz v4, :cond_17f
+ 
+     new-instance v5, LR5/E;
+ 
+@@ -436,18 +434,18 @@
+ 
+     invoke-virtual {v1, v5}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+ 
+-    :cond_182
++    :cond_17f
+     invoke-virtual {v2}, L싯싣싡슢싡싥슢싨싩싺싥싯싩슢싯싣싡싡싣싢슢싏싣싡싡싣싢;->t1()Z
+ 
+     move-result v4
+ 
+-    if-eqz v4, :cond_1b6
++    if-eqz v4, :cond_1b3
+ 
+     invoke-virtual {v2}, L싯싣싡슢싡싥슢싨싩싺싥싯싩슢싯싣싡싡싣싢슢싏싣싡싡싣싢;->o3()Z
+ 
+     move-result v2
+ 
+-    if-nez v2, :cond_1b6
++    if-nez v2, :cond_1b3
+ 
+     new-instance v4, LR5/E;
+ 
+@@ -487,7 +485,7 @@
+ 
+     invoke-virtual {v1, v4}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+ 
+-    :cond_1b6
++    :cond_1b3
+     invoke-virtual {v3}, LPe/b;->e2()V
+ 
+     invoke-virtual {v3}, LPe/b;->M1()V
+@@ -534,7 +532,7 @@
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_20d
++    if-eqz v0, :cond_20a
+ 
+     new-instance v2, LR5/E;
+ 
+@@ -568,7 +566,7 @@
+ 
+     invoke-virtual {v1, v2}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+ 
+-    :cond_20d
++    :cond_20a
+     return-object v1
+ .end method
+ 
+--- a/classes/r6/X.smali
++++ b/classes/r6/X.smali
+@@ -21130,7 +21130,7 @@
+ 
+     move-result-object v9
+ 
+-    invoke-static {v9}, Ll9/g;->f2(Ll9/f;)Z
++    invoke-static {v9}, Lcom/android/camera/util/DadaVideoStyle;->filmsIn4k(Ll9/f;)Z
+ 
+     move-result v9
+ 
+--- a/classes/u2/w.smali
++++ b/classes/u2/w.smali
+@@ -2466,7 +2466,7 @@
+ .end method
+ 
+ .method public final U(I)Ljava/util/List;
+-    .registers 5
++    .registers 6
+     .annotation system Ldalvik/annotation/Signature;
+         value = {
+             "(I)",
+@@ -2476,6 +2476,8 @@
+         }
+     .end annotation
+ 
++    move v3, p1
++
+     invoke-virtual {p0, p1}, Lcom/android/camera/data/data/c;->getComponentValue(I)Ljava/lang/String;
+ 
+     move-result-object p1
+@@ -2502,21 +2504,21 @@
+ 
+     sget-object v0, Lhv/v;->a:Lhv/v;
+ 
+-    if-nez p0, :cond_1e
++    if-nez p0, :cond_1f
+ 
+-    goto :goto_24
++    goto :goto_25
+ 
+-    :cond_1e
++    :cond_1f
+     invoke-virtual {p1}, Ljava/lang/String;->length()I
+ 
+     move-result p0
+ 
+-    if-nez p0, :cond_25
++    if-nez p0, :cond_26
+ 
+-    :goto_24
++    :goto_25
+     return-object v0
+ 
+-    :cond_25
++    :cond_26
+     const-string p0, "[\\[\\]\\s]"
+ 
+     invoke-static {p0}, Ljava/util/regex/Pattern;->compile(Ljava/lang/String;)Ljava/util/regex/Pattern;
+@@ -2561,13 +2563,13 @@
+ 
+     move-result-object p0
+ 
+-    :cond_53
+-    :goto_53
++    :cond_54
++    :goto_54
+     invoke-interface {p0}, Ljava/util/Iterator;->hasNext()Z
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_72
++    if-eqz v0, :cond_73
+ 
+     invoke-interface {p0}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+ 
+@@ -2581,7 +2583,7 @@
+ 
+     move-result v2
+ 
+-    if-lez v2, :cond_53
++    if-lez v2, :cond_54
+ 
+     const-string v2, "176"
+ 
+@@ -2589,13 +2591,13 @@
+ 
+     move-result v1
+ 
+-    if-nez v1, :cond_53
++    if-nez v1, :cond_54
+ 
+     invoke-virtual {p1, v0}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+ 
+-    goto :goto_53
++    goto :goto_54
+ 
+-    :cond_72
++    :cond_73
+     new-instance p0, Ljava/util/ArrayList;
+ 
+     invoke-static {p1}, Lhv/m;->k(Ljava/lang/Iterable;)I
+@@ -2608,12 +2610,12 @@
+ 
+     move-result-object p1
+ 
+-    :goto_7f
++    :goto_80
+     invoke-interface {p1}, Ljava/util/Iterator;->hasNext()Z
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_97
++    if-eqz v0, :cond_98
+ 
+     invoke-interface {p1}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+ 
+@@ -2631,13 +2633,17 @@
+ 
+     invoke-virtual {p0, v0}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+ 
+-    goto :goto_7f
++    goto :goto_80
+ 
+-    :cond_97
++    :cond_98
+     invoke-static {p0}, Lu2/w;->c0(Ljava/util/ArrayList;)Ljava/util/ArrayList;
+ 
+     move-result-object p0
+ 
++    invoke-static {p0, v3}, Lcom/android/camera/util/DadaVideoStyle;->topBar(Ljava/util/ArrayList;I)Ljava/util/ArrayList;
++
++    move-result-object p0
++
+     return-object p0
+ .end method
+ 
+--- a/classes/v2/r0.smali
++++ b/classes/v2/r0.smali
+@@ -7284,7 +7284,7 @@
+     :pswitch_1cb
+     if-nez v10, :cond_255
+ 
+-    invoke-static {v1}, Lcom/android/camera/data/data/F;->L(I)Z
++    invoke-static {v1}, Lcom/android/camera/util/DadaVideoStyle;->filmOn(I)Z
+ 
+     move-result v2
+ 
+--- a/classes/y3/e.smali
++++ b/classes/y3/e.smali
+@@ -127,7 +127,7 @@
+ 
+     move-result-object v0
+ 
+-    if-eqz v0, :cond_23
++    if-eqz v0, :cond_27
+ 
+     sget-object v1, Lia/w0;->U:Lia/B0;
+ 
+@@ -135,7 +135,7 @@
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_23
++    if-eqz v0, :cond_27
+ 
+     invoke-interface {p0}, Lk6/j;->K0()Ll9/i0;
+ 
+@@ -145,6 +145,10 @@
+ 
+     iget v0, v0, Ll9/j0;->Z1:I
+ 
++    invoke-static {v0}, Lcom/android/camera/util/DadaVideoStyle;->enabled(I)I
++
++    move-result v0
++
+     invoke-interface {p0}, Lk6/j;->K0()Ll9/i0;
+ 
+     move-result-object p0
+@@ -157,7 +161,7 @@
+ 
+     invoke-virtual {p0, v1, v0}, Ll9/B1;->a(Lia/B0;Ljava/lang/Object;)V
+ 
+-    :cond_23
++    :cond_27
+     return-void
+ .end method
+ 
+--- a/classes/y3/f.smali
++++ b/classes/y3/f.smali
+@@ -436,7 +436,7 @@
+ 
+     iget-object v0, p1, Ly3/v;->d:Ll9/f;
+ 
+-    invoke-static {v0}, Ll9/g;->f2(Ll9/f;)Z
++    invoke-static {v0}, Lcom/android/camera/util/DadaVideoStyle;->filmsIn4k(Ll9/f;)Z
+ 
+     move-result v0
+ 
 --- a/classes3/com/android/camera/ui/zoom/ZoomRatioToggleView.smali
 +++ b/classes3/com/android/camera/ui/zoom/ZoomRatioToggleView.smali
 @@ -11425,7 +11425,7 @@
@@ -274,16 +1472,85 @@
      const/4 v4, 0x1
 --- a/classes3/com/mi/device/Dada.smali
 +++ b/classes3/com/mi/device/Dada.smali
-@@ -377,9 +377,11 @@
+@@ -94,6 +94,68 @@
+     return p0
+ .end method
+ 
++.method public final J0()Landroid/util/SparseArray;
++    .registers 5
++
++    new-instance p0, Landroid/util/SparseArray;
++
++    const/4 v0, 0x4
++
++    invoke-direct {p0, v0}, Landroid/util/SparseArray;-><init>(I)V
++
++    new-instance v0, LRe/b;
++
++    invoke-direct {v0}, LRe/b;-><init>()V
++
++    const/16 v1, 0x1c
++
++    invoke-virtual {p0, v1, v0}, Landroid/util/SparseArray;->put(ILjava/lang/Object;)V
++
++    new-instance v0, LRe/b;
++
++    const/4 v1, 0x3
++
++    const/high16 v2, 0x420c0000    # 35.0f
++
++    const/high16 v3, 0x41b80000    # 23.0f
++
++    invoke-direct {v0, v1, v2, v3}, LRe/b;-><init>(IFF)V
++
++    const/16 v1, 0x23
++
++    invoke-virtual {p0, v1, v0}, Landroid/util/SparseArray;->put(ILjava/lang/Object;)V
++
++    new-instance v0, LRe/b;
++
++    const/4 v1, 0x2
++
++    const/high16 v2, 0x42500000    # 52.0f
++
++    const/high16 v3, 0x42380000    # 46.0f
++
++    invoke-direct {v0, v1, v2, v3}, LRe/b;-><init>(IFF)V
++
++    const/16 v1, 0x32
++
++    invoke-virtual {p0, v1, v0}, Landroid/util/SparseArray;->put(ILjava/lang/Object;)V
++
++    new-instance v0, LRe/b;
++
++    const/4 v1, 0x2
++
++    const/high16 v2, 0x42960000    # 75.0f
++
++    const/high16 v3, 0x42700000    # 60.0f
++
++    invoke-direct {v0, v1, v2, v3}, LRe/b;-><init>(IFF)V
++
++    const/16 v1, 0x4b
++
++    invoke-virtual {p0, v1, v0}, Landroid/util/SparseArray;->put(ILjava/lang/Object;)V
++
++    return-object p0
++.end method
++
+ .method public final L2()Z
+     .registers 1
+ 
+@@ -377,9 +439,11 @@
  
      const-string v1, "1.0"
  
 -    const-string v3, "35mm"
 +    const-string v3, "1.2-28mm"
++
++    const-string v2, "35mm"
  
 -    filled-new-array {v1, v3}, [Ljava/lang/String;
-+    const-string v2, "35mm"
-+
 +    filled-new-array {v1, v3, v2}, [Ljava/lang/String;
  
      move-result-object v1
@@ -662,6 +1929,188 @@
      const/4 p0, 0x0
  
      return p0
+--- a/classes3/l9/p0.smali
++++ b/classes3/l9/p0.smali
+@@ -4343,20 +4343,24 @@
+ 
+     if-nez p0, :cond_3
+ 
+-    goto :goto_27
++    goto :goto_2b
+ 
+     :cond_3
+     invoke-static {p1}, Ll9/g;->r4(Ll9/f;)Z
+ 
+     move-result p1
+ 
+-    if-eqz p1, :cond_27
++    if-eqz p1, :cond_2b
+ 
+     iget p1, p2, Ll9/j0;->W1:I
+ 
++    invoke-static {p1}, Lcom/android/camera/util/DadaVideoStyle;->table(I)I
++
++    move-result p1
++
+     const/4 p2, -0x1
+ 
+-    if-eq p1, p2, :cond_27
++    if-eq p1, p2, :cond_2b
+ 
+     sget-object p2, Lp9/a$a;->a:Lp9/b;
+ 
+@@ -4382,8 +4386,8 @@
+ 
+     invoke-static {p0, p2, p1, v0}, Lia/C0;->d(Landroid/hardware/camera2/CaptureRequest$Builder;Lia/B0;Ljava/lang/Object;Z)V
+ 
+-    :cond_27
+-    :goto_27
++    :cond_2b
++    :goto_2b
+     return-void
+ .end method
+ 
+@@ -4492,20 +4496,24 @@
+ 
+     if-nez p0, :cond_3
+ 
+-    goto :goto_1d
++    goto :goto_21
+ 
+     :cond_3
+     invoke-static {p1}, Ll9/g;->q4(Ll9/f;)Z
+ 
+     move-result p1
+ 
+-    if-eqz p1, :cond_1d
++    if-eqz p1, :cond_21
+ 
+     iget p1, p2, Ll9/j0;->X1:I
+ 
++    invoke-static {p1}, Lcom/android/camera/util/DadaVideoStyle;->strength(I)I
++
++    move-result p1
++
+     const/4 p2, -0x1
+ 
+-    if-eq p1, p2, :cond_1d
++    if-eq p1, p2, :cond_21
+ 
+     sget-object p2, Lp9/a$a;->a:Lp9/b;
+ 
+@@ -4521,8 +4529,8 @@
+ 
+     invoke-static {p0, p2, p1, v0}, Lia/C0;->d(Landroid/hardware/camera2/CaptureRequest$Builder;Lia/B0;Ljava/lang/Object;Z)V
+ 
+-    :cond_1d
+-    :goto_1d
++    :cond_21
++    :goto_21
+     return-void
+ .end method
+ 
+--- a/classes3/X9/m3.smali
++++ b/classes3/X9/m3.smali
+@@ -16,7 +16,7 @@
+ 
+     new-array p0, p0, [Ljava/lang/String;
+ 
+-    invoke-static {p1}, Lcom/android/camera/data/data/F;->L(I)Z
++    invoke-static {p1}, Lcom/android/camera/util/DadaVideoStyle;->filmOn(I)Z
+ 
+     move-result p1
+ 
+--- a/classes3/Y9/Q.smali
++++ b/classes3/Y9/Q.smali
+@@ -337,7 +337,7 @@
+ 
+     const/16 v0, 0xa2
+ 
+-    if-ne p0, v0, :cond_c9
++    if-ne p0, v0, :cond_d8
+ 
+     invoke-static {}, Lcom/android/camera/data/data/x;->a0()Z
+ 
+@@ -345,7 +345,7 @@
+ 
+     if-nez p0, :cond_c
+ 
+-    goto/16 :goto_c9
++    goto/16 :goto_d8
+ 
+     :cond_c
+     new-instance p0, Ljava/util/ArrayList;
+@@ -466,15 +466,15 @@
+     invoke-static {v2, p0}, LE1/V2;->d(Lb5/h$a;Ljava/util/ArrayList;)V
+ 
+     :cond_87
+-    if-eqz v1, :cond_a4
++    if-eqz v1, :cond_b3
+ 
+-    if-nez v0, :cond_a4
++    if-nez v0, :cond_b3
+ 
+     invoke-static {}, Lcom/android/camera/data/data/m;->f0()Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_a4
++    if-nez v0, :cond_b3
+ 
+     invoke-static {}, LX9/k5;->G()Lb5/h$a;
+ 
+@@ -486,13 +486,28 @@
+ 
+     invoke-virtual {p0, v1}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+ 
++    const/16 v0, 0xa2
++
++    invoke-static {v0}, Lcom/android/camera/util/DadaVideoStyle;->supports(I)Z
++
++    move-result v0
++
++    if-eqz v0, :cond_ac
++
++    invoke-static {}, LX9/k5;->f()Lb5/h$a;
++
++    move-result-object v0
++
++    invoke-static {v0, p0}, LE1/V2;->d(Lb5/h$a;Ljava/util/ArrayList;)V
++
++    :cond_ac
+     invoke-static {}, LX9/k5;->H()Lb5/h$a;
+ 
+     move-result-object v0
+ 
+     invoke-static {v0, p0}, LE1/V2;->d(Lb5/h$a;Ljava/util/ArrayList;)V
+ 
+-    :cond_a4
++    :cond_b3
+     new-instance v0, LX9/i2;
+ 
+     const/4 v1, 0x2
+@@ -521,17 +536,17 @@
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_c8
++    if-eqz v0, :cond_d7
+ 
+     invoke-static {p1}, Lwv/l;->e(Ljava/lang/Object;)V
+ 
+     return-object p1
+ 
+-    :cond_c8
++    :cond_d7
+     return-object p0
+ 
+-    :cond_c9
+-    :goto_c9
++    :cond_d8
++    :goto_d8
+     new-instance p0, LS3/b;
+ 
+     const/4 v0, 0x2
 --- a/classes3/Yc/g.smali
 +++ b/classes3/Yc/g.smali
 @@ -290,17 +290,17 @@
@@ -7538,6 +8987,282 @@
  
      throw p0
  .end method
+--- a/classes8/com/android/camera/util/DadaFastshot.smali
++++ b/classes8/com/android/camera/util/DadaFastshot.smali
+@@ -0,0 +1,64 @@
++.class public final Lcom/android/camera/util/DadaFastshot;
++.super Ljava/lang/Object;
++.source "DadaFastshot.java"
++
++
++# static fields
++.field private static final TELEPHOTO:I = 0x3
++
++
++# direct methods
++.method private constructor <init>()V
++    .registers 1
++
++    .line 7
++    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
++
++    return-void
++.end method
++
++.method public static focusRange(I)[F
++    .registers 6
++
++    const/4 v0, 0x2
++
++    const/4 v1, 0x1
++
++    const/4 v2, 0x0
++
++    const/4 v3, 0x0
++
++    const/4 v4, 0x3
++
++    if-ne p0, v4, :cond_15
++
++    .line 12
++    new-array p0, v4, [F
++
++    aput v2, p0, v3
++
++    const/high16 v2, 0x41100000    # 9.0f
++
++    aput v2, p0, v1
++
++    const v1, 0x3fa3d70a    # 1.28f
++
++    aput v1, p0, v0
++
++    return-object p0
++
++    :cond_15
++    new-array p0, v4, [F
++
++    aput v2, p0, v3
++
++    const v2, 0x40d1999a    # 6.55f
++
++    aput v2, p0, v1
++
++    const v1, 0x4019999a    # 2.4f
++
++    aput v1, p0, v0
++
++    return-object p0
++.end method
+--- a/classes8/com/android/camera/util/DadaLeitzTheme.smali
++++ b/classes8/com/android/camera/util/DadaLeitzTheme.smali
+@@ -29,7 +29,7 @@
+ .method static constructor <clinit>()V
+     .registers 2
+ 
+-    .line 23
++    .line 24
+     new-instance v0, Ljava/lang/ref/WeakReference;
+ 
+     const/4 v1, 0x0
+@@ -44,7 +44,7 @@
+ .method private constructor <init>()V
+     .registers 1
+ 
+-    .line 25
++    .line 26
+     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+ 
+     return-void
+@@ -53,7 +53,7 @@
+ .method public static initAppContext(Landroid/content/Context;)V
+     .registers 1
+ 
+-    .line 30
++    .line 31
+     sput-object p0, Lcom/android/camera/util/DadaLeitzTheme;->sContext:Landroid/content/Context;
+ 
+     return-void
+@@ -62,13 +62,13 @@
+ .method private static isEnabled()Z
+     .registers 3
+ 
+-    const/4 v0, 0x0
++    const/4 v0, 0x1
+ 
+-    .line 39
++    .line 40
+     :try_start_1
+     sget-object v1, Lcom/android/camera/util/DadaLeitzTheme;->sContext:Landroid/content/Context;
+ 
+-    if-eqz v1, :cond_12
++    if-eqz v1, :cond_13
+ 
+     invoke-static {}, Lcom/android/camera/util/DadaLeitzTheme;->preferences()Landroid/content/SharedPreferences;
+ 
+@@ -80,21 +80,25 @@
+ 
+     move-result v1
+     :try_end_f
+-    .catch Ljava/lang/IllegalStateException; {:try_start_1 .. :try_end_f} :catch_12
++    .catch Ljava/lang/IllegalStateException; {:try_start_1 .. :try_end_f} :catch_13
+ 
+     if-eqz v1, :cond_12
+ 
+-    const/4 v0, 0x1
++    goto :goto_13
+ 
+-    :catch_12
+     :cond_12
++    const/4 v0, 0x0
++
++    :catch_13
++    :cond_13
++    :goto_13
+     return v0
+ .end method
+ 
+ .method public static maybeApplyThemeOnRestart(Landroid/app/Activity;)Z
+     .registers 5
+ 
+-    .line 64
++    .line 65
+     sget-boolean v0, Lcom/android/camera/util/DadaLeitzTheme;->sChanged:Z
+ 
+     const/4 v1, 0x0
+@@ -103,11 +107,11 @@
+ 
+     return v1
+ 
+-    .line 67
++    .line 68
+     :cond_6
+     sput-boolean v1, Lcom/android/camera/util/DadaLeitzTheme;->sChanged:Z
+ 
+-    .line 68
++    .line 69
+     invoke-static {}, Lcom/android/camera/util/DadaLeitzTheme;->isEnabled()Z
+ 
+     move-result v0
+@@ -121,20 +125,20 @@
+     :cond_11
+     const-string v0, ""
+ 
+-    .line 69
++    .line 70
+     :goto_13
+     invoke-static {v0}, LSa/b;->reloadLeitzProp(Ljava/lang/String;)V
+ 
+-    .line 70
++    .line 71
+     invoke-static {}, Lq9/a;->reload()V
+ 
+-    .line 71
++    .line 72
+     invoke-static {}, LY6/j;->reload()V
+ 
+-    .line 72
++    .line 73
+     invoke-static {}, Li2/a;->reload()V
+ 
+-    .line 73
++    .line 74
+     sget-object v2, Lcom/android/camera/util/DadaLeitzTheme;->sWatermark:Ljava/lang/ref/WeakReference;
+ 
+     invoke-virtual {v2}, Ljava/lang/ref/WeakReference;->get()Ljava/lang/Object;
+@@ -145,7 +149,7 @@
+ 
+     if-eqz v2, :cond_31
+ 
+-    .line 75
++    .line 76
+     sget-object v3, Ljava/util/Locale;->ROOT:Ljava/util/Locale;
+ 
+     invoke-virtual {v0, v3}, Ljava/lang/String;->toLowerCase(Ljava/util/Locale;)Ljava/lang/String;
+@@ -154,7 +158,7 @@
+ 
+     iput-object v0, v2, LGg/s$a;->d:Ljava/lang/String;
+ 
+-    .line 77
++    .line 78
+     :cond_31
+     new-instance v0, Landroid/content/Intent;
+ 
+@@ -166,16 +170,16 @@
+ 
+     const v2, 0x10018000
+ 
+-    .line 78
++    .line 79
+     invoke-virtual {v0, v2}, Landroid/content/Intent;->addFlags(I)Landroid/content/Intent;
+ 
+-    .line 79
++    .line 80
+     invoke-virtual {p0}, Landroid/app/Activity;->finish()V
+ 
+-    .line 80
++    .line 81
+     invoke-virtual {p0, v0}, Landroid/app/Activity;->startActivity(Landroid/content/Intent;)V
+ 
+-    .line 81
++    .line 82
+     invoke-virtual {p0, v1, v1}, Landroid/app/Activity;->overridePendingTransition(II)V
+ 
+     const/4 p0, 0x1
+@@ -186,7 +190,7 @@
+ .method public static onPreferenceChanged(Ljava/lang/String;Ljava/lang/Object;)V
+     .registers 3
+ 
+-    .line 55
++    .line 56
+     const-string v0, "pref_theme"
+ 
+     invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+@@ -211,7 +215,7 @@
+ 
+     goto :goto_32
+ 
+-    .line 58
++    .line 59
+     :cond_17
+     invoke-static {}, Lcom/android/camera/util/DadaLeitzTheme;->preferences()Landroid/content/SharedPreferences;
+ 
+@@ -233,7 +237,7 @@
+ 
+     invoke-interface {p0}, Landroid/content/SharedPreferences$Editor;->commit()Z
+ 
+-    .line 59
++    .line 60
+     sget-boolean p0, Lcom/android/camera/util/DadaLeitzTheme;->sChanged:Z
+ 
+     xor-int/lit8 p0, p0, 0x1
+@@ -248,7 +252,7 @@
+ .method public static overrideLeitzThemeProp(Ljava/lang/String;)Ljava/lang/String;
+     .registers 2
+ 
+-    .line 47
++    .line 48
+     invoke-static {}, Lcom/android/camera/util/DadaLeitzTheme;->isEnabled()Z
+ 
+     move-result v0
+@@ -264,7 +268,7 @@
+ .method private static preferences()Landroid/content/SharedPreferences;
+     .registers 3
+ 
+-    .line 34
++    .line 35
+     sget-object v0, Lcom/android/camera/util/DadaLeitzTheme;->sContext:Landroid/content/Context;
+ 
+     const-string v1, "camera_settings_global"
+@@ -281,7 +285,7 @@
+ .method public static registerWatermarkConfig(Ljava/lang/Object;)V
+     .registers 2
+ 
+-    .line 51
++    .line 52
+     new-instance v0, Ljava/lang/ref/WeakReference;
+ 
+     check-cast p0, LGg/s$a;
 --- a/classes8/com/android/camera/util/DadaLensRenderer.smali
 +++ b/classes8/com/android/camera/util/DadaLensRenderer.smali
 @@ -0,0 +1,576 @@
@@ -8343,4 +10068,424 @@
 +    const/4 p0, 0x1
 +
 +    return p0
++.end method
+--- a/classes8/com/android/camera/util/DadaVideoStyle.smali
++++ b/classes8/com/android/camera/util/DadaVideoStyle.smali
+@@ -0,0 +1,417 @@
++.class public final Lcom/android/camera/util/DadaVideoStyle;
++.super Ljava/lang/Object;
++.source "DadaVideoStyle.java"
++
++
++# static fields
++.field private static final AUTHENTIC:Ljava/lang/String; = "1"
++
++.field private static final EMPTY:Ljava/lang/Integer;
++
++.field private static final FILMS:[I
++
++.field private static final FULL_STRENGTH:I = 0x64
++
++.field private static final KEY:Ljava/lang/String; = "pref_camera_cv_type_key_162"
++
++.field private static final RESOLUTION:Ljava/lang/Integer;
++
++.field private static final STYLE_BUTTON:Ljava/lang/Integer;
++
++.field private static final TABLE:I
++
++.field private static final VIBRANT:Ljava/lang/String; = "0"
++
++.field private static final VIDEO:I = 0xa2
++
++
++# direct methods
++.method static constructor <clinit>()V
++    .registers 2
++
++    const/16 v0, 0xbe
++
++    .line 13
++    invoke-static {v0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
++
++    move-result-object v0
++
++    sput-object v0, Lcom/android/camera/util/DadaVideoStyle;->STYLE_BUTTON:Ljava/lang/Integer;
++
++    const/16 v0, 0xad
++
++    .line 14
++    invoke-static {v0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
++
++    move-result-object v0
++
++    sput-object v0, Lcom/android/camera/util/DadaVideoStyle;->RESOLUTION:Ljava/lang/Integer;
++
++    const/16 v0, 0xd8
++
++    .line 15
++    invoke-static {v0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
++
++    move-result-object v0
++
++    sput-object v0, Lcom/android/camera/util/DadaVideoStyle;->EMPTY:Ljava/lang/Integer;
++
++    .line 21
++    const-string v0, "debug.dada.video_leica_table"
++
++    const/4 v1, 0x0
++
++    invoke-static {v0, v1}, LKr/h;->e(Ljava/lang/String;I)I
++
++    move-result v0
++
++    sput v0, Lcom/android/camera/util/DadaVideoStyle;->TABLE:I
++
++    const/16 v0, 0xc
++
++    .line 22
++    new-array v0, v0, [I
++
++    fill-array-data v0, :array_2c
++
++    sput-object v0, Lcom/android/camera/util/DadaVideoStyle;->FILMS:[I
++
++    return-void
++
++    nop
++
++    :array_2c
++    .array-data 4
++        0x81
++        0x82
++        0x83
++        0x84
++        0x86
++        0xa9
++        0xaa
++        0xab
++        0xac
++        0xad
++        0xae
++        0xaf
++    .end array-data
++.end method
++
++.method private constructor <init>()V
++    .registers 1
++
++    .line 24
++    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
++
++    return-void
++.end method
++
++.method public static authentic(I)Z
++    .registers 3
++
++    .line 38
++    invoke-static {p0}, Lcom/android/camera/util/DadaVideoStyle;->supports(I)Z
++
++    move-result p0
++
++    if-eqz p0, :cond_1c
++
++    invoke-static {}, Lg2/a;->a()Lr2/r1;
++
++    move-result-object p0
++
++    const-string v0, "pref_camera_cv_type_key_162"
++
++    const-string v1, "0"
++
++    invoke-virtual {p0, v0, v1}, Lr2/r1;->m(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
++
++    move-result-object p0
++
++    const-string v0, "1"
++
++    invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result p0
++
++    if-eqz p0, :cond_1c
++
++    const/4 p0, 0x1
++
++    return p0
++
++    :cond_1c
++    const/4 p0, 0x0
++
++    return p0
++.end method
++
++.method public static enabled(I)I
++    .registers 2
++
++    .line 61
++    invoke-static {}, Lcom/android/camera/util/DadaVideoStyle;->mode()I
++
++    move-result v0
++
++    invoke-static {v0}, Lcom/android/camera/util/DadaVideoStyle;->authentic(I)Z
++
++    move-result v0
++
++    if-eqz v0, :cond_b
++
++    const/4 p0, 0x1
++
++    :cond_b
++    return p0
++.end method
++
++.method public static filmOn(I)Z
++    .registers 2
++
++    .line 52
++    invoke-static {p0}, Lcom/android/camera/data/data/F;->L(I)Z
++
++    move-result v0
++
++    if-eqz v0, :cond_14
++
++    invoke-static {p0}, Lcom/android/camera/util/DadaVideoStyle;->authentic(I)Z
++
++    move-result p0
++
++    if-eqz p0, :cond_12
++
++    invoke-static {}, Lcom/android/camera/data/data/j;->a0()I
++
++    move-result p0
++
++    if-eqz p0, :cond_14
++
++    :cond_12
++    const/4 p0, 0x1
++
++    return p0
++
++    :cond_14
++    const/4 p0, 0x0
++
++    return p0
++.end method
++
++.method public static filmsIn4k(Ll9/f;)Z
++    .registers 2
++
++    .line 57
++    sget v0, Lcom/android/camera/util/DadaVideoStyle;->TABLE:I
++
++    if-gtz v0, :cond_d
++
++    invoke-static {p0}, Ll9/g;->f2(Ll9/f;)Z
++
++    move-result p0
++
++    if-eqz p0, :cond_b
++
++    goto :goto_d
++
++    :cond_b
++    const/4 p0, 0x0
++
++    return p0
++
++    :cond_d
++    :goto_d
++    const/4 p0, 0x1
++
++    return p0
++.end method
++
++.method private static mode()I
++    .registers 2
++
++    .line 28
++    invoke-static {}, Lg2/a;->g()Lu2/Q;
++
++    move-result-object v0
++
++    .line 29
++    iget v1, v0, Lu2/Q;->u:I
++
++    invoke-virtual {v0, v1}, Lu2/Q;->D(I)I
++
++    move-result v0
++
++    return v0
++.end method
++
++.method public static strength(I)I
++    .registers 2
++
++    .line 78
++    invoke-static {}, Lcom/android/camera/util/DadaVideoStyle;->mode()I
++
++    move-result v0
++
++    .line 79
++    invoke-static {v0}, Lcom/android/camera/util/DadaVideoStyle;->authentic(I)Z
++
++    move-result v0
++
++    if-eqz v0, :cond_12
++
++    invoke-static {}, Lcom/android/camera/data/data/j;->a0()I
++
++    move-result v0
++
++    if-nez v0, :cond_12
++
++    const/16 p0, 0x64
++
++    :cond_12
++    return p0
++.end method
++
++.method public static supports(I)Z
++    .registers 2
++
++    const/16 v0, 0xa2
++
++    if-ne p0, v0, :cond_14
++
++    .line 33
++    sget p0, Lcom/android/camera/util/DadaVideoStyle;->TABLE:I
++
++    if-lez p0, :cond_14
++
++    invoke-static {}, Lg2/a;->g()Lu2/Q;
++
++    move-result-object p0
++
++    invoke-virtual {p0}, Lu2/Q;->N()Z
++
++    move-result p0
++
++    if-nez p0, :cond_14
++
++    const/4 p0, 0x1
++
++    return p0
++
++    :cond_14
++    const/4 p0, 0x0
++
++    return p0
++.end method
++
++.method public static table(I)I
++    .registers 4
++
++    .line 65
++    invoke-static {}, Lcom/android/camera/util/DadaVideoStyle;->mode()I
++
++    move-result v0
++
++    invoke-static {v0}, Lcom/android/camera/util/DadaVideoStyle;->authentic(I)Z
++
++    move-result v0
++
++    if-nez v0, :cond_b
++
++    return p0
++
++    :cond_b
++    const/4 v0, 0x0
++
++    .line 68
++    :goto_c
++    sget-object v1, Lcom/android/camera/util/DadaVideoStyle;->FILMS:[I
++
++    array-length v2, v1
++
++    if-ge v0, v2, :cond_1e
++
++    .line 69
++    aget v1, v1, v0
++
++    if-ne v1, p0, :cond_1b
++
++    .line 70
++    sget p0, Lcom/android/camera/util/DadaVideoStyle;->TABLE:I
++
++    add-int/lit8 p0, p0, 0x1
++
++    add-int/2addr p0, v0
++
++    return p0
++
++    :cond_1b
++    add-int/lit8 v0, v0, 0x1
++
++    goto :goto_c
++
++    .line 73
++    :cond_1e
++    sget p0, Lcom/android/camera/util/DadaVideoStyle;->TABLE:I
++
++    return p0
++.end method
++
++.method public static topBar(Ljava/util/ArrayList;I)Ljava/util/ArrayList;
++    .registers 5
++    .annotation system Ldalvik/annotation/Signature;
++        value = {
++            "(",
++            "Ljava/util/ArrayList<",
++            "Ljava/lang/Integer;",
++            ">;I)",
++            "Ljava/util/ArrayList<",
++            "Ljava/lang/Integer;",
++            ">;"
++        }
++    .end annotation
++
++    .line 43
++    sget-object v0, Lcom/android/camera/util/DadaVideoStyle;->RESOLUTION:Ljava/lang/Integer;
++
++    invoke-virtual {p0, v0}, Ljava/util/ArrayList;->indexOf(Ljava/lang/Object;)I
++
++    move-result v0
++
++    add-int/lit8 v0, v0, -0x1
++
++    .line 44
++    invoke-static {p1}, Lcom/android/camera/util/DadaVideoStyle;->supports(I)Z
++
++    move-result p1
++
++    if-eqz p1, :cond_27
++
++    sget-object p1, Lcom/android/camera/util/DadaVideoStyle;->STYLE_BUTTON:Ljava/lang/Integer;
++
++    invoke-virtual {p0, p1}, Ljava/util/ArrayList;->contains(Ljava/lang/Object;)Z
++
++    move-result v1
++
++    if-nez v1, :cond_27
++
++    if-ltz v0, :cond_27
++
++    sget-object v1, Lcom/android/camera/util/DadaVideoStyle;->EMPTY:Ljava/lang/Integer;
++
++    invoke-virtual {p0, v0}, Ljava/util/ArrayList;->get(I)Ljava/lang/Object;
++
++    move-result-object v2
++
++    invoke-virtual {v1, v2}, Ljava/lang/Integer;->equals(Ljava/lang/Object;)Z
++
++    move-result v1
++
++    if-eqz v1, :cond_27
++
++    .line 45
++    invoke-virtual {p0, v0, p1}, Ljava/util/ArrayList;->set(ILjava/lang/Object;)Ljava/lang/Object;
++
++    :cond_27
++    return-object p0
 +.end method
