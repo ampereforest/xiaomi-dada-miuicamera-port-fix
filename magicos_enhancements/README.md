@@ -42,3 +42,19 @@ python3 monet_icon/add_monet_icon.py IN.apk OUT_UNSIGNED.apk AAPT2 ANDROID_JAR W
 ```
 
 Only `resources.arsc` changes and one XML file is added. Align and sign the result afterwards.
+
+## Phase 7.1: slow motion, time-lapse, modes without a download
+`build_phase71.py` adds these changes:
+
+- **Time-lapse**: files play from the first to the last frame. MagicOS writes the length in front of each HEVC unit itself, the encoder did it a second time. The ring around the shutter fills once per second of finished video at every speed, also in the power-saving view. A second tap stops and saves.
+- **960 fps**: the interpolation library inside the APK is used. The other one needs system libraries that this phone has in no ROM.
+- **Panorama, Long exposure and Sticker avatars** are part of the ROM. Their three packages lie as `libsplit_*.so` next to the app and are prepared at the first start without a network. The package files are the vendor's and are not in this repository.
+
+`phase71/native/hardware_maker.c` concerns three vendor libraries (`libmorpho_sensor_fusion.so`, `libmorpho_panorama_gp3.so`, `libvideo_extra_interpolator.so`). They run only on a Xiaomi phone and read `ro.product.manufacturer` to find out. MagicOS says HONOR there, although the phone is a Xiaomi 15. The small library gives these three the maker from the vendor partition (`ro.product.vendor.manufacturer`). The vendor libraries are unchanged, and no system property is changed.
+
+| Mode | Result on MagicOS 11 (ffprobe) |
+|---|---|
+| 720p / 1080p at 120 fps | 120 fps, frame gaps 8.1–9.2 ms |
+| 720p / 1080p at 240 fps | 240 fps, frame gaps 4.0–4.3 ms |
+| 720p / 1080p at 960 fps | 300 frames at 30 fps, 10 s |
+| Time-lapse 4x to 1800x (13 speeds) | 2160p HEVC, 30 fps, no missing frames |
