@@ -109,3 +109,18 @@ What remains is a pan spread over the whole zoom. The lenses sit side by side, s
 - The colour bar has one more group at its end: white, light gray, medium gray and dark gray (`DadaUiColor`).
 - `Camera settings > General > Camera UI color` stays visible with the LEITZPHONE theme on.
 - The theme keeps its own colours until somebody picks one. After that the active mode, the active lens, the mark on the lens wheel and the names of active switches use it. Layout, buttons and fonts of the theme stay as they are.
+
+### Shutter sounds: heard on real photos, and quieter
+- All eight sounds played in the settings but not when taking a photo. Leica's camera mutes the shutter while Live Photo is on, and Live Photo is on by default. The shutter now plays there too. A motion clip may therefore contain the click.
+- Silent and Vibrate mode still mute it.
+- Every sound of the eight sets has 70 % of its former amplitude (-3.1 dB).
+- `Mechanical` follows a slow shutter (0.4 s and longer, for example in Pro mode): opening click, motor for as long as the exposure lasts, closing click.
+
+Measured on the phone with Android's audio statistics (`dumpsys media.metrics`):
+
+| Press | Before | Now |
+| --- | --- | --- |
+| Any of the 8 sounds, Photo mode, Live Photo on | no track started | 1 track, volume 0.70 |
+| `Mechanical`, Pro mode, 1 s | not measured | click, motor from 0.4 s to 1.5 s, click |
+| `Mechanical`, Pro mode, 2 s | not measured | click, motor from 0.4 s to 2.5 s, click |
+| Silent or Vibrate mode | not measured | no track started |

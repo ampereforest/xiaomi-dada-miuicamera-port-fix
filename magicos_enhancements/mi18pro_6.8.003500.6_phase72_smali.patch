@@ -229,6 +229,101 @@
      const-string v2, "pref_tint_color"
  
      invoke-virtual {v0, v2, v1}, LXh/a;->j(Ljava/lang/String;I)I
+--- a/classes/com/android/camera/features/mode/capture/CaptureModule.smali
++++ b/classes/com/android/camera/features/mode/capture/CaptureModule.smali
+@@ -2168,10 +2168,8 @@
+ .method public createCameraManager()Lk6/d;
+     .registers 2
+ 
+-    .line 2
+     new-instance v0, Lcom/android/camera/module/G;
+ 
+-    .line 3
+     invoke-direct {v0, p0}, Lm6/g;-><init>(Lcom/android/camera/module/Camera2Module;)V
+ 
+     return-object v0
+@@ -2180,7 +2178,6 @@
+ .method public bridge synthetic createCameraManager()Lk6/j;
+     .registers 1
+ 
+-    .line 1
+     invoke-virtual {p0}, Lcom/android/camera/features/mode/capture/CaptureModule;->createCameraManager()Lk6/d;
+ 
+     move-result-object p0
+@@ -3905,11 +3902,9 @@
+ 
+     move-result p0
+ 
+-    invoke-static {p0}, Lcom/android/camera/data/data/m;->U(I)Z
+-
+-    move-result p0
++    const/4 p0, 0x0
+ 
+-    if-nez p0, :cond_15
++    if-nez p0, :cond_12
+ 
+     invoke-static {}, Lg2/a;->j()Lv2/K0;
+ 
+@@ -3917,17 +3912,17 @@
+ 
+     iget-boolean p0, p0, Lv2/K0;->Q:Z
+ 
+-    if-eqz p0, :cond_13
++    if-eqz p0, :cond_10
+ 
+-    goto :goto_15
++    goto :goto_12
+ 
+-    :cond_13
++    :cond_10
+     const/4 p0, 0x0
+ 
+     return p0
+ 
+-    :cond_15
+-    :goto_15
++    :cond_12
++    :goto_12
+     const/4 p0, 0x1
+ 
+     return p0
+--- a/classes/com/android/camera/features/mode/portrait/PortraitModule.smali
++++ b/classes/com/android/camera/features/mode/portrait/PortraitModule.smali
+@@ -1776,33 +1776,8 @@
+ .end method
+ 
+ .method public isNeedMute()Z
+-    .registers 2
++    .registers 1
+ 
+-    sget-boolean v0, LPe/b;->j:Z
+-
+-    sget-object v0, LPe/b$b;->a:LPe/b;
+-
+-    invoke-virtual {v0}, LPe/b;->e1()Z
+-
+-    move-result v0
+-
+-    if-eqz v0, :cond_16
+-
+-    invoke-virtual {p0}, Lcom/android/camera/module/x;->getModuleIndex()I
+-
+-    move-result p0
+-
+-    invoke-static {p0}, Lcom/android/camera/data/data/m;->U(I)Z
+-
+-    move-result p0
+-
+-    if-eqz p0, :cond_16
+-
+-    const/4 p0, 0x1
+-
+-    return p0
+-
+-    :cond_16
+     const/4 p0, 0x0
+ 
+     return p0
 --- a/classes/com/android/camera/fragment/settings/CameraCommonPreferenceFragment.smali
 +++ b/classes/com/android/camera/fragment/settings/CameraCommonPreferenceFragment.smali
 @@ -994,7 +994,7 @@
@@ -402,6 +497,155 @@
      iget-object p0, p0, Lcom/android/camera/module/x;->mCameraManager:Lk6/j;
  
      invoke-interface {p0, v1}, Lk6/j;->z(I)V
+--- a/classes/E1/o4.smali
++++ b/classes/E1/o4.smali
+@@ -1979,7 +1979,7 @@
+ 
+     if-ne v0, v1, :cond_f
+ 
+-    goto/16 :goto_97
++    goto/16 :goto_a3
+ 
+     :cond_f
+     invoke-virtual {p0, p2}, LE1/o4;->b(I)LE1/o4$c;
+@@ -1988,7 +1988,7 @@
+ 
+     if-nez v0, :cond_17
+ 
+-    goto/16 :goto_97
++    goto/16 :goto_a3
+ 
+     :cond_17
+     iget-object v2, v0, LE1/o4$c;->a:Landroid/media/AudioTrack;
+@@ -2002,55 +2002,69 @@
+ 
+     const/4 v5, 0x1
+ 
+-    if-eq v4, v5, :cond_27
++    if-eq v4, v5, :cond_28
+ 
+     invoke-virtual {v2}, Landroid/media/AudioTrack;->stop()V
+ 
+-    goto :goto_27
++    goto :goto_28
+ 
+     :catch_25
+     move-exception p1
+ 
+-    goto :goto_9b
++    goto/16 :goto_a7
+ 
+-    :cond_27
+-    :goto_27
++    :cond_28
++    :goto_28
+     invoke-virtual {v2}, Landroid/media/AudioTrack;->reloadStaticData()I
+ 
++    const/4 v4, 0x6
++
++    if-le p2, v4, :cond_32
++
++    const/16 v4, 0x9
++
++    if-ne p2, v4, :cond_36
++
++    :cond_32
++    const v4, 0x3f333333    # 0.7f
++
++    mul-float/2addr p1, v4
++
++    :cond_36
+     invoke-virtual {v2, p1}, Landroid/media/AudioTrack;->setVolume(F)I
+ 
+     const/4 p1, 0x6
+ 
+-    if-ne p2, p1, :cond_36
++    if-ne p2, p1, :cond_42
+ 
+     iget p1, v0, LE1/o4$c;->b:I
+ 
+     invoke-virtual {v2, v3, p1, v1}, Landroid/media/AudioTrack;->setLoopPoints(III)I
+ 
+-    goto :goto_3b
++    goto :goto_47
+ 
+-    :cond_36
++    :cond_42
+     iget p1, v0, LE1/o4$c;->b:I
+ 
+     invoke-virtual {v2, v3, p1, v3}, Landroid/media/AudioTrack;->setLoopPoints(III)I
+ 
+-    :goto_3b
++    :goto_47
+     invoke-virtual {v2}, Landroid/media/AudioTrack;->play()V
+ 
+     iget-object p1, p0, LE1/o4;->b:Ljava/lang/Object;
+ 
+     monitor-enter p1
+-    :try_end_41
+-    .catch Ljava/lang/IllegalStateException; {:try_start_1a .. :try_end_41} :catch_25
++    :try_end_4d
++    .catch Ljava/lang/IllegalStateException; {:try_start_1a .. :try_end_4d} :catch_25
+ 
+-    :try_start_41
++    :try_start_4d
+     iput p2, p0, LE1/o4;->d:I
+ 
+     monitor-exit p1
+-    :try_end_44
+-    .catchall {:try_start_41 .. :try_end_44} :catchall_98
++    :try_end_50
++    .catchall {:try_start_4d .. :try_end_50} :catchall_a4
+ 
+-    if-nez p2, :cond_97
++    if-nez p2, :cond_a3
+ 
+     invoke-static {}, LG6/u;->i()LG6/u;
+ 
+@@ -2062,7 +2076,7 @@
+ 
+     move-result p0
+ 
+-    if-eqz p0, :cond_97
++    if-eqz p0, :cond_a3
+ 
+     invoke-static {}, LG6/u;->i()LG6/u;
+ 
+@@ -2122,24 +2136,24 @@
+ 
+     invoke-virtual {v0}, Lwq/h;->d()V
+ 
+-    :cond_97
+-    :goto_97
++    :cond_a3
++    :goto_a3
+     return-void
+ 
+-    :catchall_98
++    :catchall_a4
+     move-exception v0
+ 
+-    :try_start_99
++    :try_start_a5
+     monitor-exit p1
+-    :try_end_9a
+-    .catchall {:try_start_99 .. :try_end_9a} :catchall_98
++    :try_end_a6
++    .catchall {:try_start_a5 .. :try_end_a6} :catchall_a4
+ 
+-    :try_start_9a
++    :try_start_a6
+     throw v0
+-    :try_end_9b
+-    .catch Ljava/lang/IllegalStateException; {:try_start_9a .. :try_end_9b} :catch_25
++    :try_end_a7
++    .catch Ljava/lang/IllegalStateException; {:try_start_a6 .. :try_end_a7} :catch_25
+ 
+-    :goto_9b
++    :goto_a7
+     const-string v0, "MiuiCameraSound"
+ 
+     new-instance v1, Ljava/lang/StringBuilder;
 --- a/classes/H4/G.smali
 +++ b/classes/H4/G.smali
 @@ -1647,6 +1647,10 @@
