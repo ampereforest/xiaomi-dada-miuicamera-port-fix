@@ -58,3 +58,12 @@ Only `resources.arsc` changes and one XML file is added. Align and sign the resu
 | 720p / 1080p at 240 fps | 240 fps, frame gaps 4.0–4.3 ms |
 | 720p / 1080p at 960 fps | 300 frames at 30 fps, 10 s |
 | Time-lapse 4x to 1800x (13 speeds) | 2160p HEVC, 30 fps, no missing frames |
+
+## Phase 7.2: Portrait
+`build_phase72.py` adds these changes. The Java sources of the new classes are in `phase72/src`.
+
+- **No more freeze after a lens change in Portrait.** The camera driver fixes the pair of lenses for depth when the session is made: main + ultra wide below 2.6x, main + telephoto from there on. The port asked the running session for the other pair, and the driver stopped for good. Crossing that border now starts a new session (`DadaPortrait`).
+- **1x button**: goes to the main camera. Each further tap changes between 23, 28 and 35 mm. 28 mm is a crop of 23 mm, because the driver has no blur settings for it.
+- **Master lenses in the viewfinder** (`DadaLensRenderer`): the driver draws the look of the lens into the photo, but its viewfinder engine ignores the lens. The app now draws it: darker corners for Noctilux, soft picture and lifted bright tones for Thambar. The numbers come from photos that carry their untouched source. Summicron and Anamorphic only differ in the blur itself.
+
+Known limit: viewfinder and photo use two different depth engines of the driver. The viewfinder separates subject and background with a neural network, the photo compares two lenses. With a subject about 20 cm away the photo left parts of the background sharp that the viewfinder showed blurred. At normal distance the photo separates both cleanly.

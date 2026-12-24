@@ -1,0 +1,8346 @@
+--- a/classes/com/android/camera/module/Camera2Module.smali
++++ b/classes/com/android/camera/module/Camera2Module.smali
+@@ -41228,6 +41228,8 @@
+ .method public updatePortraitBokehRole()V
+     .registers 6
+ 
++    invoke-static {}, Lcom/android/camera/util/DadaPortrait;->usePairOfTable()V
++
+     invoke-static {}, Lg2/a;->g()Lu2/Q;
+ 
+     move-result-object v0
+@@ -41250,15 +41252,15 @@
+ 
+     const/4 v2, 0x1
+ 
+-    if-eqz v1, :cond_1c
++    if-eqz v1, :cond_1f
+ 
+     invoke-static {}, Lcom/android/camera/data/data/F;->H()Z
+ 
+     move-result v1
+ 
+-    if-eqz v1, :cond_36
++    if-eqz v1, :cond_39
+ 
+-    :cond_1c
++    :cond_1f
+     invoke-static {}, Lg2/a;->j()Lv2/K0;
+ 
+     move-result-object v1
+@@ -41275,7 +41277,7 @@
+ 
+     move-result v1
+ 
+-    if-nez v1, :cond_36
++    if-nez v1, :cond_39
+ 
+     invoke-static {}, Lg2/a;->j()Lv2/K0;
+ 
+@@ -41283,13 +41285,13 @@
+ 
+     iget v1, v1, Lv2/K0;->A:I
+ 
+-    if-lez v1, :cond_37
++    if-lez v1, :cond_3a
+ 
+-    :cond_36
++    :cond_39
+     move v3, v2
+ 
+-    :cond_37
+-    if-nez v3, :cond_60
++    :cond_3a
++    if-nez v3, :cond_63
+ 
+     invoke-static {}, Lv6/f;->R()Lv6/f;
+ 
+@@ -41301,9 +41303,9 @@
+ 
+     move-result v1
+ 
+-    if-nez v1, :cond_60
++    if-nez v1, :cond_63
+ 
+-    if-nez v0, :cond_53
++    if-nez v0, :cond_56
+ 
+     invoke-static {}, Lv6/f;->R()Lv6/f;
+ 
+@@ -41315,10 +41317,10 @@
+ 
+     move-result v1
+ 
+-    if-nez v1, :cond_61
++    if-nez v1, :cond_64
+ 
+-    :cond_53
+-    if-eqz v0, :cond_60
++    :cond_56
++    if-eqz v0, :cond_63
+ 
+     invoke-static {}, Lv6/f;->R()Lv6/f;
+ 
+@@ -41328,30 +41330,30 @@
+ 
+     move-result v1
+ 
+-    if-lez v1, :cond_60
++    if-lez v1, :cond_63
+ 
+-    goto :goto_61
++    goto :goto_64
+ 
+-    :cond_60
++    :cond_63
+     move v2, v3
+ 
+-    :cond_61
+-    :goto_61
+-    if-eqz v2, :cond_66
++    :cond_64
++    :goto_64
++    if-eqz v2, :cond_69
+ 
+     const/16 v1, 0x3f
+ 
+-    goto :goto_68
++    goto :goto_6b
+ 
+-    :cond_66
++    :cond_69
+     const/16 v1, 0x3d
+ 
+-    :goto_68
++    :goto_6b
+     invoke-static {}, Lcom/android/camera/data/data/F;->H()Z
+ 
+     move-result v2
+ 
+-    if-nez v2, :cond_a3
++    if-nez v2, :cond_a6
+ 
+     invoke-static {}, Lcom/android/camera/data/data/j;->x0()Z
+ 
+@@ -41361,7 +41363,7 @@
+ 
+     move-result v2
+ 
+-    if-eqz v2, :cond_a3
++    if-eqz v2, :cond_a6
+ 
+     invoke-virtual {p0}, Lcom/android/camera/module/Camera2Module;->getZoomManager()Lh9/a;
+ 
+@@ -41407,7 +41409,7 @@
+ 
+     move v1, v2
+ 
+-    :cond_a3
++    :cond_a6
+     iget-object p0, p0, Lcom/android/camera/module/x;->mCameraManager:Lk6/j;
+ 
+     invoke-interface {p0, v1}, Lk6/j;->z(I)V
+--- a/classes/H4/q0.smali
++++ b/classes/H4/q0.smali
+@@ -2599,9 +2599,24 @@
+ 
+     iget v0, p0, Lcom/android/camera/fragment/g;->mCurrentMode:I
+ 
++    iget v1, p0, LH4/q0;->l:F
++
++    invoke-static {v0, v1, p1}, Lcom/android/camera/util/DadaPortrait;->changesLens(IFF)Z
++
++    move-result v0
++
++    if-eqz v0, :cond_c
++
++    const/4 p0, 0x1
++
++    return p0
++
++    :cond_c
++    iget v0, p0, Lcom/android/camera/fragment/g;->mCurrentMode:I
++
+     const/16 v1, 0xab
+ 
+-    if-ne v0, v1, :cond_68
++    if-ne v0, v1, :cond_74
+ 
+     invoke-static {}, Lv6/f;->R()Lv6/f;
+ 
+@@ -2615,7 +2630,7 @@
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_68
++    if-eqz v0, :cond_74
+ 
+     iget v0, p0, LH4/q0;->l:F
+ 
+@@ -2647,21 +2662,21 @@
+ 
+     move-result v1
+ 
+-    if-eqz v1, :cond_36
++    if-eqz v1, :cond_42
+ 
+-    goto :goto_68
++    goto :goto_74
+ 
+-    :cond_36
++    :cond_42
+     invoke-interface {p0}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+ 
+     move-result-object p0
+ 
+-    :cond_3a
++    :cond_46
+     invoke-interface {p0}, Ljava/util/Iterator;->hasNext()Z
+ 
+     move-result v1
+ 
+-    if-eqz v1, :cond_68
++    if-eqz v1, :cond_74
+ 
+     invoke-interface {p0}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+ 
+@@ -2675,7 +2690,7 @@
+ 
+     cmpl-float v2, v2, v0
+ 
+-    if-lez v2, :cond_56
++    if-lez v2, :cond_62
+ 
+     invoke-virtual {v1}, Ljava/lang/Float;->floatValue()F
+ 
+@@ -2683,16 +2698,16 @@
+ 
+     cmpg-float v2, v2, p1
+ 
+-    if-lez v2, :cond_66
++    if-lez v2, :cond_72
+ 
+-    :cond_56
++    :cond_62
+     invoke-virtual {v1}, Ljava/lang/Float;->floatValue()F
+ 
+     move-result v2
+ 
+     cmpg-float v2, p1, v2
+ 
+-    if-gez v2, :cond_3a
++    if-gez v2, :cond_46
+ 
+     invoke-virtual {v1}, Ljava/lang/Float;->floatValue()F
+ 
+@@ -2700,15 +2715,15 @@
+ 
+     cmpl-float v1, v0, v1
+ 
+-    if-ltz v1, :cond_3a
++    if-ltz v1, :cond_46
+ 
+-    :cond_66
++    :cond_72
+     const/4 p0, 0x1
+ 
+     return p0
+ 
+-    :cond_68
+-    :goto_68
++    :cond_74
++    :goto_74
+     const/4 p0, 0x0
+ 
+     return p0
+--- a/classes3/com/android/camera/ui/zoom/ZoomRatioToggleView.smali
++++ b/classes3/com/android/camera/ui/zoom/ZoomRatioToggleView.smali
+@@ -11425,7 +11425,7 @@
+ 
+     move-result v4
+ 
+-    if-eqz v4, :cond_435
++    if-eqz v4, :cond_433
+ 
+     invoke-virtual {v1}, LXh/a;->g()LXh/a;
+ 
+@@ -11439,7 +11439,6 @@
+ 
+     goto :goto_440
+ 
+-    :cond_435
+     invoke-virtual {v1}, LXh/a;->g()LXh/a;
+ 
+     const/4 v4, 0x1
+--- a/classes3/com/mi/device/Dada.smali
++++ b/classes3/com/mi/device/Dada.smali
+@@ -377,9 +377,11 @@
+ 
+     const-string v1, "1.0"
+ 
+-    const-string v3, "35mm"
++    const-string v3, "1.2-28mm"
+ 
+-    filled-new-array {v1, v3}, [Ljava/lang/String;
++    const-string v2, "35mm"
++
++    filled-new-array {v1, v3, v2}, [Ljava/lang/String;
+ 
+     move-result-object v1
+ 
+--- a/classes3/j9/B.smali
++++ b/classes3/j9/B.smali
+@@ -93,221 +93,21 @@
+ .end method
+ 
+ .method public final P8(IFF)Z
+-    .registers 9
+-
+-    const/4 v0, 0x0
+-
+-    return v0
++    .registers 5
+ 
+     iget-object v0, p0, Li9/i;->b:Ljava/lang/ref/WeakReference;
+ 
+     invoke-virtual {v0}, Ljava/lang/ref/Reference;->get()Ljava/lang/Object;
+ 
+-    move-result-object v1
+-
+-    check-cast v1, Lcom/android/camera/module/Z;
+-
+-    invoke-interface {v1}, Lcom/android/camera/module/Z;->isCameraSwitchingDuringZoomingAllowed()Z
+-
+-    move-result v1
+-
+-    const/4 v2, 0x1
+-
+-    const/4 v3, 0x0
+-
+-    if-nez v1, :cond_7d
+-
+-    invoke-virtual {v0}, Ljava/lang/ref/Reference;->get()Ljava/lang/Object;
+-
+-    move-result-object v1
+-
+-    check-cast v1, Lcom/android/camera/module/Z;
+-
+-    invoke-interface {v1}, Lcom/android/camera/module/Z;->getModuleIndex()I
+-
+-    move-result v1
+-
+-    invoke-static {v1}, Lcom/android/camera/data/data/j;->k1(I)Z
+-
+-    move-result v1
+-
+-    if-eqz v1, :cond_4b
+-
+-    invoke-static {}, Ll9/g;->r2()Z
+-
+-    move-result v1
+-
+-    if-nez v1, :cond_4b
+-
+-    invoke-static {}, LKr/c;->d()Z
+-
+-    move-result v1
+-
+-    if-nez v1, :cond_4b
+-
+-    iget p1, p0, Li9/i;->c:I
+-
+-    invoke-static {p1}, Lcom/android/camera/data/data/j;->l1(I)Z
+-
+-    move-result p1
+-
+-    if-eqz p1, :cond_41
+-
+-    invoke-virtual {v0}, Ljava/lang/ref/Reference;->get()Ljava/lang/Object;
+-
+-    move-result-object p1
+-
+-    check-cast p1, Lcom/android/camera/module/Z;
+-
+-    invoke-virtual {p0, p2, p3, p1}, Lj9/B;->G7(FFLcom/android/camera/module/Z;)Z
+-
+-    move-result p0
+-
+-    return p0
+-
+-    :cond_41
+-    invoke-virtual {v0}, Ljava/lang/ref/Reference;->get()Ljava/lang/Object;
+-
+-    move-result-object p0
+-
+-    check-cast p0, Lcom/android/camera/module/Z;
+-
+-    invoke-static {p0, v3}, Li9/i;->Z8(Lcom/android/camera/module/Z;Z)V
+-
+-    return v2
+-
+-    :cond_4b
+-    invoke-virtual {v0}, Ljava/lang/ref/Reference;->get()Ljava/lang/Object;
+-
+-    move-result-object v1
+-
+-    check-cast v1, Lcom/android/camera/module/Z;
+-
+-    invoke-interface {v1}, Lcom/android/camera/module/Z;->getCameraManager()Lk6/j;
+-
+-    move-result-object v1
+-
+-    invoke-interface {v1}, Lk6/j;->c()Ll9/f;
+-
+-    move-result-object v1
+-
+-    invoke-static {v1}, Ll9/g;->u1(Ll9/f;)Z
+-
+-    move-result v1
+-
+-    if-eqz v1, :cond_7c
+-
+-    if-eqz p1, :cond_71
+-
+-    const/16 v1, 0x19
+-
+-    if-eq p1, v1, :cond_71
+-
+-    const/16 v1, 0x18
+-
+-    if-eq p1, v1, :cond_71
+-
+-    const/16 v1, 0x10
+-
+-    if-eq p1, v1, :cond_71
+-
+-    const/16 v1, 0x13
+-
+-    if-ne p1, v1, :cond_7c
+-
+-    :cond_71
+-    invoke-virtual {v0}, Ljava/lang/ref/Reference;->get()Ljava/lang/Object;
+-
+-    move-result-object p1
+-
+-    check-cast p1, Lcom/android/camera/module/Z;
+-
+-    invoke-virtual {p0, p2, p3, p1}, Lj9/B;->G7(FFLcom/android/camera/module/Z;)Z
+-
+-    move-result p0
+-
+-    return p0
+-
+-    :cond_7c
+-    return v3
+-
+-    :cond_7d
+-    invoke-static {}, Lg2/a;->g()Lu2/Q;
+-
+-    move-result-object v1
+-
+-    invoke-virtual {v1}, Lu2/Q;->N()Z
+-
+-    move-result v1
+-
+-    invoke-static {}, Lcom/android/camera/data/data/j;->x0()Z
+-
+-    move-result v4
+-
+-    invoke-static {v1, v4}, Ll9/t0;->d(ZZ)Z
+-
+-    move-result v1
+-
+-    if-nez v1, :cond_bb
+-
+-    invoke-static {}, Lg2/a;->j()Lv2/K0;
+-
+-    move-result-object v1
+-
+-    const-class v4, Lv2/I0;
+-
+-    invoke-virtual {v1, v4}, LXh/b;->x(Ljava/lang/Class;)Ljava/lang/Object;
+-
+-    move-result-object v1
+-
+-    check-cast v1, Lv2/I0;
+-
+-    iget-boolean v1, v1, Lv2/I0;->n:Z
+-
+-    if-nez v1, :cond_bb
+-
+-    invoke-virtual {v0}, Ljava/lang/ref/Reference;->get()Ljava/lang/Object;
+-
+-    move-result-object v1
+-
+-    check-cast v1, Lcom/android/camera/module/Z;
+-
+-    invoke-interface {v1}, Lcom/android/camera/module/Z;->getModuleIndex()I
+-
+-    move-result v1
+-
+-    invoke-static {v1}, Lcom/android/camera/data/data/j;->k1(I)Z
+-
+-    move-result v1
+-
+-    if-nez v1, :cond_bb
+-
+-    invoke-static {}, Lcom/android/camera/data/data/r;->l()Z
+-
+-    move-result v1
+-
+-    if-eqz v1, :cond_b6
++    move-result-object v0
+ 
+-    goto :goto_bb
++    check-cast v0, Lcom/android/camera/module/Z;
+ 
+-    :cond_b6
+-    invoke-super {p0, p1, p2, p3}, Lj9/t;->P8(IFF)Z
++    invoke-static {p2, p3, v0}, Lcom/android/camera/util/DadaPortrait;->zoomed(FFLcom/android/camera/module/Z;)Z
+ 
+     move-result p0
+ 
+     return p0
+-
+-    :cond_bb
+-    :goto_bb
+-    invoke-virtual {v0}, Ljava/lang/ref/Reference;->get()Ljava/lang/Object;
+-
+-    move-result-object p0
+-
+-    check-cast p0, Lcom/android/camera/module/Z;
+-
+-    invoke-static {p0, v3}, Li9/i;->Z8(Lcom/android/camera/module/Z;Z)V
+-
+-    return v2
+ .end method
+ 
+ .method public final U5()Landroid/util/Range;
+@@ -1006,11 +806,11 @@
+ 
+     move-result v2
+ 
+-    if-eqz v2, :cond_8d
++    if-eqz v2, :cond_91
+ 
+     iget-boolean v0, v0, Lv2/I0;->o:Z
+ 
+-    if-nez v0, :cond_8d
++    if-nez v0, :cond_91
+ 
+     invoke-static {}, Lg2/a;->j()Lv2/K0;
+ 
+@@ -1026,7 +826,7 @@
+ 
+     iget-object v2, v0, Lv2/p0;->a:Lsh/a;
+ 
+-    if-eqz v2, :cond_43
++    if-eqz v2, :cond_47
+ 
+     iget p0, p0, Li9/i;->c:I
+ 
+@@ -1034,20 +834,24 @@
+ 
+     move-result p0
+ 
+-    if-nez p0, :cond_8d
++    if-nez p0, :cond_91
+ 
+     invoke-virtual {v0, p1}, Lv2/p0;->z(F)F
+ 
+     move-result p0
+ 
++    invoke-static {p1, p0}, Lcom/android/camera/util/DadaPortrait;->deviceRatio(FF)F
++
++    move-result p0
++
+     return p0
+ 
+-    :cond_43
++    :cond_47
+     invoke-static {}, Lcom/android/camera/data/data/F;->j0()Z
+ 
+     move-result p0
+ 
+-    if-nez p0, :cond_53
++    if-nez p0, :cond_57
+ 
+     sget-object p0, LPe/b$b;->a:LPe/b;
+ 
+@@ -1057,14 +861,14 @@
+ 
+     move-result p0
+ 
+-    if-eqz p0, :cond_8d
++    if-eqz p0, :cond_91
+ 
+-    :cond_53
++    :cond_57
+     invoke-static {}, Lcom/android/camera/data/data/F;->H()Z
+ 
+     move-result p0
+ 
+-    if-nez p0, :cond_8d
++    if-nez p0, :cond_91
+ 
+     sget-object p0, LPe/b$b;->a:LPe/b;
+ 
+@@ -1074,13 +878,13 @@
+ 
+     move-result p0
+ 
+-    if-eqz p0, :cond_7a
++    if-eqz p0, :cond_7e
+ 
+     const/high16 p0, 0x3f800000    # 1.0f
+ 
+     cmpl-float p0, p1, p0
+ 
+-    if-lez p0, :cond_8d
++    if-lez p0, :cond_91
+ 
+     invoke-virtual {v1}, Ljava/lang/ref/Reference;->get()Ljava/lang/Object;
+ 
+@@ -1100,7 +904,7 @@
+ 
+     return p0
+ 
+-    :cond_7a
++    :cond_7e
+     invoke-virtual {v1}, Ljava/lang/ref/Reference;->get()Ljava/lang/Object;
+ 
+     move-result-object p0
+@@ -1121,6 +925,6 @@
+ 
+     return p0
+ 
+-    :cond_8d
++    :cond_91
+     return p1
+ .end method
+--- a/classes3/Jf/a.smali
++++ b/classes3/Jf/a.smali
+@@ -423,9 +423,9 @@
+     return-object p0
+ 
+     :pswitch_fa
+-    new-instance p0, LUu/b;
++    new-instance p0, Lcom/android/camera/util/DadaLensRenderer;
+ 
+-    invoke-direct {p0}, LTu/x;-><init>()V
++    invoke-direct {p0}, Lcom/android/camera/util/DadaLensRenderer;-><init>()V
+ 
+     return-object p0
+ 
+--- a/classes3/l9/j0.smali
++++ b/classes3/l9/j0.smali
+@@ -1467,13 +1467,17 @@
+ .method public final k(Lsh/c;)Z
+     .registers 3
+ 
++    iget v0, p1, Lsh/c;->h:I
++
++    invoke-static {v0}, Lcom/android/camera/util/DadaLensRenderer;->show(I)V
++
+     iget-object v0, p0, Ll9/j0;->Q3:Lsh/c;
+ 
+     invoke-static {v0, p1}, Ljava/util/Objects;->equals(Ljava/lang/Object;Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_24
++    if-nez v0, :cond_29
+ 
+     iput-object p1, p0, Ll9/j0;->Q3:Lsh/c;
+ 
+@@ -1501,7 +1505,7 @@
+ 
+     return p0
+ 
+-    :cond_24
++    :cond_29
+     const/4 p0, 0x0
+ 
+     return p0
+--- a/classes3/Yc/g.smali
++++ b/classes3/Yc/g.smali
+@@ -290,17 +290,17 @@
+     :try_start_1b
+     sget-boolean v12, LYc/g;->C1:Z
+ 
+-    if-nez v12, :cond_87f
++    if-nez v12, :cond_880
+ 
+     sget v12, LXc/H;->a:I
+ 
+-    if-gt v12, v7, :cond_91
++    if-gt v12, v7, :cond_92
+ 
+     sget-object v13, LXc/H;->b:Ljava/lang/String;
+ 
+     invoke-virtual {v13}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
+     :try_end_28
+-    .catchall {:try_start_1b .. :try_end_28} :catchall_87d
++    .catchall {:try_start_1b .. :try_end_28} :catchall_87e
+ 
+     invoke-virtual {v13}, Ljava/lang/String;->hashCode()I
+ 
+@@ -311,7 +311,7 @@
+     :goto_2f
+     move v13, v9
+ 
+-    goto/16 :goto_8a
++    goto/16 :goto_8b
+ 
+     :sswitch_32
+     const-string v14, "machuca"
+@@ -327,134 +327,134 @@
+     :cond_3b
+     move v13, v2
+ 
+-    goto :goto_8a
++    goto :goto_8b
+ 
+     :sswitch_3d
+-    const-string v14, "once"
++    const-string/jumbo v14, "once"
+ 
+     invoke-virtual {v13, v14}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v13
+ 
+-    if-nez v13, :cond_46
++    if-nez v13, :cond_47
+ 
+     goto :goto_2f
+ 
+-    :cond_46
++    :cond_47
+     move v13, v3
+ 
+-    goto :goto_8a
++    goto :goto_8b
+ 
+-    :sswitch_48
++    :sswitch_49
+     const-string v14, "magnolia"
+ 
+     invoke-virtual {v13, v14}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v13
+ 
+-    if-nez v13, :cond_51
++    if-nez v13, :cond_52
+ 
+     goto :goto_2f
+ 
+-    :cond_51
++    :cond_52
+     move v13, v4
+ 
+-    goto :goto_8a
++    goto :goto_8b
+ 
+-    :sswitch_53
++    :sswitch_54
+     const-string v14, "aquaman"
+ 
+     invoke-virtual {v13, v14}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v13
+ 
+-    if-nez v13, :cond_5c
++    if-nez v13, :cond_5d
+ 
+     goto :goto_2f
+ 
+-    :cond_5c
++    :cond_5d
+     move v13, v5
+ 
+-    goto :goto_8a
++    goto :goto_8b
+ 
+-    :sswitch_5e
++    :sswitch_5f
+     const-string/jumbo v14, "oneday"
+ 
+     invoke-virtual {v13, v14}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v13
+ 
+-    if-nez v13, :cond_68
++    if-nez v13, :cond_69
+ 
+     goto :goto_2f
+ 
+-    :cond_68
++    :cond_69
+     move v13, v6
+ 
+-    goto :goto_8a
++    goto :goto_8b
+ 
+-    :sswitch_6a
++    :sswitch_6b
+     const-string v14, "dangalUHD"
+ 
+     invoke-virtual {v13, v14}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v13
+ 
+-    if-nez v13, :cond_73
++    if-nez v13, :cond_74
+ 
+     goto :goto_2f
+ 
+-    :cond_73
++    :cond_74
+     move v13, v8
+ 
+-    goto :goto_8a
++    goto :goto_8b
+ 
+-    :sswitch_75
++    :sswitch_76
+     const-string v14, "dangalFHD"
+ 
+     invoke-virtual {v13, v14}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v13
+ 
+-    if-nez v13, :cond_7e
++    if-nez v13, :cond_7f
+ 
+     goto :goto_2f
+ 
+-    :cond_7e
++    :cond_7f
+     move v13, v10
+ 
+-    goto :goto_8a
++    goto :goto_8b
+ 
+-    :sswitch_80
++    :sswitch_81
+     const-string v14, "dangal"
+ 
+     invoke-virtual {v13, v14}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v13
+ 
+-    if-nez v13, :cond_89
++    if-nez v13, :cond_8a
+ 
+     goto :goto_2f
+ 
+-    :cond_89
++    :cond_8a
+     move v13, v11
+ 
+-    :goto_8a
++    :goto_8b
+     packed-switch v13, :pswitch_data_8a8
+ 
+-    goto :goto_91
++    goto :goto_92
+ 
+-    :goto_8e
+-    :pswitch_8e
++    :goto_8f
++    :pswitch_8f
+     move v11, v10
+ 
+-    goto/16 :goto_878
++    goto/16 :goto_879
+ 
+-    :cond_91
+-    :goto_91
+-    if-gt v12, v1, :cond_9e
++    :cond_92
++    :goto_92
++    if-gt v12, v1, :cond_9f
+ 
+-    :try_start_93
++    :try_start_94
+     const-string v13, "HWEML"
+ 
+     sget-object v14, LXc/H;->b:Ljava/lang/String;
+@@ -463,18 +463,18 @@
+ 
+     move-result v13
+ 
+-    if-eqz v13, :cond_9e
++    if-eqz v13, :cond_9f
+ 
+-    goto :goto_8e
++    goto :goto_8f
+ 
+-    :cond_9e
+-    if-gt v12, v0, :cond_878
++    :cond_9f
++    if-gt v12, v0, :cond_879
+ 
+     sget-object v12, LXc/H;->b:Ljava/lang/String;
+ 
+     invoke-virtual {v12}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
+-    :try_end_a5
+-    .catchall {:try_start_93 .. :try_end_a5} :catchall_87d
++    :try_end_a6
++    .catchall {:try_start_94 .. :try_end_a6} :catchall_87e
+ 
+     invoke-virtual {v12}, Ljava/lang/String;->hashCode()I
+ 
+@@ -482,2254 +482,2254 @@
+ 
+     sparse-switch v13, :sswitch_data_8bc
+ 
+-    :goto_ac
++    :goto_ad
+     move v0, v9
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_af
++    :sswitch_b0
+     const-string v0, "HWWAS-H"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_b8
++    if-nez v0, :cond_b9
+ 
+-    goto :goto_ac
++    goto :goto_ad
+ 
+-    :cond_b8
++    :cond_b9
+     const/16 v0, 0x8b
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_bc
++    :sswitch_bd
+     const-string v0, "HWVNS-H"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_c5
++    if-nez v0, :cond_c6
+ 
+-    goto :goto_ac
++    goto :goto_ad
+ 
+-    :cond_c5
++    :cond_c6
+     const/16 v0, 0x8a
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_c9
++    :sswitch_ca
+     const-string v0, "ELUGA_Prim"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_d2
++    if-nez v0, :cond_d3
+ 
+-    goto :goto_ac
++    goto :goto_ad
+ 
+-    :cond_d2
++    :cond_d3
+     const/16 v0, 0x89
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_d6
++    :sswitch_d7
+     const-string v0, "ELUGA_Note"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_df
++    if-nez v0, :cond_e0
+ 
+-    goto :goto_ac
++    goto :goto_ad
+ 
+-    :cond_df
++    :cond_e0
+     const/16 v0, 0x88
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_e3
++    :sswitch_e4
+     const-string v0, "ASUS_X00AD_2"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_ec
++    if-nez v0, :cond_ed
+ 
+-    goto :goto_ac
++    goto :goto_ad
+ 
+-    :cond_ec
++    :cond_ed
+     const/16 v0, 0x87
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_f0
++    :sswitch_f1
+     const-string v0, "HWCAM-H"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_f9
++    if-nez v0, :cond_fa
+ 
+-    goto :goto_ac
++    goto :goto_ad
+ 
+-    :cond_f9
++    :cond_fa
+     const/16 v0, 0x86
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_fd
++    :sswitch_fe
+     const-string v0, "HWBLN-H"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_106
++    if-nez v0, :cond_107
+ 
+-    goto :goto_ac
++    goto :goto_ad
+ 
+-    :cond_106
++    :cond_107
+     const/16 v0, 0x85
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_10a
++    :sswitch_10b
+     const-string v0, "DM-01K"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_113
++    if-nez v0, :cond_114
+ 
+-    goto :goto_ac
++    goto :goto_ad
+ 
+-    :cond_113
++    :cond_114
+     const/16 v0, 0x84
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_117
++    :sswitch_118
+     const-string v0, "BRAVIA_ATV3_4K"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_120
++    if-nez v0, :cond_121
+ 
+-    goto :goto_ac
++    goto :goto_ad
+ 
+-    :cond_120
++    :cond_121
+     const/16 v0, 0x83
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_124
++    :sswitch_125
+     const-string v0, "Infinix-X572"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_12e
++    if-nez v0, :cond_12f
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_12e
++    :cond_12f
+     const/16 v0, 0x82
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_132
++    :sswitch_133
+     const-string v0, "PB2-670M"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_13c
++    if-nez v0, :cond_13d
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_13c
++    :cond_13d
+     const/16 v0, 0x81
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_140
++    :sswitch_141
+     const-string/jumbo v0, "santoni"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_14b
++    if-nez v0, :cond_14c
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_14b
++    :cond_14c
+     const/16 v0, 0x80
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_14f
++    :sswitch_150
+     const-string v0, "iball8735_9806"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_159
++    if-nez v0, :cond_15a
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_159
++    :cond_15a
+     const/16 v0, 0x7f
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_15d
++    :sswitch_15e
+     const-string v0, "CPH1715"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_167
++    if-nez v0, :cond_168
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_167
++    :cond_168
+     const/16 v0, 0x7e
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_16b
++    :sswitch_16c
+     const-string v0, "CPH1609"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_175
++    if-nez v0, :cond_176
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_175
++    :cond_176
+     const/16 v0, 0x7d
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_179
++    :sswitch_17a
+     const-string/jumbo v0, "woods_f"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_184
++    if-nez v0, :cond_185
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_184
++    :cond_185
+     const/16 v0, 0x7c
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_188
++    :sswitch_189
+     const-string v0, "htc_e56ml_dtul"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_192
++    if-nez v0, :cond_193
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_192
++    :cond_193
+     const/16 v0, 0x7b
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_196
++    :sswitch_197
+     const-string v0, "EverStar_S"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_1a0
++    if-nez v0, :cond_1a1
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_1a0
++    :cond_1a1
+     const/16 v0, 0x7a
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_1a4
++    :sswitch_1a5
+     const-string v0, "hwALE-H"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_1ae
++    if-nez v0, :cond_1af
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_1ae
++    :cond_1af
+     const/16 v0, 0x79
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_1b2
++    :sswitch_1b3
+     const-string v0, "itel_S41"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_1bc
++    if-nez v0, :cond_1bd
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_1bc
++    :cond_1bd
+     const/16 v0, 0x78
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_1c0
++    :sswitch_1c1
+     const-string v0, "LS-5017"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_1ca
++    if-nez v0, :cond_1cb
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_1ca
++    :cond_1cb
+     const/16 v0, 0x77
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_1ce
++    :sswitch_1cf
+     const-string/jumbo v0, "panell_d"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_1d9
++    if-nez v0, :cond_1da
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_1d9
++    :cond_1da
+     const/16 v0, 0x76
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_1dd
++    :sswitch_1de
+     const-string v0, "j2xlteins"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_1e7
++    if-nez v0, :cond_1e8
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_1e7
++    :cond_1e8
+     const/16 v0, 0x75
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_1eb
++    :sswitch_1ec
+     const-string v0, "A7000plus"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_1f5
++    if-nez v0, :cond_1f6
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_1f5
++    :cond_1f6
+     const/16 v0, 0x74
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_1f9
++    :sswitch_1fa
+     const-string v0, "manning"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_203
++    if-nez v0, :cond_204
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_203
++    :cond_204
+     const/16 v0, 0x73
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_207
++    :sswitch_208
+     const-string v0, "GIONEE_WBL7519"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_211
++    if-nez v0, :cond_212
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_211
++    :cond_212
+     const/16 v0, 0x72
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_215
++    :sswitch_216
+     const-string v0, "GIONEE_WBL7365"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_21f
++    if-nez v0, :cond_220
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_21f
++    :cond_220
+     const/16 v0, 0x71
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_223
++    :sswitch_224
+     const-string v0, "GIONEE_WBL5708"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_22d
++    if-nez v0, :cond_22e
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_22d
++    :cond_22e
+     const/16 v0, 0x70
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_231
++    :sswitch_232
+     const-string v0, "QM16XE_U"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_23b
++    if-nez v0, :cond_23c
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_23b
++    :cond_23c
+     const/16 v0, 0x6f
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_23f
++    :sswitch_240
+     const-string v0, "Pixi5-10_4G"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_249
++    if-nez v0, :cond_24a
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_249
++    :cond_24a
+     const/16 v0, 0x6e
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_24d
++    :sswitch_24e
+     const-string v0, "TB3-850M"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_257
++    if-nez v0, :cond_258
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_257
++    :cond_258
+     const/16 v0, 0x6d
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_25b
++    :sswitch_25c
+     const-string v0, "TB3-850F"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_265
++    if-nez v0, :cond_266
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_265
++    :cond_266
+     const/16 v0, 0x6c
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_269
++    :sswitch_26a
+     const-string v0, "TB3-730X"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_273
++    if-nez v0, :cond_274
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_273
++    :cond_274
+     const/16 v0, 0x6b
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_277
++    :sswitch_278
+     const-string v0, "TB3-730F"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_281
++    if-nez v0, :cond_282
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_281
++    :cond_282
+     const/16 v0, 0x6a
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_285
++    :sswitch_286
+     const-string v0, "A7020a48"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_28f
++    if-nez v0, :cond_290
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_28f
++    :cond_290
+     const/16 v0, 0x69
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_293
++    :sswitch_294
+     const-string v0, "A7010a48"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_29d
++    if-nez v0, :cond_29e
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_29d
++    :cond_29e
+     const/16 v0, 0x68
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_2a1
++    :sswitch_2a2
+     const-string v0, "griffin"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_2ab
++    if-nez v0, :cond_2ac
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_2ab
++    :cond_2ac
+     const/16 v0, 0x67
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_2af
++    :sswitch_2b0
+     const-string v0, "marino_f"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_2b9
++    if-nez v0, :cond_2ba
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_2b9
++    :cond_2ba
+     const/16 v0, 0x66
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_2bd
++    :sswitch_2be
+     const-string v0, "CPY83_I00"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_2c7
++    if-nez v0, :cond_2c8
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_2c7
++    :cond_2c8
+     const/16 v0, 0x65
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_2cb
++    :sswitch_2cc
+     const-string v0, "A2016a40"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_2d5
++    if-nez v0, :cond_2d6
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_2d5
++    :cond_2d6
+     const/16 v0, 0x64
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_2d9
++    :sswitch_2da
+     const-string v0, "le_x6"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_2e3
++    if-nez v0, :cond_2e4
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_2e3
++    :cond_2e4
+     const/16 v0, 0x63
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_2e7
++    :sswitch_2e8
+     const-string v0, "l5460"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_2f1
++    if-nez v0, :cond_2f2
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_2f1
++    :cond_2f2
+     const/16 v0, 0x62
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_2f5
++    :sswitch_2f6
+     const-string v0, "i9031"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_2ff
++    if-nez v0, :cond_300
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_2ff
++    :cond_300
+     const/16 v0, 0x61
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_303
++    :sswitch_304
+     const-string v0, "X3_HK"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_30d
++    if-nez v0, :cond_30e
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_30d
++    :cond_30e
+     const/16 v0, 0x60
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_311
++    :sswitch_312
+     const-string v0, "V23GB"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_31b
++    if-nez v0, :cond_31c
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_31b
++    :cond_31c
+     const/16 v0, 0x5f
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_31f
++    :sswitch_320
+     const-string v0, "Q4310"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_329
++    if-nez v0, :cond_32a
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_329
++    :cond_32a
+     const/16 v0, 0x5e
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_32d
++    :sswitch_32e
+     const-string v0, "Q4260"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_337
++    if-nez v0, :cond_338
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_337
++    :cond_338
+     const/16 v0, 0x5d
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_33b
++    :sswitch_33c
+     const-string v0, "PRO7S"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_345
++    if-nez v0, :cond_346
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_345
++    :cond_346
+     const/16 v0, 0x5c
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_349
++    :sswitch_34a
+     const-string v0, "F3311"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_353
++    if-nez v0, :cond_354
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_353
++    :cond_354
+     const/16 v0, 0x5b
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_357
++    :sswitch_358
+     const-string v0, "F3215"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_361
++    if-nez v0, :cond_362
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_361
++    :cond_362
+     const/16 v0, 0x5a
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_365
++    :sswitch_366
+     const-string v0, "F3213"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_36f
++    if-nez v0, :cond_370
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_36f
++    :cond_370
+     const/16 v0, 0x59
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_373
++    :sswitch_374
+     const-string v0, "F3211"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_37d
++    if-nez v0, :cond_37e
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_37d
++    :cond_37e
+     const/16 v0, 0x58
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_381
++    :sswitch_382
+     const-string v0, "F3116"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_38b
++    if-nez v0, :cond_38c
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_38b
++    :cond_38c
+     const/16 v0, 0x57
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_38f
++    :sswitch_390
+     const-string v0, "F3113"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_399
++    if-nez v0, :cond_39a
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_399
++    :cond_39a
+     const/16 v0, 0x56
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_39d
++    :sswitch_39e
+     const-string v0, "F3111"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_3a7
++    if-nez v0, :cond_3a8
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_3a7
++    :cond_3a8
+     const/16 v0, 0x55
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_3ab
++    :sswitch_3ac
+     const-string v0, "E5643"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_3b5
++    if-nez v0, :cond_3b6
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_3b5
++    :cond_3b6
+     const/16 v0, 0x54
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_3b9
++    :sswitch_3ba
+     const-string v0, "A1601"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_3c3
++    if-nez v0, :cond_3c4
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_3c3
++    :cond_3c4
+     const/16 v0, 0x53
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_3c7
++    :sswitch_3c8
+     const-string v0, "Aura_Note_2"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_3d1
++    if-nez v0, :cond_3d2
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_3d1
++    :cond_3d2
+     const/16 v0, 0x52
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_3d5
++    :sswitch_3d6
+     const-string v0, "602LV"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_3df
++    if-nez v0, :cond_3e0
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_3df
++    :cond_3e0
+     const/16 v0, 0x51
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_3e3
++    :sswitch_3e4
+     const-string v0, "601LV"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_3ed
++    if-nez v0, :cond_3ee
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_3ed
++    :cond_3ee
+     const/16 v0, 0x50
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_3f1
++    :sswitch_3f2
+     const-string v0, "MEIZU_M5"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_3fb
++    if-nez v0, :cond_3fc
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_3fb
++    :cond_3fc
+     const/16 v0, 0x4f
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_3ff
++    :sswitch_400
+     const-string/jumbo v0, "p212"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_40a
++    if-nez v0, :cond_40b
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_40a
++    :cond_40b
+     const/16 v0, 0x4e
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_40e
++    :sswitch_40f
+     const-string v0, "mido"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_418
++    if-nez v0, :cond_419
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_418
++    :cond_419
+     const/16 v0, 0x4d
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_41c
++    :sswitch_41d
+     const-string v0, "kate"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_426
++    if-nez v0, :cond_427
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_426
++    :cond_427
+     const/16 v0, 0x4c
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_42a
++    :sswitch_42b
+     const-string v0, "fugu"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_434
++    if-nez v0, :cond_435
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_434
++    :cond_435
+     const/16 v0, 0x4b
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_438
++    :sswitch_439
+     const-string v0, "XE2X"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_442
++    if-nez v0, :cond_443
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_442
++    :cond_443
+     const/16 v0, 0x4a
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_446
++    :sswitch_447
+     const-string v0, "Q427"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_450
++    if-nez v0, :cond_451
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_450
++    :cond_451
+     const/16 v0, 0x49
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_454
++    :sswitch_455
+     const-string v0, "Q350"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_45e
++    if-nez v0, :cond_45f
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_45e
++    :cond_45f
+     const/16 v0, 0x48
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_462
++    :sswitch_463
+     const-string v0, "P681"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_46c
++    if-nez v0, :cond_46d
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_46c
++    :cond_46d
+     const/16 v0, 0x47
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_470
++    :sswitch_471
+     const-string v0, "F04J"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_47a
++    if-nez v0, :cond_47b
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_47a
++    :cond_47b
+     const/16 v0, 0x46
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_47e
++    :sswitch_47f
+     const-string v0, "F04H"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_488
++    if-nez v0, :cond_489
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_488
++    :cond_489
+     const/16 v0, 0x45
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_48c
++    :sswitch_48d
+     const-string v0, "F03H"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_496
++    if-nez v0, :cond_497
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_496
++    :cond_497
+     const/16 v0, 0x44
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_49a
++    :sswitch_49b
+     const-string v0, "F02H"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_4a4
++    if-nez v0, :cond_4a5
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_4a4
++    :cond_4a5
+     const/16 v0, 0x43
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_4a8
++    :sswitch_4a9
+     const-string v0, "F01J"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_4b2
++    if-nez v0, :cond_4b3
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_4b2
++    :cond_4b3
+     const/16 v0, 0x42
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_4b6
++    :sswitch_4b7
+     const-string v0, "F01H"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_4c0
++    if-nez v0, :cond_4c1
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_4c0
++    :cond_4c1
+     const/16 v0, 0x41
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_4c4
++    :sswitch_4c5
+     const-string v0, "1714"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_4ce
++    if-nez v0, :cond_4cf
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_4ce
++    :cond_4cf
+     const/16 v0, 0x40
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_4d2
++    :sswitch_4d3
+     const-string v0, "1713"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_4dc
++    if-nez v0, :cond_4dd
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_4dc
++    :cond_4dd
+     const/16 v0, 0x3f
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_4e0
++    :sswitch_4e1
+     const-string v0, "1601"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_4ea
++    if-nez v0, :cond_4eb
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_4ea
++    :cond_4eb
+     const/16 v0, 0x3e
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_4ee
++    :sswitch_4ef
+     const-string v0, "flo"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_4f8
++    if-nez v0, :cond_4f9
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_4f8
++    :cond_4f9
+     const/16 v0, 0x3d
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_4fc
++    :sswitch_4fd
+     const-string v0, "deb"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_506
++    if-nez v0, :cond_507
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_506
++    :cond_507
+     const/16 v0, 0x3c
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_50a
++    :sswitch_50b
+     const-string v0, "cv3"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_514
++    if-nez v0, :cond_515
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_514
++    :cond_515
+     const/16 v0, 0x3b
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_518
++    :sswitch_519
+     const-string v0, "cv1"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_522
++    if-nez v0, :cond_523
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_522
++    :cond_523
+     const/16 v0, 0x3a
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_526
++    :sswitch_527
+     const-string v0, "Z80"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_530
++    if-nez v0, :cond_531
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_530
++    :cond_531
+     const/16 v0, 0x39
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_534
++    :sswitch_535
+     const-string v0, "QX1"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_53e
++    if-nez v0, :cond_53f
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_53e
++    :cond_53f
+     const/16 v0, 0x38
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_542
++    :sswitch_543
+     const-string v0, "PLE"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_54c
++    if-nez v0, :cond_54d
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_54c
++    :cond_54d
+     const/16 v0, 0x37
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_550
++    :sswitch_551
+     const-string v0, "P85"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_55a
++    if-nez v0, :cond_55b
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_55a
++    :cond_55b
+     const/16 v0, 0x36
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_55e
++    :sswitch_55f
+     const-string v0, "MX6"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_568
++    if-nez v0, :cond_569
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_568
++    :cond_569
+     const/16 v0, 0x35
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_56c
++    :sswitch_56d
+     const-string v0, "M5c"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_576
++    if-nez v0, :cond_577
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_576
++    :cond_577
+     const/16 v0, 0x34
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_57a
++    :sswitch_57b
+     const-string v0, "M04"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_584
++    if-nez v0, :cond_585
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_584
++    :cond_585
+     const/16 v0, 0x33
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_588
++    :sswitch_589
+     const-string v0, "JGZ"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_592
++    if-nez v0, :cond_593
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_592
++    :cond_593
+     const/16 v0, 0x32
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_596
++    :sswitch_597
+     const-string v0, "mh"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_5a0
++    if-nez v0, :cond_5a1
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_5a0
++    :cond_5a1
+     const/16 v0, 0x31
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_5a4
++    :sswitch_5a5
+     const-string v0, "b5"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_5ae
++    if-nez v0, :cond_5af
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_5ae
++    :cond_5af
+     const/16 v0, 0x30
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_5b2
++    :sswitch_5b3
+     const-string v0, "V5"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_5bc
++    if-nez v0, :cond_5bd
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_5bc
++    :cond_5bd
+     const/16 v0, 0x2f
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_5c0
++    :sswitch_5c1
+     const-string v0, "V1"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_5ca
++    if-nez v0, :cond_5cb
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_5ca
++    :cond_5cb
+     const/16 v0, 0x2e
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_5ce
++    :sswitch_5cf
+     const-string v0, "Q5"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_5d8
++    if-nez v0, :cond_5d9
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_5d8
++    :cond_5d9
+     const/16 v0, 0x2d
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_5dc
++    :sswitch_5dd
+     const-string v0, "C1"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_5e6
++    if-nez v0, :cond_5e7
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_5e6
++    :cond_5e7
+     const/16 v0, 0x2c
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_5ea
++    :sswitch_5eb
+     const-string/jumbo v0, "woods_fn"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_5f5
++    if-nez v0, :cond_5f6
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_5f5
++    :cond_5f6
+     const/16 v0, 0x2b
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_5f9
++    :sswitch_5fa
+     const-string v0, "ELUGA_A3_Pro"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_603
++    if-nez v0, :cond_604
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_603
++    :cond_604
+     const/16 v0, 0x2a
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_607
++    :sswitch_608
+     const-string v0, "Z12_PRO"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_611
++    if-nez v0, :cond_612
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_611
++    :cond_612
+     const/16 v0, 0x29
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_615
++    :sswitch_616
+     const-string v0, "BLACK-1X"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_61f
++    if-nez v0, :cond_620
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_61f
++    :cond_620
+     const/16 v0, 0x28
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_623
++    :sswitch_624
+     const-string/jumbo v0, "taido_row"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_62e
++    if-nez v0, :cond_62f
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_62e
++    :cond_62f
+     const/16 v0, 0x27
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_632
++    :sswitch_633
+     const-string v0, "Pixi4-7_3G"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_63c
++    if-nez v0, :cond_63d
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_63c
++    :cond_63d
+     const/16 v0, 0x26
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_640
++    :sswitch_641
+     const-string v0, "GIONEE_GBL7360"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_64a
++    if-nez v0, :cond_64b
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_64a
++    :cond_64b
+     const/16 v0, 0x25
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_64e
++    :sswitch_64f
+     const-string v0, "GiONEE_CBL7513"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_658
++    if-nez v0, :cond_659
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_658
++    :cond_659
+     const/16 v0, 0x24
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_65c
++    :sswitch_65d
+     const-string v0, "OnePlus5T"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_666
++    if-nez v0, :cond_667
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_666
++    :cond_667
+     const/16 v0, 0x23
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_66a
++    :sswitch_66b
+     const-string/jumbo v0, "whyred"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_675
++    if-nez v0, :cond_676
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_675
++    :cond_676
+     const/16 v0, 0x22
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_679
++    :sswitch_67a
+     const-string/jumbo v0, "watson"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_684
++    if-nez v0, :cond_685
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_684
++    :cond_685
+     const/16 v0, 0x21
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_688
++    :sswitch_689
+     const-string v0, "SVP-DTV15"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_692
++    if-nez v0, :cond_693
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_692
++    :cond_693
+     const/16 v0, 0x20
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_696
++    :sswitch_697
+     const-string v0, "A7000-a"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_6a0
++    if-nez v0, :cond_6a1
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_6a0
++    :cond_6a1
+     const/16 v0, 0x1f
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_6a4
++    :sswitch_6a5
+     const-string v0, "nicklaus_f"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_6ae
++    if-nez v0, :cond_6af
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_6ae
++    :cond_6af
+     const/16 v0, 0x1e
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_6b2
++    :sswitch_6b3
+     const-string/jumbo v0, "tcl_eu"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_6bd
++    if-nez v0, :cond_6be
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_6bd
++    :cond_6be
+     const/16 v0, 0x1d
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_6c1
++    :sswitch_6c2
+     const-string v0, "ELUGA_Ray_X"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_6cb
++    if-nez v0, :cond_6cc
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_6cb
++    :cond_6cc
+     move v0, v7
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_6ce
++    :sswitch_6cf
+     const-string/jumbo v0, "s905x018"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_6d9
++    if-nez v0, :cond_6da
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_6d9
++    :cond_6da
+     move v0, v1
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_6dc
++    :sswitch_6dd
+     const-string v1, "A10-70L"
+ 
+     invoke-virtual {v12, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v1
+ 
+-    if-nez v1, :cond_846
++    if-nez v1, :cond_847
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :sswitch_6e6
++    :sswitch_6e7
+     const-string v0, "A10-70F"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_6f0
++    if-nez v0, :cond_6f1
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_6f0
++    :cond_6f1
+     const/16 v0, 0x19
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_6f4
++    :sswitch_6f5
+     const-string v0, "namath"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_6fe
++    if-nez v0, :cond_6ff
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_6fe
++    :cond_6ff
+     const/16 v0, 0x18
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_702
++    :sswitch_703
+     const-string v0, "Slate_Pro"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_70c
++    if-nez v0, :cond_70d
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_70c
++    :cond_70d
+     const/16 v0, 0x17
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_710
++    :sswitch_711
+     const-string v0, "iris60"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_71a
++    if-nez v0, :cond_71b
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_71a
++    :cond_71b
+     const/16 v0, 0x16
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_71e
++    :sswitch_71f
+     const-string v0, "BRAVIA_ATV2"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_728
++    if-nez v0, :cond_729
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_728
++    :cond_729
+     const/16 v0, 0x15
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_72c
++    :sswitch_72d
+     const-string v0, "GiONEE_GBL7319"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_736
++    if-nez v0, :cond_737
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_736
++    :cond_737
+     const/16 v0, 0x14
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_73a
++    :sswitch_73b
+     const-string/jumbo v0, "panell_dt"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_745
++    if-nez v0, :cond_746
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_745
++    :cond_746
+     const/16 v0, 0x13
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_749
++    :sswitch_74a
+     const-string/jumbo v0, "panell_ds"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_754
++    if-nez v0, :cond_755
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_754
++    :cond_755
+     const/16 v0, 0x12
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_758
++    :sswitch_759
+     const-string/jumbo v0, "panell_dl"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_763
++    if-nez v0, :cond_764
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_763
++    :cond_764
+     const/16 v0, 0x11
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_767
++    :sswitch_768
+     const-string/jumbo v0, "vernee_M5"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_772
++    if-nez v0, :cond_773
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_772
++    :cond_773
+     const/16 v0, 0x10
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_776
++    :sswitch_777
+     const-string/jumbo v0, "pacificrim"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_781
++    if-nez v0, :cond_782
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_781
++    :cond_782
+     const/16 v0, 0xf
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_785
++    :sswitch_786
+     const-string v0, "Phantom6"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_78f
++    if-nez v0, :cond_790
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_78f
++    :cond_790
+     const/16 v0, 0xe
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_793
++    :sswitch_794
+     const-string v0, "ComioS1"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_79d
++    if-nez v0, :cond_79e
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_79d
++    :cond_79e
+     const/16 v0, 0xd
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_7a1
++    :sswitch_7a2
+     const-string v0, "XT1663"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_7ab
++    if-nez v0, :cond_7ac
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_7ab
++    :cond_7ac
+     const/16 v0, 0xc
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_7af
++    :sswitch_7b0
+     const-string v0, "RAIJIN"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_7b9
++    if-nez v0, :cond_7ba
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_7b9
++    :cond_7ba
+     const/16 v0, 0xb
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_7bd
++    :sswitch_7be
+     const-string v0, "AquaPowerM"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_7c7
++    if-nez v0, :cond_7c8
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_7c7
++    :cond_7c8
+     const/16 v0, 0xa
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_7cb
++    :sswitch_7cc
+     const-string v0, "PGN611"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_7d5
++    if-nez v0, :cond_7d6
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_7d5
++    :cond_7d6
+     const/16 v0, 0x9
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_7d9
++    :sswitch_7da
+     const-string v0, "PGN610"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_7e3
++    if-nez v0, :cond_7e4
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_7e3
++    :cond_7e4
+     const/16 v0, 0x8
+ 
+-    goto/16 :goto_846
++    goto/16 :goto_847
+ 
+-    :sswitch_7e7
++    :sswitch_7e8
+     const-string v0, "PGN528"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_7f1
++    if-nez v0, :cond_7f2
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_7f1
++    :cond_7f2
+     move v0, v2
+ 
+-    goto :goto_846
++    goto :goto_847
+ 
+-    :sswitch_7f3
++    :sswitch_7f4
+     const-string v0, "NX573J"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_7fd
++    if-nez v0, :cond_7fe
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_7fd
++    :cond_7fe
+     move v0, v3
+ 
+-    goto :goto_846
++    goto :goto_847
+ 
+-    :sswitch_7ff
++    :sswitch_800
+     const-string v0, "NX541J"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_809
++    if-nez v0, :cond_80a
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_809
++    :cond_80a
+     move v0, v4
+ 
+-    goto :goto_846
++    goto :goto_847
+ 
+-    :sswitch_80b
++    :sswitch_80c
+     const-string v0, "CP8676_I02"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_815
++    if-nez v0, :cond_816
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_815
++    :cond_816
+     move v0, v5
+ 
+-    goto :goto_846
++    goto :goto_847
+ 
+-    :sswitch_817
++    :sswitch_818
+     const-string v0, "K50a40"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_821
++    if-nez v0, :cond_822
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_821
++    :cond_822
+     move v0, v6
+ 
+-    goto :goto_846
++    goto :goto_847
+ 
+-    :sswitch_823
++    :sswitch_824
+     const-string v0, "GIONEE_SWW1631"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_82d
++    if-nez v0, :cond_82e
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_82d
++    :cond_82e
+     move v0, v8
+ 
+-    goto :goto_846
++    goto :goto_847
+ 
+-    :sswitch_82f
++    :sswitch_830
+     const-string v0, "GIONEE_SWW1627"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_839
++    if-nez v0, :cond_83a
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_839
++    :cond_83a
+     move v0, v10
+ 
+-    goto :goto_846
++    goto :goto_847
+ 
+-    :sswitch_83b
++    :sswitch_83c
+     const-string v0, "GIONEE_SWW1609"
+ 
+     invoke-virtual {v12, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_845
++    if-nez v0, :cond_846
+ 
+-    goto/16 :goto_ac
++    goto/16 :goto_ad
+ 
+-    :cond_845
++    :cond_846
+     move v0, v11
+ 
+-    :cond_846
+-    :goto_846
++    :cond_847
++    :goto_847
+     packed-switch v0, :pswitch_data_aee
+ 
+-    :try_start_849
++    :try_start_84a
+     sget-object v0, LXc/H;->d:Ljava/lang/String;
+ 
+     invoke-virtual {v0}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
+-    :try_end_84e
+-    .catchall {:try_start_849 .. :try_end_84e} :catchall_87d
++    :try_end_84f
++    .catchall {:try_start_84a .. :try_end_84f} :catchall_87e
+ 
+     invoke-virtual {v0}, Ljava/lang/String;->hashCode()I
+ 
+@@ -2737,414 +2737,412 @@
+ 
+     sparse-switch v1, :sswitch_data_c0a
+ 
+-    :goto_855
++    :goto_856
+     move v8, v9
+ 
+-    goto :goto_875
++    goto :goto_876
+ 
+-    :sswitch_857
++    :sswitch_858
+     const-string v1, "AFTN"
+ 
+     invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_875
++    if-nez v0, :cond_876
+ 
+-    goto :goto_855
++    goto :goto_856
+ 
+-    :sswitch_860
++    :sswitch_861
+     const-string v1, "AFTA"
+ 
+     invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_869
++    if-nez v0, :cond_86a
+ 
+-    goto :goto_855
++    goto :goto_856
+ 
+-    :cond_869
++    :cond_86a
+     move v8, v10
+ 
+-    goto :goto_875
++    goto :goto_876
+ 
+-    :sswitch_86b
++    :sswitch_86c
+     const-string v1, "JSN-L21"
+ 
+     invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_874
++    if-nez v0, :cond_875
+ 
+-    goto :goto_855
++    goto :goto_856
+ 
+-    :cond_874
++    :cond_875
+     move v8, v11
+ 
+-    :cond_875
+-    :goto_875
++    :cond_876
++    :goto_876
+     packed-switch v8, :pswitch_data_c18
+ 
+-    :cond_878
+-    :goto_878
+-    :try_start_878
++    :cond_879
++    :goto_879
++    :try_start_879
+     sput-boolean v11, LYc/g;->D1:Z
+ 
+     sput-boolean v10, LYc/g;->C1:Z
+ 
+-    goto :goto_87f
++    goto :goto_880
+ 
+-    :catchall_87d
++    :catchall_87e
+     move-exception v0
+ 
+-    goto :goto_883
++    goto :goto_884
+ 
+-    :cond_87f
+-    :goto_87f
++    :cond_880
++    :goto_880
+     monitor-exit p0
+-    :try_end_880
+-    .catchall {:try_start_878 .. :try_end_880} :catchall_87d
++    :try_end_881
++    .catchall {:try_start_879 .. :try_end_881} :catchall_87e
+ 
+     sget-boolean p0, LYc/g;->D1:Z
+ 
+     return p0
+ 
+-    :goto_883
+-    :try_start_883
++    :goto_884
++    :try_start_884
+     monitor-exit p0
+-    :try_end_884
+-    .catchall {:try_start_883 .. :try_end_884} :catchall_87d
++    :try_end_885
++    .catchall {:try_start_884 .. :try_end_885} :catchall_87e
+ 
+     throw v0
+ 
+-    nop
+-
+     :sswitch_data_886
+     .sparse-switch
+-        -0x4fd0ea5f -> :sswitch_80
+-        -0x48b8f57f -> :sswitch_75
+-        -0x48b8bd30 -> :sswitch_6a
+-        -0x3c588c8a -> :sswitch_5e
+-        -0x2d5172e2 -> :sswitch_53
+-        -0x3de1850 -> :sswitch_48
++        -0x4fd0ea5f -> :sswitch_81
++        -0x48b8f57f -> :sswitch_76
++        -0x48b8bd30 -> :sswitch_6b
++        -0x3c588c8a -> :sswitch_5f
++        -0x2d5172e2 -> :sswitch_54
++        -0x3de1850 -> :sswitch_49
+         0x341e81 -> :sswitch_3d
+         0x31316ffa -> :sswitch_32
+     .end sparse-switch
+ 
+     :pswitch_data_8a8
+     .packed-switch 0x0
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
+     .end packed-switch
+ 
+     :sswitch_data_8bc
+     .sparse-switch
+-        -0x7fd6c3bd -> :sswitch_83b
+-        -0x7fd6c381 -> :sswitch_82f
+-        -0x7fd6c368 -> :sswitch_823
+-        -0x7d026749 -> :sswitch_817
+-        -0x78929d6a -> :sswitch_80b
+-        -0x75f50a1e -> :sswitch_7ff
+-        -0x75f4fe9d -> :sswitch_7f3
+-        -0x736f875c -> :sswitch_7e7
+-        -0x736f83c2 -> :sswitch_7d9
+-        -0x736f83c1 -> :sswitch_7cb
+-        -0x7327ce1c -> :sswitch_7bd
+-        -0x705c574b -> :sswitch_7af
+-        -0x651ebb62 -> :sswitch_7a1
+-        -0x6423293b -> :sswitch_793
+-        -0x604f5117 -> :sswitch_785
+-        -0x5f691e13 -> :sswitch_776
+-        -0x5ca40cc4 -> :sswitch_767
+-        -0x58520ec1 -> :sswitch_758
+-        -0x58520eba -> :sswitch_749
+-        -0x58520eb9 -> :sswitch_73a
+-        -0x4eaed329 -> :sswitch_72c
+-        -0x4892fb4f -> :sswitch_71e
+-        -0x465b3df3 -> :sswitch_710
+-        -0x43e6c939 -> :sswitch_702
+-        -0x3ec0fcc5 -> :sswitch_6f4
+-        -0x3b33cca0 -> :sswitch_6e6
+-        -0x3b33cc9a -> :sswitch_6dc
+-        -0x398ae3f6 -> :sswitch_6ce
+-        -0x391f0fb4 -> :sswitch_6c1
+-        -0x346837ae -> :sswitch_6b2
+-        -0x323788e3 -> :sswitch_6a4
+-        -0x30f57652 -> :sswitch_696
+-        -0x2f88a116 -> :sswitch_688
+-        -0x2f61ed98 -> :sswitch_679
+-        -0x2efd0837 -> :sswitch_66a
+-        -0x2e9e9441 -> :sswitch_65c
+-        -0x2247b8b1 -> :sswitch_64e
+-        -0x1f0fa2b7 -> :sswitch_640
+-        -0x19af3b41 -> :sswitch_632
+-        -0x114fad3e -> :sswitch_623
+-        -0x10dae90b -> :sswitch_615
+-        -0x1084b7b7 -> :sswitch_607
+-        -0xa5988e9 -> :sswitch_5f9
+-        -0x35f9fbf -> :sswitch_5ea
+-        0x84e -> :sswitch_5dc
+-        0xa04 -> :sswitch_5ce
+-        0xa9b -> :sswitch_5c0
+-        0xa9f -> :sswitch_5b2
+-        0xc13 -> :sswitch_5a4
+-        0xd9b -> :sswitch_596
+-        0x11ebd -> :sswitch_588
+-        0x12711 -> :sswitch_57a
+-        0x127db -> :sswitch_56c
+-        0x12beb -> :sswitch_55e
+-        0x1334d -> :sswitch_550
+-        0x135c9 -> :sswitch_542
+-        0x13aea -> :sswitch_534
+-        0x158d2 -> :sswitch_526
+-        0x1821e -> :sswitch_518
+-        0x18220 -> :sswitch_50a
+-        0x18401 -> :sswitch_4fc
+-        0x18c69 -> :sswitch_4ee
+-        0x1716e6 -> :sswitch_4e0
+-        0x171ac8 -> :sswitch_4d2
+-        0x171ac9 -> :sswitch_4c4
+-        0x208c61 -> :sswitch_4b6
+-        0x208c63 -> :sswitch_4a8
+-        0x208c80 -> :sswitch_49a
+-        0x208c9f -> :sswitch_48c
+-        0x208cbe -> :sswitch_47e
+-        0x208cc0 -> :sswitch_470
+-        0x252f5f -> :sswitch_462
+-        0x25981d -> :sswitch_454
+-        0x259b88 -> :sswitch_446
+-        0x290a13 -> :sswitch_438
+-        0x3021fd -> :sswitch_42a
+-        0x321e47 -> :sswitch_41c
+-        0x332327 -> :sswitch_40e
+-        0x33ab63 -> :sswitch_3ff
+-        0x27691fb -> :sswitch_3f1
+-        0x30f8881 -> :sswitch_3e3
+-        0x30f8c42 -> :sswitch_3d5
+-        0x349f581 -> :sswitch_3c7
+-        0x3ab0ea7 -> :sswitch_3b9
+-        0x3e53ea5 -> :sswitch_3ab
+-        0x3f25a44 -> :sswitch_39d
+-        0x3f25a46 -> :sswitch_38f
+-        0x3f25a49 -> :sswitch_381
+-        0x3f25e05 -> :sswitch_373
+-        0x3f25e07 -> :sswitch_365
+-        0x3f25e09 -> :sswitch_357
+-        0x3f261c6 -> :sswitch_349
+-        0x48dce49 -> :sswitch_33b
+-        0x48dd589 -> :sswitch_32d
+-        0x48dd8af -> :sswitch_31f
+-        0x4d36832 -> :sswitch_311
+-        0x4f0b0e7 -> :sswitch_303
+-        0x5e2479e -> :sswitch_2f5
+-        0x60acc05 -> :sswitch_2e7
+-        0x6214744 -> :sswitch_2d9
+-        0x9d91379 -> :sswitch_2cb
+-        0xadc0551 -> :sswitch_2bd
+-        0xea056b3 -> :sswitch_2af
+-        0x1121dbc3 -> :sswitch_2a1
+-        0x1255818c -> :sswitch_293
+-        0x1263990d -> :sswitch_285
+-        0x12d90f3a -> :sswitch_277
+-        0x12d90f4c -> :sswitch_269
+-        0x12d98b1b -> :sswitch_25b
+-        0x12d98b22 -> :sswitch_24d
+-        0x1844c711 -> :sswitch_23f
+-        0x1e3e8044 -> :sswitch_231
+-        0x2f5336ed -> :sswitch_223
+-        0x2f54115e -> :sswitch_215
+-        0x2f541849 -> :sswitch_207
+-        0x31cf010e -> :sswitch_1f9
+-        0x36ad82f4 -> :sswitch_1eb
+-        0x391a0b61 -> :sswitch_1dd
+-        0x3f3728cd -> :sswitch_1ce
+-        0x448ec687 -> :sswitch_1c0
+-        0x46260f63 -> :sswitch_1b2
+-        0x4c505106 -> :sswitch_1a4
+-        0x4de67084 -> :sswitch_196
+-        0x506ac5a9 -> :sswitch_188
+-        0x5abad9cd -> :sswitch_179
+-        0x64d2e6e9 -> :sswitch_16b
+-        0x64d2eac5 -> :sswitch_15d
+-        0x65e4085b -> :sswitch_14f
+-        0x6f373556 -> :sswitch_140
+-        0x719f1dcb -> :sswitch_132
+-        0x75d9a0f0 -> :sswitch_124
+-        0x7796d144 -> :sswitch_117
+-        0x785bcb26 -> :sswitch_10a
+-        0x78fc0e50 -> :sswitch_fd
+-        0x790521fb -> :sswitch_f0
+-        0x7933207f -> :sswitch_e3
+-        0x7a05a409 -> :sswitch_d6
+-        0x7a0696bd -> :sswitch_c9
+-        0x7a16dfe7 -> :sswitch_bc
+-        0x7a1f0e95 -> :sswitch_af
++        -0x7fd6c3bd -> :sswitch_83c
++        -0x7fd6c381 -> :sswitch_830
++        -0x7fd6c368 -> :sswitch_824
++        -0x7d026749 -> :sswitch_818
++        -0x78929d6a -> :sswitch_80c
++        -0x75f50a1e -> :sswitch_800
++        -0x75f4fe9d -> :sswitch_7f4
++        -0x736f875c -> :sswitch_7e8
++        -0x736f83c2 -> :sswitch_7da
++        -0x736f83c1 -> :sswitch_7cc
++        -0x7327ce1c -> :sswitch_7be
++        -0x705c574b -> :sswitch_7b0
++        -0x651ebb62 -> :sswitch_7a2
++        -0x6423293b -> :sswitch_794
++        -0x604f5117 -> :sswitch_786
++        -0x5f691e13 -> :sswitch_777
++        -0x5ca40cc4 -> :sswitch_768
++        -0x58520ec1 -> :sswitch_759
++        -0x58520eba -> :sswitch_74a
++        -0x58520eb9 -> :sswitch_73b
++        -0x4eaed329 -> :sswitch_72d
++        -0x4892fb4f -> :sswitch_71f
++        -0x465b3df3 -> :sswitch_711
++        -0x43e6c939 -> :sswitch_703
++        -0x3ec0fcc5 -> :sswitch_6f5
++        -0x3b33cca0 -> :sswitch_6e7
++        -0x3b33cc9a -> :sswitch_6dd
++        -0x398ae3f6 -> :sswitch_6cf
++        -0x391f0fb4 -> :sswitch_6c2
++        -0x346837ae -> :sswitch_6b3
++        -0x323788e3 -> :sswitch_6a5
++        -0x30f57652 -> :sswitch_697
++        -0x2f88a116 -> :sswitch_689
++        -0x2f61ed98 -> :sswitch_67a
++        -0x2efd0837 -> :sswitch_66b
++        -0x2e9e9441 -> :sswitch_65d
++        -0x2247b8b1 -> :sswitch_64f
++        -0x1f0fa2b7 -> :sswitch_641
++        -0x19af3b41 -> :sswitch_633
++        -0x114fad3e -> :sswitch_624
++        -0x10dae90b -> :sswitch_616
++        -0x1084b7b7 -> :sswitch_608
++        -0xa5988e9 -> :sswitch_5fa
++        -0x35f9fbf -> :sswitch_5eb
++        0x84e -> :sswitch_5dd
++        0xa04 -> :sswitch_5cf
++        0xa9b -> :sswitch_5c1
++        0xa9f -> :sswitch_5b3
++        0xc13 -> :sswitch_5a5
++        0xd9b -> :sswitch_597
++        0x11ebd -> :sswitch_589
++        0x12711 -> :sswitch_57b
++        0x127db -> :sswitch_56d
++        0x12beb -> :sswitch_55f
++        0x1334d -> :sswitch_551
++        0x135c9 -> :sswitch_543
++        0x13aea -> :sswitch_535
++        0x158d2 -> :sswitch_527
++        0x1821e -> :sswitch_519
++        0x18220 -> :sswitch_50b
++        0x18401 -> :sswitch_4fd
++        0x18c69 -> :sswitch_4ef
++        0x1716e6 -> :sswitch_4e1
++        0x171ac8 -> :sswitch_4d3
++        0x171ac9 -> :sswitch_4c5
++        0x208c61 -> :sswitch_4b7
++        0x208c63 -> :sswitch_4a9
++        0x208c80 -> :sswitch_49b
++        0x208c9f -> :sswitch_48d
++        0x208cbe -> :sswitch_47f
++        0x208cc0 -> :sswitch_471
++        0x252f5f -> :sswitch_463
++        0x25981d -> :sswitch_455
++        0x259b88 -> :sswitch_447
++        0x290a13 -> :sswitch_439
++        0x3021fd -> :sswitch_42b
++        0x321e47 -> :sswitch_41d
++        0x332327 -> :sswitch_40f
++        0x33ab63 -> :sswitch_400
++        0x27691fb -> :sswitch_3f2
++        0x30f8881 -> :sswitch_3e4
++        0x30f8c42 -> :sswitch_3d6
++        0x349f581 -> :sswitch_3c8
++        0x3ab0ea7 -> :sswitch_3ba
++        0x3e53ea5 -> :sswitch_3ac
++        0x3f25a44 -> :sswitch_39e
++        0x3f25a46 -> :sswitch_390
++        0x3f25a49 -> :sswitch_382
++        0x3f25e05 -> :sswitch_374
++        0x3f25e07 -> :sswitch_366
++        0x3f25e09 -> :sswitch_358
++        0x3f261c6 -> :sswitch_34a
++        0x48dce49 -> :sswitch_33c
++        0x48dd589 -> :sswitch_32e
++        0x48dd8af -> :sswitch_320
++        0x4d36832 -> :sswitch_312
++        0x4f0b0e7 -> :sswitch_304
++        0x5e2479e -> :sswitch_2f6
++        0x60acc05 -> :sswitch_2e8
++        0x6214744 -> :sswitch_2da
++        0x9d91379 -> :sswitch_2cc
++        0xadc0551 -> :sswitch_2be
++        0xea056b3 -> :sswitch_2b0
++        0x1121dbc3 -> :sswitch_2a2
++        0x1255818c -> :sswitch_294
++        0x1263990d -> :sswitch_286
++        0x12d90f3a -> :sswitch_278
++        0x12d90f4c -> :sswitch_26a
++        0x12d98b1b -> :sswitch_25c
++        0x12d98b22 -> :sswitch_24e
++        0x1844c711 -> :sswitch_240
++        0x1e3e8044 -> :sswitch_232
++        0x2f5336ed -> :sswitch_224
++        0x2f54115e -> :sswitch_216
++        0x2f541849 -> :sswitch_208
++        0x31cf010e -> :sswitch_1fa
++        0x36ad82f4 -> :sswitch_1ec
++        0x391a0b61 -> :sswitch_1de
++        0x3f3728cd -> :sswitch_1cf
++        0x448ec687 -> :sswitch_1c1
++        0x46260f63 -> :sswitch_1b3
++        0x4c505106 -> :sswitch_1a5
++        0x4de67084 -> :sswitch_197
++        0x506ac5a9 -> :sswitch_189
++        0x5abad9cd -> :sswitch_17a
++        0x64d2e6e9 -> :sswitch_16c
++        0x64d2eac5 -> :sswitch_15e
++        0x65e4085b -> :sswitch_150
++        0x6f373556 -> :sswitch_141
++        0x719f1dcb -> :sswitch_133
++        0x75d9a0f0 -> :sswitch_125
++        0x7796d144 -> :sswitch_118
++        0x785bcb26 -> :sswitch_10b
++        0x78fc0e50 -> :sswitch_fe
++        0x790521fb -> :sswitch_f1
++        0x7933207f -> :sswitch_e4
++        0x7a05a409 -> :sswitch_d7
++        0x7a0696bd -> :sswitch_ca
++        0x7a16dfe7 -> :sswitch_bd
++        0x7a1f0e95 -> :sswitch_b0
+     .end sparse-switch
+ 
+     :pswitch_data_aee
+     .packed-switch 0x0
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
+     .end packed-switch
+ 
+     :sswitch_data_c0a
+     .sparse-switch
+-        -0x236fe21d -> :sswitch_86b
+-        0x1e9d52 -> :sswitch_860
+-        0x1e9d5f -> :sswitch_857
++        -0x236fe21d -> :sswitch_86c
++        0x1e9d52 -> :sswitch_861
++        0x1e9d5f -> :sswitch_858
+     .end sparse-switch
+ 
+     :pswitch_data_c18
+     .packed-switch 0x0
+-        :pswitch_8e
+-        :pswitch_8e
+-        :pswitch_8e
++        :pswitch_8f
++        :pswitch_8f
++        :pswitch_8f
+     .end packed-switch
+ .end method
+ 
+--- a/classes4/sh/c.smali
++++ b/classes4/sh/c.smali
+@@ -82,7 +82,7 @@
+ .method public final c(Z)[B
+     .registers 3
+ 
+-    if-eqz p1, :cond_2b
++    if-eqz p1, :cond_2f
+ 
+     iget p1, p0, Lsh/c;->k:I
+ 
+@@ -112,6 +112,10 @@
+ 
+     iget p0, p0, Lsh/c;->f:F
+ 
++    invoke-static {p0}, Lcom/android/camera/util/DadaPortrait;->blurFocal(F)F
++
++    move-result p0
++
+     invoke-virtual {p1, p0}, Ljava/nio/ByteBuffer;->putFloat(F)Ljava/nio/ByteBuffer;
+ 
+     invoke-virtual {p1}, Ljava/nio/ByteBuffer;->array()[B
+@@ -120,7 +124,7 @@
+ 
+     return-object p0
+ 
+-    :cond_2b
++    :cond_2f
+     iget p1, p0, Lsh/c;->a:I
+ 
+     invoke-static {p1}, Ljava/nio/ByteBuffer;->allocate(I)Ljava/nio/ByteBuffer;
+@@ -149,6 +153,10 @@
+ 
+     iget v0, p0, Lsh/c;->f:F
+ 
++    invoke-static {v0}, Lcom/android/camera/util/DadaPortrait;->blurFocal(F)F
++
++    move-result v0
++
+     invoke-virtual {p1, v0}, Ljava/nio/ByteBuffer;->putFloat(F)Ljava/nio/ByteBuffer;
+ 
+     iget v0, p0, Lsh/c;->g:F
+--- a/classes4/Tg/a.smali
++++ b/classes4/Tg/a.smali
+@@ -727,6 +727,8 @@
+ .method public final T(IIZZZ)V
+     .registers 41
+ 
++    invoke-static {}, Lcom/android/camera/util/DadaPortrait;->usePairOfTable()V
++
+     move-object/from16 v0, p0
+ 
+     move/from16 v1, p2
+@@ -743,20 +745,20 @@
+ 
+     const/16 v7, 0xab
+ 
+-    if-ne v4, v7, :cond_b1
++    if-ne v4, v7, :cond_b4
+ 
+     iget v4, v0, Ll9/j0;->M3:I
+ 
+-    if-ne v4, v3, :cond_16
++    if-ne v4, v3, :cond_19
+ 
+     move v4, v3
+ 
+-    goto :goto_17
++    goto :goto_1a
+ 
+-    :cond_16
++    :cond_19
+     move v4, v5
+ 
+-    :goto_17
++    :goto_1a
+     invoke-static {}, Lg2/a;->a()Lr2/r1;
+ 
+     move-result-object v8
+@@ -767,15 +769,15 @@
+ 
+     move-result v8
+ 
+-    if-eqz v8, :cond_29
++    if-eqz v8, :cond_2c
+ 
+     invoke-static {}, Lcom/android/camera/data/data/F;->H()Z
+ 
+     move-result v8
+ 
+-    if-eqz v8, :cond_46
++    if-eqz v8, :cond_49
+ 
+-    :cond_29
++    :cond_2c
+     invoke-static {}, Lg2/a;->j()Lv2/K0;
+ 
+     move-result-object v8
+@@ -788,36 +790,36 @@
+ 
+     check-cast v8, Lv2/I0;
+ 
+-    if-eqz v8, :cond_3e
++    if-eqz v8, :cond_41
+ 
+     invoke-virtual {v8}, Lv2/I0;->p()Z
+ 
+     move-result v8
+ 
+-    if-ne v8, v3, :cond_3e
++    if-ne v8, v3, :cond_41
+ 
+-    goto :goto_46
++    goto :goto_49
+ 
+-    :cond_3e
++    :cond_41
+     invoke-static {}, Lg2/a;->j()Lv2/K0;
+ 
+     move-result-object v8
+ 
+     iget v8, v8, Lv2/K0;->A:I
+ 
+-    if-lez v8, :cond_48
++    if-lez v8, :cond_4b
+ 
+-    :cond_46
+-    :goto_46
++    :cond_49
++    :goto_49
+     move v8, v3
+ 
+-    goto :goto_49
++    goto :goto_4c
+ 
+-    :cond_48
++    :cond_4b
+     move v8, v5
+ 
+-    :goto_49
+-    if-nez v8, :cond_72
++    :goto_4c
++    if-nez v8, :cond_75
+ 
+     invoke-static {}, Lv6/f;->R()Lv6/f;
+ 
+@@ -829,9 +831,9 @@
+ 
+     move-result v9
+ 
+-    if-nez v9, :cond_72
++    if-nez v9, :cond_75
+ 
+-    if-nez v4, :cond_65
++    if-nez v4, :cond_68
+ 
+     invoke-static {}, Lv6/f;->R()Lv6/f;
+ 
+@@ -843,10 +845,10 @@
+ 
+     move-result v9
+ 
+-    if-nez v9, :cond_71
++    if-nez v9, :cond_74
+ 
+-    :cond_65
+-    if-eqz v4, :cond_72
++    :cond_68
++    if-eqz v4, :cond_75
+ 
+     invoke-static {}, Lv6/f;->R()Lv6/f;
+ 
+@@ -856,27 +858,27 @@
+ 
+     move-result v9
+ 
+-    if-lez v9, :cond_72
++    if-lez v9, :cond_75
+ 
+-    :cond_71
++    :cond_74
+     move v8, v3
+ 
+-    :cond_72
+-    if-eqz v8, :cond_77
++    :cond_75
++    if-eqz v8, :cond_7a
+ 
+     const/16 v8, 0x3f
+ 
+-    goto :goto_79
++    goto :goto_7c
+ 
+-    :cond_77
++    :cond_7a
+     const/16 v8, 0x3d
+ 
+-    :goto_79
++    :goto_7c
+     invoke-static {}, Lcom/android/camera/data/data/F;->H()Z
+ 
+     move-result v9
+ 
+-    if-nez v9, :cond_af
++    if-nez v9, :cond_b2
+ 
+     invoke-static {}, LK2/h;->y()Z
+ 
+@@ -886,7 +888,7 @@
+ 
+     move-result v9
+ 
+-    if-eqz v9, :cond_af
++    if-eqz v9, :cond_b2
+ 
+     invoke-static {}, Lg2/a;->j()Lv2/K0;
+ 
+@@ -898,7 +900,7 @@
+ 
+     check-cast v8, Lv2/p0;
+ 
+-    if-eqz v8, :cond_9c
++    if-eqz v8, :cond_9f
+ 
+     iget v9, v0, Ll9/j0;->d0:F
+ 
+@@ -906,12 +908,12 @@
+ 
+     move-result v8
+ 
+-    goto :goto_9e
++    goto :goto_a1
+ 
+-    :cond_9c
++    :cond_9f
+     const/high16 v8, 0x3f800000    # 1.0f
+ 
+-    :goto_9e
++    :goto_a1
+     invoke-virtual {v0, v8}, Ll9/j0;->M(F)Z
+ 
+     iget v8, v0, Ll9/j0;->d0:F
+@@ -928,10 +930,10 @@
+ 
+     iput v4, v0, Ll9/j0;->A2:I
+ 
+-    :cond_af
++    :cond_b2
+     iput v8, v0, Ll9/j0;->z2:I
+ 
+-    :cond_b1
++    :cond_b4
+     iget-object v4, v0, Lna/a;->V3:Ll9/f;
+ 
+     invoke-static {v4}, Ll9/g;->k(Ll9/f;)I
+@@ -942,24 +944,24 @@
+ 
+     move-result v8
+ 
+-    if-eqz v8, :cond_bf
++    if-eqz v8, :cond_c2
+ 
+     move v4, v5
+ 
+-    goto :goto_f0
++    goto :goto_f3
+ 
+-    :cond_bf
++    :cond_c2
+     invoke-static {}, Lcom/android/camera/data/data/j;->p0()Z
+ 
+     move-result v8
+ 
+-    if-eqz v8, :cond_ee
++    if-eqz v8, :cond_f1
+ 
+     invoke-static {v4}, Lv6/f;->d0(I)Z
+ 
+     move-result v8
+ 
+-    if-eqz v8, :cond_d3
++    if-eqz v8, :cond_d6
+ 
+     sget-object v8, LPe/b$b;->a:LPe/b;
+ 
+@@ -967,14 +969,14 @@
+ 
+     move-result v8
+ 
+-    if-eqz v8, :cond_ee
++    if-eqz v8, :cond_f1
+ 
+-    :cond_d3
++    :cond_d6
+     invoke-static {v4}, Lv6/f;->f0(I)Z
+ 
+     move-result v4
+ 
+-    if-eqz v4, :cond_e1
++    if-eqz v4, :cond_e4
+ 
+     sget-object v4, LPe/b$b;->a:LPe/b;
+ 
+@@ -982,10 +984,10 @@
+ 
+     move-result v4
+ 
+-    if-eqz v4, :cond_ee
++    if-eqz v4, :cond_f1
+ 
+-    :cond_e1
+-    if-eqz p5, :cond_ec
++    :cond_e4
++    if-eqz p5, :cond_ef
+ 
+     sget-object v4, LPe/b$b;->a:LPe/b;
+ 
+@@ -993,41 +995,41 @@
+ 
+     move-result v4
+ 
+-    if-nez v4, :cond_ec
++    if-nez v4, :cond_ef
+ 
+-    goto :goto_ee
++    goto :goto_f1
+ 
+-    :cond_ec
++    :cond_ef
+     move v4, v5
+ 
+-    goto :goto_ef
++    goto :goto_f2
+ 
+-    :cond_ee
+-    :goto_ee
++    :cond_f1
++    :goto_f1
+     move v4, v3
+ 
+-    :goto_ef
++    :goto_f2
+     xor-int/2addr v4, v3
+ 
+-    :goto_f0
++    :goto_f3
+     iget-object v8, v0, Lna/a;->V3:Ll9/f;
+ 
+-    if-nez v8, :cond_f5
++    if-nez v8, :cond_f8
+ 
+-    goto :goto_10a
++    goto :goto_10d
+ 
+-    :cond_f5
++    :cond_f8
+     invoke-virtual {v8}, Ll9/f;->y()I
+ 
+     move-result v9
+ 
+-    if-ne v9, v3, :cond_10a
++    if-ne v9, v3, :cond_10d
+ 
+     invoke-static {v8}, Ll9/g;->I4(Ll9/f;)Z
+ 
+     move-result v8
+ 
+-    if-eqz v8, :cond_10a
++    if-eqz v8, :cond_10d
+ 
+     sget-object v8, LPe/b$b;->a:LPe/b;
+ 
+@@ -1037,14 +1039,14 @@
+ 
+     move v8, v3
+ 
+-    goto :goto_10b
++    goto :goto_10e
+ 
+-    :cond_10a
+-    :goto_10a
++    :cond_10d
++    :goto_10d
+     move v8, v5
+ 
+-    :goto_10b
+-    if-nez v4, :cond_118
++    :goto_10e
++    if-nez v4, :cond_11b
+ 
+     sget-object v9, LPe/b$b;->a:LPe/b;
+ 
+@@ -1052,34 +1054,34 @@
+ 
+     move-result v9
+ 
+-    if-eqz v9, :cond_116
++    if-eqz v9, :cond_119
+ 
+-    goto :goto_118
++    goto :goto_11b
+ 
+-    :cond_116
++    :cond_119
+     move v9, v5
+ 
+-    goto :goto_119
++    goto :goto_11c
+ 
+-    :cond_118
+-    :goto_118
++    :cond_11b
++    :goto_11b
+     move v9, v3
+ 
+-    :goto_119
++    :goto_11c
+     invoke-static {v9}, LLr/L;->a(Z)I
+ 
+     move-result v9
+ 
+-    if-eqz v2, :cond_123
++    if-eqz v2, :cond_126
+ 
+     const v11, 0x48454946
+ 
+-    goto :goto_125
++    goto :goto_128
+ 
+-    :cond_123
++    :cond_126
+     const/16 v11, 0x100
+ 
+-    :goto_125
++    :goto_128
+     iput v11, v0, Ll9/j0;->Y:I
+ 
+     iget-object v11, v0, Lna/a;->V3:Ll9/f;
+@@ -1094,41 +1096,41 @@
+ 
+     move-result v13
+ 
+-    if-nez v13, :cond_139
++    if-nez v13, :cond_13c
+ 
+-    if-eqz v11, :cond_139
++    if-eqz v11, :cond_13c
+ 
+     move v13, v3
+ 
+-    goto :goto_13a
++    goto :goto_13d
+ 
+-    :cond_139
++    :cond_13c
+     move v13, v5
+ 
+-    :goto_13a
++    :goto_13d
+     const-class v14, Landroid/graphics/SurfaceTexture;
+ 
+     const/16 v17, 0x2
+ 
+-    if-eqz v13, :cond_543
++    if-eqz v13, :cond_546
+ 
+-    if-nez v11, :cond_148
++    if-nez v11, :cond_14b
+ 
+     move/from16 v21, v3
+ 
+     move/from16 v22, v4
+ 
+-    goto/16 :goto_7fe
++    goto/16 :goto_801
+ 
+-    :cond_148
++    :cond_14b
+     array-length v12, v11
+ 
+     const/4 v10, 0x0
+ 
+     const/16 v18, 0x0
+ 
+-    :goto_14c
+-    if-ge v10, v12, :cond_505
++    :goto_14f
++    if-ge v10, v12, :cond_508
+ 
+     aget v15, v11, v10
+ 
+@@ -1142,7 +1144,7 @@
+ 
+     move-result v3
+ 
+-    if-ne v15, v3, :cond_1eb
++    if-ne v15, v3, :cond_1ee
+ 
+     invoke-static {}, Lv6/f;->R()Lv6/f;
+ 
+@@ -1152,7 +1154,7 @@
+ 
+     move-result-object v3
+ 
+-    if-eqz v3, :cond_1e2
++    if-eqz v3, :cond_1e5
+ 
+     invoke-static {v1, v3}, Ll9/g;->i5(ILl9/f;)V
+ 
+@@ -1196,7 +1198,7 @@
+ 
+     invoke-virtual {v0, v5}, Ll9/j0;->I(Landroid/util/Size;)V
+ 
+-    if-eqz p3, :cond_1a7
++    if-eqz p3, :cond_1aa
+ 
+     iget v5, v3, Ll9/f;->b:I
+ 
+@@ -1214,12 +1216,12 @@
+ 
+     invoke-virtual {v0, v5}, Ll9/j0;->A(Landroid/util/Size;)V
+ 
+-    :cond_1a7
++    :cond_1aa
+     invoke-static {v3}, Ll9/g;->s1(Ll9/f;)Z
+ 
+     move-result v5
+ 
+-    if-eqz v5, :cond_1e2
++    if-eqz v5, :cond_1e5
+ 
+     invoke-static {v3}, Ll9/g;->w0(Ll9/f;)Ljava/util/List;
+ 
+@@ -1243,11 +1245,11 @@
+ 
+     move-result v5
+ 
+-    if-nez v5, :cond_1c7
++    if-nez v5, :cond_1ca
+ 
+     iput-object v3, v0, Ll9/j0;->B:Landroid/util/Size;
+ 
+-    :cond_1c7
++    :cond_1ca
+     invoke-static/range {v22 .. v22}, Ll9/g;->v0(Ll9/f;)Ljava/util/List;
+ 
+     move-result-object v3
+@@ -1268,28 +1270,28 @@
+ 
+     move-result v5
+ 
+-    if-nez v5, :cond_1df
++    if-nez v5, :cond_1e2
+ 
+     iput-object v3, v0, Ll9/j0;->C:Landroid/util/Size;
+ 
+-    :cond_1df
++    :cond_1e2
+     move/from16 v3, v21
+ 
+-    goto :goto_1e3
++    goto :goto_1e6
+ 
+-    :cond_1e2
++    :cond_1e5
+     const/4 v3, 0x0
+ 
+-    :goto_1e3
++    :goto_1e6
+     or-int v3, v18, v3
+ 
+     move/from16 v18, v3
+ 
+     move/from16 v22, v4
+ 
+-    goto/16 :goto_4fd
++    goto/16 :goto_500
+ 
+-    :cond_1eb
++    :cond_1ee
+     invoke-static {}, Lv6/f;->R()Lv6/f;
+ 
+     move-result-object v3
+@@ -1298,7 +1300,7 @@
+ 
+     move-result v3
+ 
+-    if-ne v15, v3, :cond_2fc
++    if-ne v15, v3, :cond_2ff
+ 
+     invoke-static {}, Lv6/f;->R()Lv6/f;
+ 
+@@ -1308,7 +1310,7 @@
+ 
+     move-result-object v3
+ 
+-    if-eqz v3, :cond_2f1
++    if-eqz v3, :cond_2f4
+ 
+     invoke-static {v1, v3}, Ll9/g;->i5(ILl9/f;)V
+ 
+@@ -1324,7 +1326,7 @@
+ 
+     move-result v7
+ 
+-    if-eqz v7, :cond_232
++    if-eqz v7, :cond_235
+ 
+     iget-object v5, v5, LPe/b;->e:L싯싣싡슢싡싥슢싨싩싺싥싯싩슢싯싣싡싡싣싢슢싏싣싡싡싣싢;
+ 
+@@ -1358,9 +1360,9 @@
+ 
+     move/from16 v22, v4
+ 
+-    goto :goto_240
++    goto :goto_243
+ 
+-    :cond_232
++    :cond_235
+     move-object/from16 v5, v22
+ 
+     iget v7, v0, Ll9/j0;->N3:I
+@@ -1375,10 +1377,10 @@
+ 
+     move-result-object v5
+ 
+-    :goto_240
++    :goto_243
+     invoke-virtual {v0, v5}, Ll9/j0;->L(Landroid/util/Size;)V
+ 
+-    if-eqz p3, :cond_256
++    if-eqz p3, :cond_259
+ 
+     iget v4, v3, Ll9/f;->b:I
+ 
+@@ -1396,12 +1398,12 @@
+ 
+     invoke-virtual {v0, v4}, Ll9/j0;->B(Landroid/util/Size;)V
+ 
+-    :cond_256
++    :cond_259
+     invoke-static {v3}, Ll9/g;->s1(Ll9/f;)Z
+ 
+     move-result v4
+ 
+-    if-eqz v4, :cond_281
++    if-eqz v4, :cond_284
+ 
+     invoke-static {v3}, Ll9/g;->w0(Ll9/f;)Ljava/util/List;
+ 
+@@ -1437,12 +1439,12 @@
+ 
+     move/from16 v4, v21
+ 
+-    goto :goto_282
++    goto :goto_285
+ 
+-    :cond_281
++    :cond_284
+     const/4 v4, 0x0
+ 
+-    :goto_282
++    :goto_285
+     invoke-static {v3}, Ll9/g;->g(Ll9/f;)Lja/d;
+ 
+     move-result-object v5
+@@ -1451,21 +1453,21 @@
+ 
+     move-result-object v7
+ 
+-    if-eqz v7, :cond_293
++    if-eqz v7, :cond_296
+ 
+     iget-boolean v7, v7, Lja/d;->a:Z
+ 
+-    if-eqz v7, :cond_293
++    if-eqz v7, :cond_296
+ 
+     move/from16 v7, v21
+ 
+-    goto :goto_294
++    goto :goto_297
+ 
+-    :cond_293
++    :cond_296
+     const/4 v7, 0x0
+ 
+-    :goto_294
+-    if-eqz v7, :cond_2e3
++    :goto_297
++    if-eqz v7, :cond_2e6
+ 
+     iget v7, v3, Ll9/f;->b:I
+ 
+@@ -1535,16 +1537,16 @@
+ 
+     move-result v3
+ 
+-    if-nez v3, :cond_2e1
++    if-nez v3, :cond_2e4
+ 
+     iput-object v5, v0, Ll9/j0;->x:Lja/d;
+ 
+-    :cond_2e1
++    :cond_2e4
+     const/4 v4, 0x0
+ 
+-    goto :goto_2f6
++    goto :goto_2f9
+ 
+-    :cond_2e3
++    :cond_2e6
+     move/from16 v23, v4
+ 
+     iget-object v3, v0, Ll9/j0;->x:Lja/d;
+@@ -1555,29 +1557,29 @@
+ 
+     move-result v3
+ 
+-    if-nez v3, :cond_2f6
++    if-nez v3, :cond_2f9
+ 
+     iput-object v4, v0, Ll9/j0;->x:Lja/d;
+ 
+-    goto :goto_2f6
++    goto :goto_2f9
+ 
+-    :cond_2f1
++    :cond_2f4
+     move/from16 v22, v4
+ 
+     const/4 v4, 0x0
+ 
+     const/16 v23, 0x0
+ 
+-    :cond_2f6
+-    :goto_2f6
++    :cond_2f9
++    :goto_2f9
+     or-int v3, v18, v23
+ 
+-    :goto_2f8
++    :goto_2fb
+     move/from16 v18, v3
+ 
+-    goto/16 :goto_4fd
++    goto/16 :goto_500
+ 
+-    :cond_2fc
++    :cond_2ff
+     move/from16 v22, v4
+ 
+     const/4 v4, 0x0
+@@ -1590,7 +1592,7 @@
+ 
+     move-result v3
+ 
+-    if-ne v15, v3, :cond_388
++    if-ne v15, v3, :cond_38b
+ 
+     invoke-static {}, Lv6/f;->R()Lv6/f;
+ 
+@@ -1600,7 +1602,7 @@
+ 
+     move-result-object v3
+ 
+-    if-eqz v3, :cond_383
++    if-eqz v3, :cond_386
+ 
+     invoke-static {v1, v3}, Ll9/g;->i5(ILl9/f;)V
+ 
+@@ -1626,12 +1628,12 @@
+ 
+     move-result v5
+ 
+-    if-nez v5, :cond_330
++    if-nez v5, :cond_333
+ 
+     iput-object v4, v0, Ll9/j0;->r:Landroid/util/Size;
+ 
+-    :cond_330
+-    if-eqz p3, :cond_34a
++    :cond_333
++    if-eqz p3, :cond_34d
+ 
+     iget v4, v3, Ll9/f;->b:I
+ 
+@@ -1653,16 +1655,16 @@
+ 
+     move-result v5
+ 
+-    if-nez v5, :cond_34a
++    if-nez v5, :cond_34d
+ 
+     iput-object v4, v0, Ll9/j0;->N:Landroid/util/Size;
+ 
+-    :cond_34a
++    :cond_34d
+     invoke-static {v3}, Ll9/g;->s1(Ll9/f;)Z
+ 
+     move-result v4
+ 
+-    if-eqz v4, :cond_383
++    if-eqz v4, :cond_386
+ 
+     invoke-static {v3}, Ll9/g;->w0(Ll9/f;)Ljava/util/List;
+ 
+@@ -1684,11 +1686,11 @@
+ 
+     move-result v5
+ 
+-    if-nez v5, :cond_368
++    if-nez v5, :cond_36b
+ 
+     iput-object v4, v0, Ll9/j0;->F:Landroid/util/Size;
+ 
+-    :cond_368
++    :cond_36b
+     invoke-static {v3}, Ll9/g;->v0(Ll9/f;)Ljava/util/List;
+ 
+     move-result-object v3
+@@ -1709,25 +1711,25 @@
+ 
+     move-result v4
+ 
+-    if-nez v4, :cond_380
++    if-nez v4, :cond_383
+ 
+     iput-object v3, v0, Ll9/j0;->G:Landroid/util/Size;
+ 
+-    :cond_380
+-    :goto_380
++    :cond_383
++    :goto_383
+     move/from16 v3, v21
+ 
+-    goto :goto_384
++    goto :goto_387
+ 
+-    :cond_383
++    :cond_386
+     const/4 v3, 0x0
+ 
+-    :goto_384
++    :goto_387
+     or-int v3, v18, v3
+ 
+-    goto/16 :goto_2f8
++    goto/16 :goto_2fb
+ 
+-    :cond_388
++    :cond_38b
+     invoke-static {}, Lv6/f;->R()Lv6/f;
+ 
+     move-result-object v3
+@@ -1736,7 +1738,7 @@
+ 
+     move-result v3
+ 
+-    if-ne v15, v3, :cond_412
++    if-ne v15, v3, :cond_415
+ 
+     invoke-static {}, Lv6/f;->R()Lv6/f;
+ 
+@@ -1746,7 +1748,7 @@
+ 
+     move-result-object v3
+ 
+-    if-eqz v3, :cond_383
++    if-eqz v3, :cond_386
+ 
+     invoke-static {v1, v3}, Ll9/g;->i5(ILl9/f;)V
+ 
+@@ -1778,12 +1780,12 @@
+ 
+     move-result v5
+ 
+-    if-nez v5, :cond_3c0
++    if-nez v5, :cond_3c3
+ 
+     iput-object v4, v0, Ll9/j0;->s:Landroid/util/Size;
+ 
+-    :cond_3c0
+-    if-eqz p3, :cond_3da
++    :cond_3c3
++    if-eqz p3, :cond_3dd
+ 
+     iget v4, v3, Ll9/f;->b:I
+ 
+@@ -1805,16 +1807,16 @@
+ 
+     move-result v5
+ 
+-    if-nez v5, :cond_3da
++    if-nez v5, :cond_3dd
+ 
+     iput-object v4, v0, Ll9/j0;->O:Landroid/util/Size;
+ 
+-    :cond_3da
++    :cond_3dd
+     invoke-static {v3}, Ll9/g;->s1(Ll9/f;)Z
+ 
+     move-result v4
+ 
+-    if-eqz v4, :cond_383
++    if-eqz v4, :cond_386
+ 
+     invoke-static {v3}, Ll9/g;->w0(Ll9/f;)Ljava/util/List;
+ 
+@@ -1836,11 +1838,11 @@
+ 
+     move-result v5
+ 
+-    if-nez v5, :cond_3f8
++    if-nez v5, :cond_3fb
+ 
+     iput-object v4, v0, Ll9/j0;->H:Landroid/util/Size;
+ 
+-    :cond_3f8
++    :cond_3fb
+     invoke-static {v3}, Ll9/g;->v0(Ll9/f;)Ljava/util/List;
+ 
+     move-result-object v3
+@@ -1861,13 +1863,13 @@
+ 
+     move-result v4
+ 
+-    if-nez v4, :cond_380
++    if-nez v4, :cond_383
+ 
+     iput-object v3, v0, Ll9/j0;->I:Landroid/util/Size;
+ 
+-    goto/16 :goto_380
++    goto/16 :goto_383
+ 
+-    :cond_412
++    :cond_415
+     invoke-static {}, Lv6/f;->R()Lv6/f;
+ 
+     move-result-object v3
+@@ -1876,7 +1878,7 @@
+ 
+     move-result v3
+ 
+-    if-ne v15, v3, :cond_469
++    if-ne v15, v3, :cond_46c
+ 
+     sget-object v3, LPe/b$b;->a:LPe/b;
+ 
+@@ -1886,7 +1888,7 @@
+ 
+     move-result v3
+ 
+-    if-eqz v3, :cond_469
++    if-eqz v3, :cond_46c
+ 
+     invoke-static {}, Lv6/f;->R()Lv6/f;
+ 
+@@ -1896,7 +1898,7 @@
+ 
+     move-result-object v3
+ 
+-    if-eqz v3, :cond_4fd
++    if-eqz v3, :cond_500
+ 
+     invoke-static {v1, v3}, Ll9/g;->i5(ILl9/f;)V
+ 
+@@ -1922,12 +1924,12 @@
+ 
+     move-result v5
+ 
+-    if-nez v5, :cond_44d
++    if-nez v5, :cond_450
+ 
+     iput-object v4, v0, Ll9/j0;->t:Landroid/util/Size;
+ 
+-    :cond_44d
+-    if-eqz p3, :cond_4fd
++    :cond_450
++    if-eqz p3, :cond_500
+ 
+     iget v4, v3, Ll9/f;->b:I
+ 
+@@ -1949,13 +1951,13 @@
+ 
+     move-result v4
+ 
+-    if-nez v4, :cond_4fd
++    if-nez v4, :cond_500
+ 
+     iput-object v3, v0, Ll9/j0;->P:Landroid/util/Size;
+ 
+-    goto/16 :goto_4fd
++    goto/16 :goto_500
+ 
+-    :cond_469
++    :cond_46c
+     invoke-static {}, Lv6/f;->R()Lv6/f;
+ 
+     move-result-object v3
+@@ -1964,7 +1966,7 @@
+ 
+     move-result v3
+ 
+-    if-ne v15, v3, :cond_4c5
++    if-ne v15, v3, :cond_4c8
+ 
+     invoke-static {}, Lv6/f;->R()Lv6/f;
+ 
+@@ -1974,7 +1976,7 @@
+ 
+     move-result-object v3
+ 
+-    if-eqz v3, :cond_4fd
++    if-eqz v3, :cond_500
+ 
+     invoke-static {v1, v3}, Ll9/g;->i5(ILl9/f;)V
+ 
+@@ -1990,7 +1992,7 @@
+ 
+     move-result v4
+ 
+-    if-eqz v4, :cond_4ae
++    if-eqz v4, :cond_4b1
+ 
+     iget-object v3, v3, LPe/b;->e:L싯싣싡슢싡싥슢싨싩싺싥싯싩슢싯싣싡싡싣싢슢싏싣싡싡싣싢;
+ 
+@@ -2022,9 +2024,9 @@
+ 
+     move-result-object v3
+ 
+-    goto :goto_4ba
++    goto :goto_4bd
+ 
+-    :cond_4ae
++    :cond_4b1
+     move-object/from16 v3, v29
+ 
+     iget v4, v0, Ll9/j0;->N3:I
+@@ -2037,20 +2039,20 @@
+ 
+     move-result-object v3
+ 
+-    :goto_4ba
++    :goto_4bd
+     iget-object v4, v0, Ll9/j0;->u:Landroid/util/Size;
+ 
+     invoke-static {v4, v3}, Ljava/util/Objects;->equals(Ljava/lang/Object;Ljava/lang/Object;)Z
+ 
+     move-result v4
+ 
+-    if-nez v4, :cond_4fd
++    if-nez v4, :cond_500
+ 
+     iput-object v3, v0, Ll9/j0;->u:Landroid/util/Size;
+ 
+-    goto :goto_4fd
++    goto :goto_500
+ 
+-    :cond_4c5
++    :cond_4c8
+     invoke-static {}, Lv6/f;->R()Lv6/f;
+ 
+     move-result-object v3
+@@ -2059,7 +2061,7 @@
+ 
+     move-result v3
+ 
+-    if-ne v15, v3, :cond_4fd
++    if-ne v15, v3, :cond_500
+ 
+     iget v3, v0, Ll9/j0;->N3:I
+ 
+@@ -2071,7 +2073,7 @@
+ 
+     move-result-object v4
+ 
+-    if-eqz v4, :cond_4fd
++    if-eqz v4, :cond_500
+ 
+     invoke-static {v1, v4}, Ll9/g;->i5(ILl9/f;)V
+ 
+@@ -2101,46 +2103,46 @@
+ 
+     move-result v4
+ 
+-    if-nez v4, :cond_4fd
++    if-nez v4, :cond_500
+ 
+     iput-object v3, v0, Ll9/j0;->v:Landroid/util/Size;
+ 
+-    :cond_4fd
+-    :goto_4fd
++    :cond_500
++    :goto_500
+     add-int/lit8 v10, v10, 0x1
+ 
+     move/from16 v3, v21
+ 
+     move/from16 v4, v22
+ 
+-    goto/16 :goto_14c
++    goto/16 :goto_14f
+ 
+-    :cond_505
++    :cond_508
+     move/from16 v21, v3
+ 
+     move/from16 v22, v4
+ 
+-    if-nez v18, :cond_7fe
++    if-nez v18, :cond_801
+ 
+     iget-object v1, v0, Lna/a;->V3:Ll9/f;
+ 
+-    if-eqz v1, :cond_518
++    if-eqz v1, :cond_51b
+ 
+     invoke-virtual {v1}, Ll9/f;->v0()Z
+ 
+     move-result v1
+ 
+-    if-eqz v1, :cond_518
++    if-eqz v1, :cond_51b
+ 
+     move/from16 v1, v21
+ 
+-    goto :goto_519
++    goto :goto_51c
+ 
+-    :cond_518
++    :cond_51b
+     const/4 v1, 0x0
+ 
+-    :goto_519
+-    if-eqz v1, :cond_7fe
++    :goto_51c
++    if-eqz v1, :cond_801
+ 
+     iget-object v1, v0, Lna/a;->V3:Ll9/f;
+ 
+@@ -2178,9 +2180,9 @@
+ 
+     invoke-virtual {v0, v1}, Ll9/j0;->o(Landroid/util/Size;)V
+ 
+-    goto/16 :goto_7fe
++    goto/16 :goto_801
+ 
+-    :cond_543
++    :cond_546
+     move/from16 v21, v3
+ 
+     move/from16 v22, v4
+@@ -2191,24 +2193,24 @@
+ 
+     iget-object v3, v0, Lna/a;->V3:Ll9/f;
+ 
+-    if-nez v3, :cond_550
++    if-nez v3, :cond_553
+ 
+-    goto :goto_565
++    goto :goto_568
+ 
+-    :cond_550
++    :cond_553
+     invoke-virtual {v3}, Ll9/f;->y()I
+ 
+     move-result v4
+ 
+     move/from16 v5, v21
+ 
+-    if-ne v4, v5, :cond_565
++    if-ne v4, v5, :cond_568
+ 
+     invoke-static {v3}, Ll9/g;->I4(Ll9/f;)Z
+ 
+     move-result v3
+ 
+-    if-eqz v3, :cond_565
++    if-eqz v3, :cond_568
+ 
+     iget-object v3, v12, LPe/b;->e:L싯싣싡슢싡싥슢싨싩싺싥싯싩슢싯싣싡싡싣싢슢싏싣싡싡싣싢;
+ 
+@@ -2216,14 +2218,14 @@
+ 
+     const/4 v3, 0x1
+ 
+-    goto :goto_566
++    goto :goto_569
+ 
+-    :cond_565
+-    :goto_565
++    :cond_568
++    :goto_568
+     const/4 v3, 0x0
+ 
+-    :goto_566
+-    if-nez p1, :cond_59e
++    :goto_569
++    if-nez p1, :cond_5a1
+ 
+     iget-object v4, v0, Lna/a;->V3:Ll9/f;
+ 
+@@ -2233,7 +2235,7 @@
+ 
+     move-result v4
+ 
+-    if-nez v4, :cond_59e
++    if-nez v4, :cond_5a1
+ 
+     iget-object v4, v0, Lna/a;->V3:Ll9/f;
+ 
+@@ -2241,7 +2243,7 @@
+ 
+     move-result v4
+ 
+-    if-eqz v4, :cond_583
++    if-eqz v4, :cond_586
+ 
+     iget v4, v0, Ll9/j0;->N3:I
+ 
+@@ -2249,12 +2251,12 @@
+ 
+     move-result v4
+ 
+-    if-eqz v4, :cond_583
++    if-eqz v4, :cond_586
+ 
+-    goto :goto_59e
++    goto :goto_5a1
+ 
+-    :cond_583
+-    if-eqz p3, :cond_60c
++    :cond_586
++    if-eqz p3, :cond_60f
+ 
+     iget-object v4, v0, Lna/a;->V3:Ll9/f;
+ 
+@@ -2278,10 +2280,10 @@
+ 
+     invoke-virtual {v0, v4}, Ll9/j0;->C(Landroid/util/Size;)V
+ 
+-    goto/16 :goto_60c
++    goto/16 :goto_60f
+ 
+-    :cond_59e
+-    :goto_59e
++    :cond_5a1
++    :goto_5a1
+     iget-object v4, v0, Lna/a;->V3:Ll9/f;
+ 
+     iget v5, v4, Ll9/f;->b:I
+@@ -2296,7 +2298,7 @@
+ 
+     const/16 v5, 0xa7
+ 
+-    if-ne v4, v5, :cond_5e3
++    if-ne v4, v5, :cond_5e6
+ 
+     iget-object v4, v0, Lna/a;->V3:Ll9/f;
+ 
+@@ -2304,24 +2306,24 @@
+ 
+     move-result-object v4
+ 
+-    if-eqz v4, :cond_5ba
++    if-eqz v4, :cond_5bd
+ 
+     invoke-virtual {v0, v4}, Ll9/j0;->C(Landroid/util/Size;)V
+ 
+-    goto :goto_60c
++    goto :goto_60f
+ 
+-    :cond_5ba
+-    if-eqz v23, :cond_60c
++    :cond_5bd
++    if-eqz v23, :cond_60f
+ 
+     invoke-interface/range {v23 .. v23}, Ljava/util/List;->size()I
+ 
+     move-result v4
+ 
+-    if-nez v4, :cond_5c3
++    if-nez v4, :cond_5c6
+ 
+-    goto :goto_60c
++    goto :goto_60f
+ 
+-    :cond_5c3
++    :cond_5c6
+     iget v4, v0, Ll9/j0;->N3:I
+ 
+     iget v5, v0, Ll9/j0;->M3:I
+@@ -2350,14 +2352,14 @@
+ 
+     invoke-virtual {v0, v4}, Ll9/j0;->C(Landroid/util/Size;)V
+ 
+-    goto :goto_60c
++    goto :goto_60f
+ 
+-    :cond_5e3
++    :cond_5e6
+     move-object/from16 v7, v23
+ 
+     const/16 v5, 0xad
+ 
+-    if-ne v4, v5, :cond_603
++    if-ne v4, v5, :cond_606
+ 
+     iget-object v4, v0, Lna/a;->V3:Ll9/f;
+ 
+@@ -2365,7 +2367,7 @@
+ 
+     move-result v4
+ 
+-    if-eqz v4, :cond_603
++    if-eqz v4, :cond_606
+ 
+     iget-object v4, v0, Lna/a;->V3:Ll9/f;
+ 
+@@ -2383,9 +2385,9 @@
+ 
+     invoke-virtual {v0, v4}, Ll9/j0;->C(Landroid/util/Size;)V
+ 
+-    goto :goto_60c
++    goto :goto_60f
+ 
+-    :cond_603
++    :cond_606
+     iget v4, v0, Ll9/j0;->N3:I
+ 
+     invoke-static {v4, v7}, LE1/u4;->g(ILjava/util/List;)Landroid/util/Size;
+@@ -2394,47 +2396,47 @@
+ 
+     invoke-virtual {v0, v4}, Ll9/j0;->C(Landroid/util/Size;)V
+ 
+-    :cond_60c
+-    :goto_60c
++    :cond_60f
++    :goto_60f
+     iget-object v4, v0, Lna/a;->V3:Ll9/f;
+ 
+     invoke-static {v4}, Ll9/g;->I4(Ll9/f;)Z
+ 
+     move-result v4
+ 
+-    if-nez v4, :cond_615
++    if-nez v4, :cond_618
+ 
+-    goto :goto_637
++    goto :goto_63a
+ 
+-    :cond_615
++    :cond_618
+     invoke-static {}, Lcom/android/camera/data/data/r;->k()V
+ 
+-    if-nez v22, :cond_61b
++    if-nez v22, :cond_61e
+ 
+-    goto :goto_637
++    goto :goto_63a
+ 
+-    :cond_61b
++    :cond_61e
+     sget-boolean v4, LPe/c;->i:Z
+ 
+-    if-eqz v4, :cond_624
++    if-eqz v4, :cond_627
+ 
+     invoke-static {}, Lcom/android/camera/data/data/m;->m0()Z
+ 
+     move-result v3
+ 
+-    goto :goto_638
++    goto :goto_63b
+ 
+-    :cond_624
+-    if-eqz v3, :cond_627
++    :cond_627
++    if-eqz v3, :cond_62a
+ 
+-    goto :goto_635
++    goto :goto_638
+ 
+-    :cond_627
++    :cond_62a
+     invoke-static {}, Lcom/android/camera/data/data/m;->m0()Z
+ 
+     move-result v3
+ 
+-    if-eqz v3, :cond_637
++    if-eqz v3, :cond_63a
+ 
+     iget-object v3, v12, LPe/b;->e:L싯싣싡슢싡싥슢싨싩싺싥싯싩슢싯싣싡싡싣싢슢싏싣싡싡싣싢;
+ 
+@@ -2442,31 +2444,31 @@
+ 
+     move-result v3
+ 
+-    if-eqz v3, :cond_637
++    if-eqz v3, :cond_63a
+ 
+-    :goto_635
++    :goto_638
+     const/4 v3, 0x1
+ 
+-    goto :goto_638
++    goto :goto_63b
+ 
+-    :cond_637
+-    :goto_637
++    :cond_63a
++    :goto_63a
+     const/4 v3, 0x0
+ 
+-    :goto_638
+-    if-eqz v22, :cond_645
++    :goto_63b
++    if-eqz v22, :cond_648
+ 
+     iget v4, v0, Ll9/j0;->N3:I
+ 
+     const/16 v5, 0xab
+ 
+-    if-ne v4, v5, :cond_645
++    if-ne v4, v5, :cond_648
+ 
+     invoke-virtual {v0, v1}, LTg/a;->U(I)V
+ 
+-    goto/16 :goto_7fe
++    goto/16 :goto_801
+ 
+-    :cond_645
++    :cond_648
+     iget-object v4, v0, Lna/a;->V3:Ll9/f;
+ 
+     iget v5, v4, Ll9/f;->b:I
+@@ -2483,15 +2485,15 @@
+ 
+     const-string v5, "getBestPictureSize(...)"
+ 
+-    if-nez v1, :cond_682
++    if-nez v1, :cond_685
+ 
+-    if-nez v3, :cond_682
++    if-nez v3, :cond_685
+ 
+     invoke-virtual {v12}, LPe/b;->S1()Z
+ 
+     move-result v1
+ 
+-    if-eqz v1, :cond_682
++    if-eqz v1, :cond_685
+ 
+     invoke-virtual {v4}, L싯싣싡슢싡싥슢싨싩싺싥싯싩슢싯싣싡싡싣싢슢싏싣싡싡싣싢;->m1()I
+ 
+@@ -2525,9 +2527,9 @@
+ 
+     invoke-static {v7, v5}, Lwv/l;->g(Ljava/lang/Object;Ljava/lang/String;)V
+ 
+-    goto :goto_691
++    goto :goto_694
+ 
+-    :cond_682
++    :cond_685
+     move-object/from16 v1, v23
+ 
+     iget v7, v0, Ll9/j0;->N3:I
+@@ -2542,12 +2544,12 @@
+ 
+     invoke-static {v7, v5}, Lwv/l;->g(Ljava/lang/Object;Ljava/lang/String;)V
+ 
+-    :goto_691
++    :goto_694
+     invoke-virtual {v12}, LPe/b;->h1()Z
+ 
+     move-result v10
+ 
+-    if-eqz v10, :cond_708
++    if-eqz v10, :cond_70b
+ 
+     iget-object v1, v0, Lna/a;->V3:Ll9/f;
+ 
+@@ -2577,7 +2579,7 @@
+ 
+     move-result v5
+ 
+-    if-eqz v5, :cond_6be
++    if-eqz v5, :cond_6c1
+ 
+     iget-object v5, v0, Lna/a;->V3:Ll9/f;
+ 
+@@ -2587,21 +2589,21 @@
+ 
+     move-result-object v5
+ 
+-    goto :goto_6bf
++    goto :goto_6c2
+ 
+-    :cond_6be
++    :cond_6c1
+     const/4 v5, 0x0
+ 
+-    :goto_6bf
++    :goto_6c2
+     iget v10, v0, Ll9/j0;->N3:I
+ 
+     const/16 v11, 0xab
+ 
+-    if-eq v10, v11, :cond_6e6
++    if-eq v10, v11, :cond_6e9
+ 
+     const/16 v11, 0xbf
+ 
+-    if-ne v10, v11, :cond_6e6
++    if-ne v10, v11, :cond_6e9
+ 
+     invoke-static {}, Lg2/a;->a()Lr2/r1;
+ 
+@@ -2615,7 +2617,7 @@
+ 
+     check-cast v10, Lr2/E;
+ 
+-    if-eqz v10, :cond_6de
++    if-eqz v10, :cond_6e1
+ 
+     iget v11, v0, Ll9/j0;->N3:I
+ 
+@@ -2623,25 +2625,25 @@
+ 
+     move-result v10
+ 
+-    goto :goto_6df
++    goto :goto_6e2
+ 
+-    :cond_6de
++    :cond_6e1
+     const/4 v10, 0x0
+ 
+-    :goto_6df
++    :goto_6e2
+     invoke-static {v10}, Lcom/android/camera/data/data/m;->h0(I)Z
+ 
+     move-result v10
+ 
+-    if-nez v10, :cond_6e6
++    if-nez v10, :cond_6e9
+ 
+-    goto :goto_6e7
++    goto :goto_6ea
+ 
+-    :cond_6e6
++    :cond_6e9
+     move-object v7, v5
+ 
+-    :goto_6e7
+-    if-nez v7, :cond_6f2
++    :goto_6ea
++    if-nez v7, :cond_6f5
+ 
+     iget v5, v0, Ll9/j0;->N3:I
+ 
+@@ -2653,14 +2655,14 @@
+ 
+     move-result-object v7
+ 
+-    :cond_6f2
++    :cond_6f5
+     invoke-virtual {v12}, LPe/b;->f1()V
+ 
+     invoke-static {}, Lcom/android/camera/data/data/m;->T()Z
+ 
+     move-result v5
+ 
+-    if-eqz v5, :cond_703
++    if-eqz v5, :cond_706
+ 
+     invoke-static {v1}, Lwv/l;->e(Ljava/lang/Object;)V
+ 
+@@ -2670,19 +2672,19 @@
+ 
+     move-result-object v7
+ 
+-    :cond_703
++    :cond_706
+     invoke-virtual {v0, v7}, Ll9/j0;->w(Landroid/util/Size;)V
+ 
+-    goto/16 :goto_7b3
++    goto/16 :goto_7b6
+ 
+-    :cond_708
++    :cond_70b
+     invoke-virtual {v12}, LPe/b;->i1()V
+ 
+     invoke-static {}, Lcom/android/camera/data/data/m;->m0()Z
+ 
+     move-result v10
+ 
+-    if-eqz v10, :cond_722
++    if-eqz v10, :cond_725
+ 
+     iget-object v10, v0, Lna/a;->V3:Ll9/f;
+ 
+@@ -2690,7 +2692,7 @@
+ 
+     move-result v10
+ 
+-    if-eqz v10, :cond_722
++    if-eqz v10, :cond_725
+ 
+     iget-object v10, v0, Lna/a;->V3:Ll9/f;
+ 
+@@ -2698,30 +2700,30 @@
+ 
+     move-result-object v10
+ 
+-    if-eqz v10, :cond_722
++    if-eqz v10, :cond_725
+ 
+     move-object v7, v10
+ 
+-    :cond_722
++    :cond_725
+     invoke-virtual {v4}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
+ 
+     instance-of v10, v4, Lᅫᅧᅥᄦᅥᅡᄦᅬᅭᅾᅡᅫᅭᄦᅺᅭᅬᅥᅡᄦᅋᅧᅥᅥᅧᅦᅅᅡᅗᅜ;
+ 
+-    if-eqz v10, :cond_747
++    if-eqz v10, :cond_74a
+ 
+     invoke-virtual {v0}, LTg/a;->R()Z
+ 
+     move-result v10
+ 
+-    if-eqz v10, :cond_747
++    if-eqz v10, :cond_74a
+ 
+     sget-boolean v10, LPe/c;->i:Z
+ 
+-    if-eqz v10, :cond_735
++    if-eqz v10, :cond_738
+ 
+-    if-nez v2, :cond_747
++    if-nez v2, :cond_74a
+ 
+-    :cond_735
++    :cond_738
+     new-instance v10, Landroid/util/Size;
+ 
+     invoke-virtual {v7}, Landroid/util/Size;->getWidth()I
+@@ -2740,8 +2742,8 @@
+ 
+     move-object v7, v10
+ 
+-    :cond_747
+-    if-eqz v22, :cond_769
++    :cond_74a
++    if-eqz v22, :cond_76c
+ 
+     iget-object v10, v0, Lna/a;->V3:Ll9/f;
+ 
+@@ -2749,13 +2751,13 @@
+ 
+     move-result v10
+ 
+-    if-nez v10, :cond_769
++    if-nez v10, :cond_76c
+ 
+     invoke-static {}, Lcom/android/camera/data/data/m;->m0()Z
+ 
+     move-result v10
+ 
+-    if-eqz v10, :cond_769
++    if-eqz v10, :cond_76c
+ 
+     new-instance v10, Landroid/util/Size;
+ 
+@@ -2775,18 +2777,18 @@
+ 
+     move-object v7, v10
+ 
+-    :cond_769
++    :cond_76c
+     invoke-virtual {v0}, LTg/a;->R()Z
+ 
+     move-result v10
+ 
+-    if-nez v10, :cond_77f
++    if-nez v10, :cond_782
+ 
+     invoke-static {}, Lcom/android/camera/data/data/m;->m0()Z
+ 
+     move-result v10
+ 
+-    if-nez v10, :cond_77f
++    if-nez v10, :cond_782
+ 
+     iget-object v10, v12, LPe/b;->e:L싯싣싡슢싡싥슢싨싩싺싥싯싩슢싯싣싡싡싣싢슢싏싣싡싡싣싢;
+ 
+@@ -2794,34 +2796,34 @@
+ 
+     move-result v10
+ 
+-    if-eqz v10, :cond_77f
++    if-eqz v10, :cond_782
+ 
+     const/4 v10, 0x1
+ 
+-    goto :goto_780
++    goto :goto_783
+ 
+-    :cond_77f
++    :cond_782
+     const/4 v10, 0x0
+ 
+-    :goto_780
+-    if-eqz v10, :cond_786
++    :goto_783
++    if-eqz v10, :cond_789
+ 
+     invoke-virtual {v0, v1}, LTg/a;->N(Ljava/util/List;)Landroid/util/Size;
+ 
+     move-result-object v7
+ 
+-    :cond_786
++    :cond_789
+     iget v10, v0, Ll9/j0;->N3:I
+ 
+     const/16 v11, 0xad
+ 
+-    if-ne v10, v11, :cond_7b0
++    if-ne v10, v11, :cond_7b3
+ 
+     invoke-virtual {v4}, L싯싣싡슢싡싥슢싨싩싺싥싯싩슢싯싣싡싡싣싢슢싏싣싡싡싣싢;->m1()I
+ 
+     move-result v25
+ 
+-    if-eqz v25, :cond_7b0
++    if-eqz v25, :cond_7b3
+ 
+     iget v4, v0, Ll9/j0;->N3:I
+ 
+@@ -2851,11 +2853,11 @@
+ 
+     invoke-static {v7, v5}, Lwv/l;->g(Ljava/lang/Object;Ljava/lang/String;)V
+ 
+-    :cond_7b0
++    :cond_7b3
+     invoke-virtual {v0, v7}, Ll9/j0;->w(Landroid/util/Size;)V
+ 
+-    :goto_7b3
+-    if-eqz v3, :cond_7fe
++    :goto_7b6
++    if-eqz v3, :cond_801
+ 
+     iget v1, v0, Ll9/j0;->N3:I
+ 
+@@ -2903,18 +2905,18 @@
+ 
+     move-result v5
+ 
+-    if-eqz v5, :cond_7eb
++    if-eqz v5, :cond_7ee
+ 
+     new-instance v1, Landroid/util/Size;
+ 
+     invoke-direct {v1, v4, v3}, Landroid/util/Size;-><init>(II)V
+ 
+-    :cond_7eb
++    :cond_7ee
+     invoke-virtual {v12}, LPe/b;->k0()Z
+ 
+     move-result v3
+ 
+-    if-nez v3, :cond_7fb
++    if-nez v3, :cond_7fe
+ 
+     iget-object v3, v0, Ll9/j0;->l:Landroid/util/Size;
+ 
+@@ -2922,46 +2924,46 @@
+ 
+     move-result v3
+ 
+-    if-nez v3, :cond_7fb
++    if-nez v3, :cond_7fe
+ 
+     iput-object v1, v0, Ll9/j0;->l:Landroid/util/Size;
+ 
+-    :cond_7fb
++    :cond_7fe
+     invoke-static {}, Lcom/android/camera/data/data/r;->k()V
+ 
+-    :cond_7fe
+-    :goto_7fe
++    :cond_801
++    :goto_801
+     sget-object v1, LPe/b$b;->a:LPe/b;
+ 
+     invoke-virtual {v1}, LPe/b;->B2()Z
+ 
+     move-result v3
+ 
+-    if-eqz v3, :cond_82f
++    if-eqz v3, :cond_832
+ 
+-    if-nez p3, :cond_80d
++    if-nez p3, :cond_810
+ 
+-    if-eqz p1, :cond_80b
++    if-eqz p1, :cond_80e
+ 
+-    goto :goto_80d
++    goto :goto_810
+ 
+-    :cond_80b
++    :cond_80e
+     const/4 v3, 0x0
+ 
+-    goto :goto_80e
++    goto :goto_811
+ 
+-    :cond_80d
+-    :goto_80d
++    :cond_810
++    :goto_810
+     const/4 v3, 0x1
+ 
+-    :goto_80e
++    :goto_811
+     iget-object v4, v0, Lna/a;->V3:Ll9/f;
+ 
+-    if-nez v4, :cond_813
++    if-nez v4, :cond_816
+ 
+-    goto :goto_82f
++    goto :goto_832
+ 
+-    :cond_813
++    :cond_816
+     const/4 v5, 0x1
+ 
+     invoke-static {v5, v4}, Ll9/g;->D0(ILl9/f;)Landroid/util/Size;
+@@ -2974,12 +2976,12 @@
+ 
+     move-result v5
+ 
+-    if-nez v5, :cond_822
++    if-nez v5, :cond_825
+ 
+     iput-object v4, v0, Ll9/j0;->K:Landroid/util/Size;
+ 
+-    :cond_822
+-    if-eqz v3, :cond_82f
++    :cond_825
++    if-eqz v3, :cond_832
+ 
+     iget-object v3, v0, Lna/a;->V3:Ll9/f;
+ 
+@@ -2991,8 +2993,8 @@
+ 
+     invoke-virtual {v0, v3}, Ll9/j0;->z(Landroid/util/Size;)V
+ 
+-    :cond_82f
+-    :goto_82f
++    :cond_832
++    :goto_832
+     iget-object v3, v0, Lna/a;->V3:Ll9/f;
+ 
+     iget v4, v3, Ll9/f;->b:I
+@@ -3003,32 +3005,32 @@
+ 
+     iget-object v4, v0, Ll9/j0;->i:Landroid/util/Size;
+ 
+-    if-eqz v4, :cond_840
++    if-eqz v4, :cond_843
+ 
+     invoke-virtual {v4}, Landroid/util/Size;->getWidth()I
+ 
+     move-result v4
+ 
+-    goto :goto_841
++    goto :goto_844
+ 
+-    :cond_840
++    :cond_843
+     const/4 v4, 0x1
+ 
+-    :goto_841
++    :goto_844
+     iget-object v5, v0, Ll9/j0;->i:Landroid/util/Size;
+ 
+-    if-eqz v5, :cond_84a
++    if-eqz v5, :cond_84d
+ 
+     invoke-virtual {v5}, Landroid/util/Size;->getHeight()I
+ 
+     move-result v5
+ 
+-    goto :goto_84b
++    goto :goto_84e
+ 
+-    :cond_84a
++    :cond_84d
+     const/4 v5, 0x1
+ 
+-    :goto_84b
++    :goto_84e
+     iget-object v7, v0, Lna/a;->V3:Ll9/f;
+ 
+     invoke-static {v4, v5, v7}, Lcom/android/camera/data/data/j;->N(IILl9/f;)F
+@@ -3041,7 +3043,7 @@
+ 
+     move-result v5
+ 
+-    if-eqz v5, :cond_862
++    if-eqz v5, :cond_865
+ 
+     iget-object v5, v0, Lna/a;->V3:Ll9/f;
+ 
+@@ -3051,25 +3053,25 @@
+ 
+     move-result-object v5
+ 
+-    goto :goto_863
++    goto :goto_866
+ 
+-    :cond_862
++    :cond_865
+     const/4 v5, 0x0
+ 
+-    :goto_863
++    :goto_866
+     iget v7, v0, Ll9/j0;->N3:I
+ 
+     const/16 v10, 0xa3
+ 
+-    if-eq v7, v10, :cond_87e
++    if-eq v7, v10, :cond_881
+ 
+     const/16 v11, 0xab
+ 
+-    if-eq v7, v11, :cond_881
++    if-eq v7, v11, :cond_884
+ 
+     const/16 v11, 0xad
+ 
+-    if-eq v7, v11, :cond_87e
++    if-eq v7, v11, :cond_881
+ 
+     iget-object v5, v0, Lna/a;->V3:Ll9/f;
+ 
+@@ -3083,21 +3085,21 @@
+ 
+     move-result-object v5
+ 
+-    goto/16 :goto_909
++    goto/16 :goto_90c
+ 
+-    :cond_87e
++    :cond_881
+     const/4 v11, 0x0
+ 
+-    goto/16 :goto_8fd
++    goto/16 :goto_900
+ 
+-    :cond_881
++    :cond_884
+     iget-object v7, v0, Lna/a;->V3:Ll9/f;
+ 
+     invoke-static {v7}, Ll9/g;->l2(Ll9/f;)Z
+ 
+     move-result v7
+ 
+-    if-eqz v7, :cond_8c9
++    if-eqz v7, :cond_8cc
+ 
+     const/16 v16, 0xab
+ 
+@@ -3115,22 +3117,22 @@
+ 
+     move-result v11
+ 
+-    if-eqz v11, :cond_8a3
++    if-eqz v11, :cond_8a6
+ 
+     invoke-static {}, Ll9/g;->r2()Z
+ 
+     move-result v11
+ 
+-    if-nez v11, :cond_8a3
++    if-nez v11, :cond_8a6
+ 
+     const/4 v11, 0x1
+ 
+-    goto :goto_8a4
++    goto :goto_8a7
+ 
+-    :cond_8a3
++    :cond_8a6
+     const/4 v11, 0x0
+ 
+-    :goto_8a4
++    :goto_8a7
+     invoke-static {}, Lg2/a;->j()Lv2/K0;
+ 
+     move-result-object v12
+@@ -3141,7 +3143,7 @@
+ 
+     check-cast v6, Lv2/p0;
+ 
+-    if-eqz v6, :cond_8b8
++    if-eqz v6, :cond_8bb
+ 
+     invoke-static {v7}, Lwv/l;->e(Ljava/lang/Object;)V
+ 
+@@ -3149,13 +3151,13 @@
+ 
+     move-result-object v5
+ 
+-    goto :goto_8b9
++    goto :goto_8bc
+ 
+-    :cond_8b8
++    :cond_8bb
+     const/4 v5, 0x0
+ 
+-    :goto_8b9
+-    if-nez v5, :cond_909
++    :goto_8bc
++    if-nez v5, :cond_90c
+ 
+     iget v5, v0, Ll9/j0;->N3:I
+ 
+@@ -3171,10 +3173,10 @@
+ 
+     move-result-object v5
+ 
+-    goto :goto_909
++    goto :goto_90c
+ 
+-    :cond_8c9
+-    if-nez v5, :cond_8d9
++    :cond_8cc
++    if-nez v5, :cond_8dc
+ 
+     iget-object v6, v0, Lna/a;->V3:Ll9/f;
+ 
+@@ -3182,7 +3184,7 @@
+ 
+     move-result v6
+ 
+-    if-eqz v6, :cond_8d9
++    if-eqz v6, :cond_8dc
+ 
+     iget-object v5, v0, Lna/a;->V3:Ll9/f;
+ 
+@@ -3190,14 +3192,14 @@
+ 
+     move-result-object v5
+ 
+-    :cond_8d9
+-    if-nez v5, :cond_909
++    :cond_8dc
++    if-nez v5, :cond_90c
+ 
+     invoke-virtual {v0}, LTg/a;->R()Z
+ 
+     move-result v5
+ 
+-    if-nez v5, :cond_8ef
++    if-nez v5, :cond_8f2
+ 
+     iget v5, v0, Ll9/j0;->N3:I
+ 
+@@ -3213,9 +3215,9 @@
+ 
+     move-result-object v5
+ 
+-    goto :goto_909
++    goto :goto_90c
+ 
+-    :cond_8ef
++    :cond_8f2
+     const/4 v11, 0x0
+ 
+     iget v5, v0, Ll9/j0;->N3:I
+@@ -3230,10 +3232,10 @@
+ 
+     move-result-object v5
+ 
+-    goto :goto_909
++    goto :goto_90c
+ 
+-    :goto_8fd
+-    if-nez v5, :cond_909
++    :goto_900
++    if-nez v5, :cond_90c
+ 
+     iget-object v5, v0, Lna/a;->V3:Ll9/f;
+ 
+@@ -3245,19 +3247,19 @@
+ 
+     move-result-object v5
+ 
+-    :cond_909
+-    :goto_909
++    :cond_90c
++    :goto_90c
+     invoke-virtual {v0, v5}, Ll9/j0;->y(Landroid/util/Size;)V
+ 
+     iget v5, v0, Ll9/j0;->N3:I
+ 
+-    if-ne v5, v10, :cond_93a
++    if-ne v5, v10, :cond_93d
+ 
+     invoke-virtual {v0}, LTg/a;->R()Z
+ 
+     move-result v5
+ 
+-    if-nez v5, :cond_93a
++    if-nez v5, :cond_93d
+ 
+     iget-object v5, v0, Lna/a;->V3:Ll9/f;
+ 
+@@ -3265,7 +3267,7 @@
+ 
+     move-result v5
+ 
+-    if-nez v5, :cond_93a
++    if-nez v5, :cond_93d
+ 
+     iget v5, v0, Ll9/j0;->N3:I
+ 
+@@ -3283,20 +3285,20 @@
+ 
+     invoke-static {v3}, Lwv/l;->e(Ljava/lang/Object;)V
+ 
+-    if-nez v5, :cond_932
++    if-nez v5, :cond_935
+ 
+     iget-object v5, v0, Ll9/j0;->g:Landroid/util/Size;
+ 
+-    :cond_932
++    :cond_935
+     invoke-static {v5}, Lwv/l;->e(Ljava/lang/Object;)V
+ 
+     float-to-double v6, v4
+ 
+     invoke-virtual {v0, v3, v5, v6, v7}, LTg/a;->S(Ljava/util/List;Landroid/util/Size;D)V
+ 
+-    goto :goto_948
++    goto :goto_94b
+ 
+-    :cond_93a
++    :cond_93d
+     invoke-static {v3}, Lwv/l;->e(Ljava/lang/Object;)V
+ 
+     iget-object v5, v0, Ll9/j0;->g:Landroid/util/Size;
+@@ -3309,53 +3311,53 @@
+ 
+     invoke-virtual {v0, v3, v5, v6, v7}, LTg/a;->S(Ljava/util/List;Landroid/util/Size;D)V
+ 
+-    :goto_948
++    :goto_94b
+     invoke-static {}, LPe/b;->i0()Z
+ 
+     move-result v5
+ 
+-    if-eqz v5, :cond_959
++    if-eqz v5, :cond_95c
+ 
+     iget v5, v0, Ll9/j0;->N3:I
+ 
+     const/16 v11, 0xab
+ 
+-    if-ne v5, v11, :cond_959
++    if-ne v5, v11, :cond_95c
+ 
+     iget-object v5, v0, Ll9/j0;->g:Landroid/util/Size;
+ 
+     invoke-virtual {v0, v5}, Ll9/j0;->w(Landroid/util/Size;)V
+ 
+-    :cond_959
+-    if-nez v22, :cond_964
++    :cond_95c
++    if-nez v22, :cond_967
+ 
+     invoke-static {}, LPe/b;->i0()Z
+ 
+     move-result v5
+ 
+-    if-eqz v5, :cond_962
++    if-eqz v5, :cond_965
+ 
+-    goto :goto_964
++    goto :goto_967
+ 
+-    :cond_962
++    :cond_965
+     const/4 v5, 0x0
+ 
+-    goto :goto_965
++    goto :goto_968
+ 
+-    :cond_964
+-    :goto_964
++    :cond_967
++    :goto_967
+     const/4 v5, 0x1
+ 
+-    :goto_965
+-    if-eqz v5, :cond_a99
++    :goto_968
++    if-eqz v5, :cond_a9c
+ 
+     iget-object v6, v0, Ll9/j0;->i:Landroid/util/Size;
+ 
+-    if-nez v6, :cond_96d
++    if-nez v6, :cond_970
+ 
+     iget-object v6, v0, Ll9/j0;->g:Landroid/util/Size;
+ 
+-    :cond_96d
++    :cond_970
+     invoke-static {v6}, Lwv/l;->e(Ljava/lang/Object;)V
+ 
+     invoke-static {}, Lg2/a;->a()Lr2/r1;
+@@ -3372,7 +3374,7 @@
+ 
+     iget-object v11, v1, LPe/b;->e:L싯싣싡슢싡싥슢싨싩싺싥싯싩슢싯싣싡싡싣싢슢싏싣싡싡싣싢;
+ 
+-    if-eqz v7, :cond_9d9
++    if-eqz v7, :cond_9dc
+ 
+     invoke-virtual {v7}, Lr2/U;->n()Z
+ 
+@@ -3380,11 +3382,11 @@
+ 
+     const/4 v12, 0x1
+ 
+-    if-ne v7, v12, :cond_9da
++    if-ne v7, v12, :cond_9dd
+ 
+     iget v7, v0, Ll9/j0;->N3:I
+ 
+-    if-ne v7, v10, :cond_9da
++    if-ne v7, v10, :cond_9dd
+ 
+     invoke-virtual {v6}, Landroid/util/Size;->getWidth()I
+ 
+@@ -3406,32 +3408,32 @@
+ 
+     sget-boolean v6, LPe/c;->i:Z
+ 
+-    if-nez v6, :cond_9a3
++    if-nez v6, :cond_9a6
+ 
+     invoke-virtual {v11}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
+ 
+     const/4 v7, 0x0
+ 
+-    goto :goto_9a4
++    goto :goto_9a7
+ 
+-    :cond_9a3
++    :cond_9a6
+     move v7, v12
+ 
+-    :goto_9a4
+-    if-eqz v7, :cond_9ad
++    :goto_9a7
++    if-eqz v7, :cond_9b0
+ 
+     invoke-virtual {v0}, LTg/a;->R()Z
+ 
+     move-result v7
+ 
+-    if-eqz v7, :cond_9ad
++    if-eqz v7, :cond_9b0
+ 
+-    goto :goto_9ae
++    goto :goto_9b1
+ 
+-    :cond_9ad
++    :cond_9b0
+     const/4 v12, 0x0
+ 
+-    :goto_9ae
++    :goto_9b1
+     iget v7, v0, Ll9/j0;->Y:I
+ 
+     invoke-virtual {v0, v7, v2}, LTg/a;->Q(IZ)Ljava/util/List;
+@@ -3446,50 +3448,50 @@
+ 
+     move-result v8
+ 
+-    if-eqz v8, :cond_9c5
++    if-eqz v8, :cond_9c8
+ 
+     new-instance v6, Landroid/util/Size;
+ 
+     invoke-direct {v6, v1, v1}, Landroid/util/Size;-><init>(II)V
+ 
+-    goto/16 :goto_a96
++    goto/16 :goto_a99
+ 
+-    :cond_9c5
+-    if-eqz v6, :cond_9d6
++    :cond_9c8
++    if-eqz v6, :cond_9d9
+ 
+-    if-eqz v2, :cond_9d6
++    if-eqz v2, :cond_9d9
+ 
+     invoke-virtual {v7}, Landroid/util/Size;->getHeight()I
+ 
+     move-result v2
+ 
+-    if-le v2, v1, :cond_9d6
++    if-le v2, v1, :cond_9d9
+ 
+     new-instance v6, Landroid/util/Size;
+ 
+     invoke-direct {v6, v1, v1}, Landroid/util/Size;-><init>(II)V
+ 
+-    goto/16 :goto_a96
++    goto/16 :goto_a99
+ 
+-    :cond_9d6
++    :cond_9d9
+     move-object v6, v7
+ 
+-    goto/16 :goto_a96
++    goto/16 :goto_a99
+ 
+-    :cond_9d9
++    :cond_9dc
+     const/4 v12, 0x1
+ 
+-    :cond_9da
+-    if-eqz v13, :cond_9de
++    :cond_9dd
++    if-eqz v13, :cond_9e1
+ 
+-    goto/16 :goto_a96
++    goto/16 :goto_a99
+ 
+-    :cond_9de
++    :cond_9e1
+     iget v6, v0, Ll9/j0;->N3:I
+ 
+     const/16 v7, 0xab
+ 
+-    if-ne v6, v7, :cond_a12
++    if-ne v6, v7, :cond_a15
+ 
+     iget-object v6, v0, Lna/a;->V3:Ll9/f;
+ 
+@@ -3497,13 +3499,13 @@
+ 
+     move-result v6
+ 
+-    if-eqz v6, :cond_a12
++    if-eqz v6, :cond_a15
+ 
+     invoke-virtual {v0}, LTg/a;->R()Z
+ 
+     move-result v6
+ 
+-    if-nez v6, :cond_a12
++    if-nez v6, :cond_a15
+ 
+     iget v1, v0, Ll9/j0;->Y:I
+ 
+@@ -3527,7 +3529,7 @@
+ 
+     move-result-object v6
+ 
+-    if-nez v6, :cond_a96
++    if-nez v6, :cond_a99
+ 
+     iget v2, v0, Ll9/j0;->N3:I
+ 
+@@ -3535,20 +3537,20 @@
+ 
+     move-result-object v6
+ 
+-    goto/16 :goto_a96
++    goto/16 :goto_a99
+ 
+-    :cond_a12
++    :cond_a15
+     invoke-virtual {v0}, LTg/a;->R()Z
+ 
+     move-result v6
+ 
+-    if-nez v6, :cond_a28
++    if-nez v6, :cond_a2b
+ 
+     invoke-static {}, Lcom/android/camera/data/data/m;->m0()Z
+ 
+     move-result v6
+ 
+-    if-nez v6, :cond_a28
++    if-nez v6, :cond_a2b
+ 
+     iget-object v6, v1, LPe/b;->e:L싯싣싡슢싡싥슢싨싩싺싥싯싩슢싯싣싡싡싣싢슢싏싣싡싡싣싢;
+ 
+@@ -3556,17 +3558,17 @@
+ 
+     move-result v6
+ 
+-    if-eqz v6, :cond_a28
++    if-eqz v6, :cond_a2b
+ 
+     move v6, v12
+ 
+-    goto :goto_a29
++    goto :goto_a2c
+ 
+-    :cond_a28
++    :cond_a2b
+     const/4 v6, 0x0
+ 
+-    :goto_a29
+-    if-eqz v6, :cond_a36
++    :goto_a2c
++    if-eqz v6, :cond_a39
+ 
+     iget v1, v0, Ll9/j0;->Y:I
+ 
+@@ -3578,28 +3580,28 @@
+ 
+     move-result-object v6
+ 
+-    goto :goto_a96
++    goto :goto_a99
+ 
+-    :cond_a36
++    :cond_a39
+     iget-object v6, v0, Lna/a;->V3:Ll9/f;
+ 
+     invoke-static {v6}, Ll9/g;->I4(Ll9/f;)Z
+ 
+     move-result v6
+ 
+-    if-nez v6, :cond_a40
++    if-nez v6, :cond_a43
+ 
+-    :cond_a3e
++    :cond_a41
+     const/4 v12, 0x0
+ 
+-    goto :goto_a5c
++    goto :goto_a5f
+ 
+-    :cond_a40
++    :cond_a43
+     invoke-static {}, Lcom/android/camera/data/data/r;->k()V
+ 
+     sget-boolean v6, LPe/c;->i:Z
+ 
+-    if-eqz v6, :cond_a4d
++    if-eqz v6, :cond_a50
+ 
+     invoke-static {}, Lcom/android/camera/data/data/m;->m0()Z
+ 
+@@ -3607,27 +3609,27 @@
+ 
+     move v12, v6
+ 
+-    goto :goto_a5c
++    goto :goto_a5f
+ 
+-    :cond_a4d
+-    if-eqz v8, :cond_a50
++    :cond_a50
++    if-eqz v8, :cond_a53
+ 
+-    goto :goto_a5c
++    goto :goto_a5f
+ 
+-    :cond_a50
++    :cond_a53
+     invoke-static {}, Lcom/android/camera/data/data/m;->m0()Z
+ 
+     move-result v6
+ 
+-    if-eqz v6, :cond_a3e
++    if-eqz v6, :cond_a41
+ 
+     invoke-virtual {v11}, L싯싣싡슢싡싥슢싨싩싺싥싯싩슢싯싣싡싡싣싢슢싏싣싡싡싣싢;->Z5()Z
+ 
+     move-result v6
+ 
+-    if-eqz v6, :cond_a3e
++    if-eqz v6, :cond_a41
+ 
+-    :goto_a5c
++    :goto_a5f
+     iget v6, v0, Ll9/j0;->Y:I
+ 
+     invoke-virtual {v0, v6, v2}, LTg/a;->Q(IZ)Ljava/util/List;
+@@ -3638,15 +3640,15 @@
+ 
+     move-result v2
+ 
+-    if-nez v2, :cond_a8e
++    if-nez v2, :cond_a91
+ 
+-    if-nez v12, :cond_a8e
++    if-nez v12, :cond_a91
+ 
+     invoke-virtual {v1}, LPe/b;->S1()Z
+ 
+     move-result v1
+ 
+-    if-eqz v1, :cond_a8e
++    if-eqz v1, :cond_a91
+ 
+     invoke-virtual {v11}, L싯싣싡슢싡싥슢싨싩싺싥싯싩슢싯싣싡싡싣싢슢싏싣싡싡싣싢;->m1()I
+ 
+@@ -3676,9 +3678,9 @@
+ 
+     move-result-object v6
+ 
+-    goto :goto_a96
++    goto :goto_a99
+ 
+-    :cond_a8e
++    :cond_a91
+     move-object/from16 v1, v21
+ 
+     iget v2, v0, Ll9/j0;->N3:I
+@@ -3687,32 +3689,32 @@
+ 
+     move-result-object v6
+ 
+-    :cond_a96
+-    :goto_a96
++    :cond_a99
++    :goto_a99
+     invoke-virtual {v0, v6}, Ll9/j0;->v(Landroid/util/Size;)V
+ 
+-    :cond_a99
++    :cond_a9c
+     const-string v1, "CameraConfigs"
+ 
+-    if-eqz p5, :cond_b16
++    if-eqz p5, :cond_b19
+ 
+     iget-object v2, v0, Ll9/j0;->i:Landroid/util/Size;
+ 
+-    if-eqz v2, :cond_aa6
++    if-eqz v2, :cond_aa9
+ 
+     invoke-virtual {v2}, Landroid/util/Size;->getWidth()I
+ 
+     move-result v2
+ 
+-    goto :goto_aa7
++    goto :goto_aaa
+ 
+-    :cond_aa6
++    :cond_aa9
+     const/4 v2, 0x0
+ 
+-    :goto_aa7
++    :goto_aaa
+     const/16 v6, 0x1004
+ 
+-    if-le v2, v6, :cond_b16
++    if-le v2, v6, :cond_b19
+ 
+     iget-object v2, v0, Lna/a;->V3:Ll9/f;
+ 
+@@ -3722,7 +3724,7 @@
+ 
+     move-result-object v21
+ 
+-    :try_start_ab3
++    :try_start_ab6
+     iget v2, v0, Ll9/j0;->N3:I
+ 
+     iget v6, v0, Ll9/j0;->M3:I
+@@ -3748,12 +3750,12 @@
+     invoke-static {v2, v6}, LE1/u4;->d(ILjava/util/List;)Landroid/util/Size;
+ 
+     move-result-object v2
+-    :try_end_ace
+-    .catch Ljava/lang/Exception; {:try_start_ab3 .. :try_end_ace} :catch_acf
++    :try_end_ad1
++    .catch Ljava/lang/Exception; {:try_start_ab6 .. :try_end_ad1} :catch_ad2
+ 
+-    goto :goto_ad8
++    goto :goto_adb
+ 
+-    :catch_acf
++    :catch_ad2
+     const-string v2, "updateThirdPartPicSize PictureSizeManager.initializeLimitWidth exception"
+ 
+     const/4 v11, 0x0
+@@ -3764,8 +3766,8 @@
+ 
+     const/4 v2, 0x0
+ 
+-    :goto_ad8
+-    if-eqz v2, :cond_b16
++    :goto_adb
++    if-eqz v2, :cond_b19
+ 
+     invoke-virtual {v2}, Landroid/util/Size;->getWidth()I
+ 
+@@ -3773,9 +3775,9 @@
+ 
+     const/16 v7, 0xbb8
+ 
+-    if-lt v6, v7, :cond_b16
++    if-lt v6, v7, :cond_b19
+ 
+-    if-eqz v5, :cond_b18
++    if-eqz v5, :cond_b1b
+ 
+     iget-object v5, v0, Lna/a;->V3:Ll9/f;
+ 
+@@ -3791,7 +3793,7 @@
+ 
+     move-result v6
+ 
+-    if-eqz v6, :cond_b09
++    if-eqz v6, :cond_b0c
+ 
+     invoke-virtual {v2}, Landroid/util/Size;->getWidth()I
+ 
+@@ -3815,34 +3817,34 @@
+ 
+     invoke-direct {v7, v6, v6}, Landroid/util/Size;-><init>(II)V
+ 
+-    goto :goto_b0a
++    goto :goto_b0d
+ 
+-    :cond_b09
++    :cond_b0c
+     move-object v7, v2
+ 
+-    :goto_b0a
++    :goto_b0d
+     invoke-interface {v5, v7}, Ljava/util/List;->contains(Ljava/lang/Object;)Z
+ 
+     move-result v5
+ 
+-    if-eqz v5, :cond_b16
++    if-eqz v5, :cond_b19
+ 
+     invoke-virtual {v0, v2}, Ll9/j0;->w(Landroid/util/Size;)V
+ 
+     invoke-virtual {v0, v7}, Ll9/j0;->v(Landroid/util/Size;)V
+ 
+-    :cond_b16
+-    :goto_b16
++    :cond_b19
++    :goto_b19
+     const/4 v11, 0x0
+ 
+-    goto :goto_b1c
++    goto :goto_b1f
+ 
+-    :cond_b18
++    :cond_b1b
+     invoke-virtual {v0, v2}, Ll9/j0;->w(Landroid/util/Size;)V
+ 
+-    goto :goto_b16
++    goto :goto_b19
+ 
+-    :goto_b1c
++    :goto_b1f
+     new-array v2, v11, [Ljava/lang/Object;
+ 
+     const-string v5, "updateLivePhotoVideoSize E"
+@@ -3853,29 +3855,29 @@
+ 
+     move-result v2
+ 
+-    if-nez v2, :cond_b2b
++    if-nez v2, :cond_b2e
+ 
+-    goto/16 :goto_bff
++    goto/16 :goto_c02
+ 
+-    :cond_b2b
++    :cond_b2e
+     iget v2, v0, Ll9/j0;->N3:I
+ 
+     const/16 v5, 0xe7
+ 
+-    if-eq v2, v10, :cond_b47
++    if-eq v2, v10, :cond_b4a
+ 
+-    if-eq v2, v5, :cond_b47
++    if-eq v2, v5, :cond_b4a
+ 
+     const/16 v6, 0xe6
+ 
+-    if-ne v2, v6, :cond_b38
++    if-ne v2, v6, :cond_b3b
+ 
+-    goto :goto_b47
++    goto :goto_b4a
+ 
+-    :cond_b38
++    :cond_b3b
+     const/16 v11, 0xab
+ 
+-    if-ne v2, v11, :cond_b45
++    if-ne v2, v11, :cond_b48
+ 
+     iget-object v2, v0, Ll9/j0;->g:Landroid/util/Size;
+ 
+@@ -3883,18 +3885,18 @@
+ 
+     move-result-object v7
+ 
+-    :goto_b42
++    :goto_b45
+     const/4 v11, 0x0
+ 
+-    goto/16 :goto_bf0
++    goto/16 :goto_bf3
+ 
+-    :cond_b45
++    :cond_b48
+     const/4 v7, 0x0
+ 
+-    goto :goto_b42
++    goto :goto_b45
+ 
+-    :cond_b47
+-    :goto_b47
++    :cond_b4a
++    :goto_b4a
+     float-to-double v6, v4
+ 
+     invoke-static {v3, v6, v7}, LTg/a;->P(Ljava/util/List;D)Landroid/util/Size;
+@@ -3913,7 +3915,7 @@
+ 
+     check-cast v3, Lv2/k0;
+ 
+-    if-eqz v3, :cond_b70
++    if-eqz v3, :cond_b73
+ 
+     iget v3, v0, Ll9/j0;->N3:I
+ 
+@@ -3923,11 +3925,11 @@
+ 
+     invoke-static {v6}, Lcom/android/camera/data/data/j;->B(I)Ljava/lang/String;
+ 
+-    if-eq v3, v5, :cond_b67
++    if-eq v3, v5, :cond_b6a
+ 
+-    goto :goto_b70
++    goto :goto_b73
+ 
+-    :cond_b67
++    :cond_b6a
+     sget-boolean v3, LPe/b;->j:Z
+ 
+     sget-object v3, LPe/b$b;->a:LPe/b;
+@@ -3936,9 +3938,9 @@
+ 
+     invoke-virtual {v3}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
+ 
+-    :cond_b70
+-    :goto_b70
+-    if-nez v2, :cond_b80
++    :cond_b73
++    :goto_b73
++    if-nez v2, :cond_b83
+ 
+     iget-object v2, v0, Ll9/j0;->g:Landroid/util/Size;
+ 
+@@ -3954,14 +3956,14 @@
+ 
+     invoke-static {v1, v3, v6}, Lcom/android/camera/log/Log;->d(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V
+ 
+-    :cond_b80
++    :cond_b83
+     invoke-virtual {v0, v2}, LTg/a;->O(Landroid/util/Size;)Landroid/util/Size;
+ 
+     move-result-object v2
+ 
+     iget v3, v0, Ll9/j0;->N3:I
+ 
+-    if-ne v3, v5, :cond_bee
++    if-ne v3, v5, :cond_bf1
+ 
+     iget-object v3, v0, Lna/a;->V3:Ll9/f;
+ 
+@@ -3969,15 +3971,15 @@
+ 
+     move-result-object v3
+ 
+-    if-eqz v3, :cond_bde
++    if-eqz v3, :cond_be1
+ 
+     array-length v5, v3
+ 
+-    if-nez v5, :cond_b94
++    if-nez v5, :cond_b97
+ 
+-    goto :goto_bde
++    goto :goto_be1
+ 
+-    :cond_b94
++    :cond_b97
+     const v19, 0x3faaaaaa
+ 
+     sub-float v4, v4, v19
+@@ -3994,7 +3996,7 @@
+ 
+     const-string v5, "get(...)"
+ 
+-    if-gez v4, :cond_bc4
++    if-gez v4, :cond_bc7
+ 
+     new-instance v7, Landroid/util/Size;
+ 
+@@ -4020,9 +4022,9 @@
+ 
+     invoke-direct {v7, v4, v3}, Landroid/util/Size;-><init>(II)V
+ 
+-    goto :goto_bdf
++    goto :goto_be2
+ 
+-    :cond_bc4
++    :cond_bc7
+     new-instance v7, Landroid/util/Size;
+ 
+     const/4 v4, 0x6
+@@ -4047,13 +4049,13 @@
+ 
+     invoke-direct {v7, v4, v3}, Landroid/util/Size;-><init>(II)V
+ 
+-    goto :goto_bdf
++    goto :goto_be2
+ 
+-    :cond_bde
+-    :goto_bde
++    :cond_be1
++    :goto_be1
+     const/4 v7, 0x0
+ 
+-    :goto_bdf
++    :goto_be2
+     const-string v3, "getLivePhotoSize, livePhotoUpScaleSize: "
+ 
+     invoke-static {v3, v7}, LE1/t4;->a(Ljava/lang/String;Landroid/util/Size;)Ljava/lang/String;
+@@ -4066,18 +4068,18 @@
+ 
+     invoke-static {v1, v3, v4}, Lcom/android/camera/log/Log;->d(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V
+ 
+-    if-eqz v7, :cond_bef
++    if-eqz v7, :cond_bf2
+ 
+-    goto :goto_bf0
++    goto :goto_bf3
+ 
+-    :cond_bee
++    :cond_bf1
+     const/4 v11, 0x0
+ 
+-    :cond_bef
++    :cond_bf2
+     move-object v7, v2
+ 
+-    :goto_bf0
+-    if-eqz v7, :cond_bff
++    :goto_bf3
++    if-eqz v7, :cond_c02
+ 
+     const-string v2, "updateLivePhotoVideoSize X: livePhotoVideoSize:"
+ 
+@@ -4091,8 +4093,8 @@
+ 
+     iput-object v7, v0, Ll9/j0;->w:Landroid/util/Size;
+ 
+-    :cond_bff
+-    :goto_bff
++    :cond_c02
++    :goto_c02
+     return-void
+ .end method
+ 
+--- a/classes5/com/xiaomi/camera/effect/EffectController.smali
++++ b/classes5/com/xiaomi/camera/effect/EffectController.smali
+@@ -7654,7 +7654,7 @@
+ 
+     move-object p0, v0
+ 
+-    goto/16 :goto_b4
++    goto/16 :goto_af
+ 
+     :cond_22
+     iput p1, p0, Lcom/xiaomi/camera/effect/EffectController;->h:I
+@@ -7785,7 +7785,7 @@
+ 
+     invoke-interface {v0, v2, p1}, LIu/B;->Y0(LKu/d;Z)V
+ 
+-    goto :goto_b2
++    goto :goto_ad
+ 
+     :cond_9d
+     sget-object p0, LKu/d;->f:LKu/d;
+@@ -7794,10 +7794,6 @@
+ 
+     invoke-interface {v0, p0, p1}, LIu/B;->Y0(LKu/d;Z)V
+ 
+-    sget-object p0, LKu/d;->h:LKu/d;
+-
+-    invoke-interface {v0, p0, p1}, LIu/B;->Y0(LKu/d;Z)V
+-
+     sget-object p0, LKu/d;->i:LKu/d;
+ 
+     invoke-interface {v0, p0, p1}, LIu/B;->Y0(LKu/d;Z)V
+@@ -7806,15 +7802,15 @@
+ 
+     invoke-interface {v0, p0, p1}, LIu/B;->Y0(LKu/d;Z)V
+ 
+-    :goto_b2
++    :goto_ad
+     monitor-exit v1
+ 
+     return-void
+ 
+-    :goto_b4
++    :goto_af
+     monitor-exit v1
+-    :try_end_b5
+-    .catchall {:try_start_3 .. :try_end_b5} :catchall_1e
++    :try_end_b0
++    .catchall {:try_start_3 .. :try_end_b0} :catchall_1e
+ 
+     throw p0
+ .end method
+--- a/classes8/com/android/camera/util/DadaLensRenderer.smali
++++ b/classes8/com/android/camera/util/DadaLensRenderer.smali
+@@ -0,0 +1,576 @@
++.class public final Lcom/android/camera/util/DadaLensRenderer;
++.super LTu/x;
++.source "DadaLensRenderer.java"
++
++
++# static fields
++.field private static final FRAGMENT_SHADER:Ljava/lang/String; = "#version 300 es\nprecision highp float;\nuniform sampler2D frame;\nuniform vec2 size;\nuniform int lens;\nin vec2 place;\nout vec4 color;\nvec3 soft(vec3 sharp) {\n    vec2 sigma = 0.0025 * max(size.x, size.y) / size;\n    vec3 sum = sharp;\n    float total = 1.0;\n    for (int i = 0; i < 8; i++) {\n        float angle = 0.7853982 * float(i);\n        vec2 inner = vec2(cos(angle), sin(angle));\n        vec2 outer = vec2(cos(angle + 0.3926991), sin(angle + 0.3926991));\n        sum += 0.61 * texture(frame, place + inner * sigma).rgb;\n        sum += 0.27 * texture(frame, place + outer * sigma * 2.0).rgb;\n        total += 0.88;\n    }\n    return sum / total;\n}\nvoid main() {\n    vec4 source = texture(frame, place);\n    vec3 result = source.rgb;\n    if (lens == 2) {\n        float radius = length((place - 0.5) * size) / length(size * 0.5);\n        float outside = max(radius - 0.55, 0.0);\n        result *= 1.0 - 1.225 * pow(outside, 1.61);\n    } else if (lens == 4) {\n        result = mix(result, soft(result), 0.65);\n        float level = clamp(dot(result, vec3(0.299, 0.587, 0.114)), 0.001, 1.0);\n        result *= 1.0 + 0.67 * pow(level, 1.5) * (1.0 - level);\n    }\n    color = vec4(min(result, 1.0), source.a);\n}\n"
++
++.field private static final NOCTILUX:I = 0x2
++
++.field private static final PORTRAIT:I = 0xab
++
++.field private static final TAG:Ljava/lang/String; = "DadaLensRenderer"
++
++.field private static final THAMBAR:I = 0x4
++
++.field private static final VERTEX_SHADER:Ljava/lang/String; = "#version 300 es\nin vec2 corner;\nout vec2 place;\nvoid main() {\n    place = corner * 0.5 + 0.5;\n    gl_Position = vec4(corner, 0.0, 1.0);\n}\n"
++
++.field private static final VERTICES:I = 0x4
++
++.field private static volatile attached:Lcom/android/camera/util/DadaLensRenderer;
++
++.field private static volatile lens:I
++
++
++# instance fields
++.field private cornerInput:I
++
++.field private final corners:Ljava/nio/FloatBuffer;
++
++.field private engine:LIu/y;
++
++.field private frameInput:I
++
++.field private lensInput:I
++
++.field private program:I
++
++.field private sizeInput:I
++
++
++# direct methods
++.method public constructor <init>()V
++    .registers 3
++
++    .line 16
++    invoke-direct {p0}, LTu/x;-><init>()V
++
++    const/16 v0, 0x20
++
++    .line 71
++    invoke-static {v0}, Ljava/nio/ByteBuffer;->allocateDirect(I)Ljava/nio/ByteBuffer;
++
++    move-result-object v0
++
++    .line 72
++    invoke-static {}, Ljava/nio/ByteOrder;->nativeOrder()Ljava/nio/ByteOrder;
++
++    move-result-object v1
++
++    invoke-virtual {v0, v1}, Ljava/nio/ByteBuffer;->order(Ljava/nio/ByteOrder;)Ljava/nio/ByteBuffer;
++
++    move-result-object v0
++
++    invoke-virtual {v0}, Ljava/nio/ByteBuffer;->asFloatBuffer()Ljava/nio/FloatBuffer;
++
++    move-result-object v0
++
++    const/16 v1, 0x8
++
++    new-array v1, v1, [F
++
++    fill-array-data v1, :array_24
++
++    invoke-virtual {v0, v1}, Ljava/nio/FloatBuffer;->put([F)Ljava/nio/FloatBuffer;
++
++    move-result-object v0
++
++    iput-object v0, p0, Lcom/android/camera/util/DadaLensRenderer;->corners:Ljava/nio/FloatBuffer;
++
++    return-void
++
++    nop
++
++    :array_24
++    .array-data 4
++        -0x40800000    # -1.0f
++        -0x40800000    # -1.0f
++        0x3f800000    # 1.0f
++        -0x40800000    # -1.0f
++        -0x40800000    # -1.0f
++        0x3f800000    # 1.0f
++        0x3f800000    # 1.0f
++        0x3f800000    # 1.0f
++    .end array-data
++.end method
++
++.method private static compile(ILjava/lang/String;)I
++    .registers 4
++
++    .line 169
++    invoke-static {p0}, Landroid/opengl/GLES30;->glCreateShader(I)I
++
++    move-result p0
++
++    .line 170
++    invoke-static {p0, p1}, Landroid/opengl/GLES30;->glShaderSource(ILjava/lang/String;)V
++
++    .line 171
++    invoke-static {p0}, Landroid/opengl/GLES30;->glCompileShader(I)V
++
++    const/4 p1, 0x1
++
++    .line 172
++    new-array p1, p1, [I
++
++    const v0, 0x8b81
++
++    const/4 v1, 0x0
++
++    .line 173
++    invoke-static {p0, v0, p1, v1}, Landroid/opengl/GLES30;->glGetShaderiv(II[II)V
++
++    .line 174
++    aget p1, p1, v1
++
++    if-nez p1, :cond_2f
++
++    .line 175
++    invoke-static {p0}, Landroid/opengl/GLES30;->glGetShaderInfoLog(I)Ljava/lang/String;
++
++    move-result-object p1
++
++    new-instance v0, Ljava/lang/StringBuilder;
++
++    const-string v1, "shader: "
++
++    invoke-direct {v0, v1}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
++
++    invoke-virtual {v0, p1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
++
++    move-result-object p1
++
++    const-string v0, "DadaLensRenderer"
++
++    invoke-static {v0, p1}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;)I
++
++    :cond_2f
++    return p0
++.end method
++
++.method private follow()V
++    .registers 5
++
++    .line 90
++    sget v0, Lcom/android/camera/util/DadaLensRenderer;->lens:I
++
++    const/4 v1, 0x2
++
++    if-eq v0, v1, :cond_a
++
++    sget v0, Lcom/android/camera/util/DadaLensRenderer;->lens:I
++
++    const/4 v1, 0x4
++
++    if-ne v0, v1, :cond_12
++
++    :cond_a
++    invoke-static {}, Lcom/android/camera/util/DadaLensRenderer;->inPortrait()Z
++
++    move-result v0
++
++    if-eqz v0, :cond_12
++
++    const/4 v0, 0x1
++
++    goto :goto_13
++
++    :cond_12
++    const/4 v0, 0x0
++
++    .line 91
++    :goto_13
++    iget-boolean v1, p0, Lcom/android/camera/util/DadaLensRenderer;->a:Z
++
++    if-eq v1, v0, :cond_3d
++
++    .line 92
++    sget v1, Lcom/android/camera/util/DadaLensRenderer;->lens:I
++
++    new-instance v2, Ljava/lang/StringBuilder;
++
++    const-string v3, "lens "
++
++    invoke-direct {v2, v3}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
++
++    invoke-virtual {v2, v1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
++
++    const-string v1, " drawn "
++
++    invoke-virtual {v2, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    invoke-virtual {v2, v0}, Ljava/lang/StringBuilder;->append(Z)Ljava/lang/StringBuilder;
++
++    invoke-virtual {v2}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
++
++    move-result-object v1
++
++    const-string v2, "DadaLensRenderer"
++
++    invoke-static {v2, v1}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
++
++    .line 93
++    iget-object v1, p0, Lcom/android/camera/util/DadaLensRenderer;->engine:LIu/y;
++
++    invoke-virtual {p0}, Lcom/android/camera/util/DadaLensRenderer;->b()LKu/d;
++
++    move-result-object p0
++
++    invoke-virtual {v1, p0, v0}, LIu/y;->S(LKu/d;Z)V
++
++    :cond_3d
++    return-void
++.end method
++
++.method private static inPortrait()Z
++    .registers 2
++
++    .line 98
++    invoke-static {}, Lg2/a;->g()Lu2/Q;
++
++    move-result-object v0
++
++    .line 99
++    iget v1, v0, Lu2/Q;->u:I
++
++    invoke-virtual {v0, v1}, Lu2/Q;->D(I)I
++
++    move-result v0
++
++    const/16 v1, 0xab
++
++    if-ne v0, v1, :cond_10
++
++    const/4 v0, 0x1
++
++    return v0
++
++    :cond_10
++    const/4 v0, 0x0
++
++    return v0
++.end method
++
++.method private prepare()V
++    .registers 4
++
++    const v0, 0x8b31
++
++    .line 154
++    const-string v1, "#version 300 es\nin vec2 corner;\nout vec2 place;\nvoid main() {\n    place = corner * 0.5 + 0.5;\n    gl_Position = vec4(corner, 0.0, 1.0);\n}\n"
++
++    invoke-static {v0, v1}, Lcom/android/camera/util/DadaLensRenderer;->compile(ILjava/lang/String;)I
++
++    move-result v0
++
++    const v1, 0x8b30
++
++    .line 155
++    const-string v2, "#version 300 es\nprecision highp float;\nuniform sampler2D frame;\nuniform vec2 size;\nuniform int lens;\nin vec2 place;\nout vec4 color;\nvec3 soft(vec3 sharp) {\n    vec2 sigma = 0.0025 * max(size.x, size.y) / size;\n    vec3 sum = sharp;\n    float total = 1.0;\n    for (int i = 0; i < 8; i++) {\n        float angle = 0.7853982 * float(i);\n        vec2 inner = vec2(cos(angle), sin(angle));\n        vec2 outer = vec2(cos(angle + 0.3926991), sin(angle + 0.3926991));\n        sum += 0.61 * texture(frame, place + inner * sigma).rgb;\n        sum += 0.27 * texture(frame, place + outer * sigma * 2.0).rgb;\n        total += 0.88;\n    }\n    return sum / total;\n}\nvoid main() {\n    vec4 source = texture(frame, place);\n    vec3 result = source.rgb;\n    if (lens == 2) {\n        float radius = length((place - 0.5) * size) / length(size * 0.5);\n        float outside = max(radius - 0.55, 0.0);\n        result *= 1.0 - 1.225 * pow(outside, 1.61);\n    } else if (lens == 4) {\n        result = mix(result, soft(result), 0.65);\n        float level = clamp(dot(result, vec3(0.299, 0.587, 0.114)), 0.001, 1.0);\n        result *= 1.0 + 0.67 * pow(level, 1.5) * (1.0 - level);\n    }\n    color = vec4(min(result, 1.0), source.a);\n}\n"
++
++    invoke-static {v1, v2}, Lcom/android/camera/util/DadaLensRenderer;->compile(ILjava/lang/String;)I
++
++    move-result v1
++
++    .line 156
++    invoke-static {}, Landroid/opengl/GLES30;->glCreateProgram()I
++
++    move-result v2
++
++    iput v2, p0, Lcom/android/camera/util/DadaLensRenderer;->program:I
++
++    .line 157
++    invoke-static {v2, v0}, Landroid/opengl/GLES30;->glAttachShader(II)V
++
++    .line 158
++    iget v2, p0, Lcom/android/camera/util/DadaLensRenderer;->program:I
++
++    invoke-static {v2, v1}, Landroid/opengl/GLES30;->glAttachShader(II)V
++
++    .line 159
++    iget v2, p0, Lcom/android/camera/util/DadaLensRenderer;->program:I
++
++    invoke-static {v2}, Landroid/opengl/GLES30;->glLinkProgram(I)V
++
++    .line 160
++    invoke-static {v0}, Landroid/opengl/GLES30;->glDeleteShader(I)V
++
++    .line 161
++    invoke-static {v1}, Landroid/opengl/GLES30;->glDeleteShader(I)V
++
++    .line 162
++    iget v0, p0, Lcom/android/camera/util/DadaLensRenderer;->program:I
++
++    const-string v1, "corner"
++
++    invoke-static {v0, v1}, Landroid/opengl/GLES30;->glGetAttribLocation(ILjava/lang/String;)I
++
++    move-result v0
++
++    iput v0, p0, Lcom/android/camera/util/DadaLensRenderer;->cornerInput:I
++
++    .line 163
++    iget v0, p0, Lcom/android/camera/util/DadaLensRenderer;->program:I
++
++    const-string v1, "frame"
++
++    invoke-static {v0, v1}, Landroid/opengl/GLES30;->glGetUniformLocation(ILjava/lang/String;)I
++
++    move-result v0
++
++    iput v0, p0, Lcom/android/camera/util/DadaLensRenderer;->frameInput:I
++
++    .line 164
++    iget v0, p0, Lcom/android/camera/util/DadaLensRenderer;->program:I
++
++    const-string v1, "size"
++
++    invoke-static {v0, v1}, Landroid/opengl/GLES30;->glGetUniformLocation(ILjava/lang/String;)I
++
++    move-result v0
++
++    iput v0, p0, Lcom/android/camera/util/DadaLensRenderer;->sizeInput:I
++
++    .line 165
++    iget v0, p0, Lcom/android/camera/util/DadaLensRenderer;->program:I
++
++    const-string v1, "lens"
++
++    invoke-static {v0, v1}, Landroid/opengl/GLES30;->glGetUniformLocation(ILjava/lang/String;)I
++
++    move-result v0
++
++    iput v0, p0, Lcom/android/camera/util/DadaLensRenderer;->lensInput:I
++
++    return-void
++.end method
++
++.method public static show(I)V
++    .registers 1
++
++    .line 82
++    sput p0, Lcom/android/camera/util/DadaLensRenderer;->lens:I
++
++    .line 83
++    sget-object p0, Lcom/android/camera/util/DadaLensRenderer;->attached:Lcom/android/camera/util/DadaLensRenderer;
++
++    if-eqz p0, :cond_9
++
++    .line 85
++    invoke-direct {p0}, Lcom/android/camera/util/DadaLensRenderer;->follow()V
++
++    :cond_9
++    return-void
++.end method
++
++
++# virtual methods
++.method public b()LKu/d;
++    .registers 1
++
++    .line 104
++    sget-object p0, LKu/d;->h:LKu/d;
++
++    return-object p0
++.end method
++
++.method public d(LIu/y;)V
++    .registers 2
++
++    .line 109
++    invoke-super {p0, p1}, LTu/x;->d(LIu/y;)V
++
++    .line 110
++    iput-object p1, p0, Lcom/android/camera/util/DadaLensRenderer;->engine:LIu/y;
++
++    .line 111
++    sput-object p0, Lcom/android/camera/util/DadaLensRenderer;->attached:Lcom/android/camera/util/DadaLensRenderer;
++
++    .line 112
++    invoke-direct {p0}, Lcom/android/camera/util/DadaLensRenderer;->follow()V
++
++    return-void
++.end method
++
++.method public f()V
++    .registers 2
++
++    .line 117
++    invoke-super {p0}, LTu/x;->f()V
++
++    .line 118
++    sget-object v0, Lcom/android/camera/util/DadaLensRenderer;->attached:Lcom/android/camera/util/DadaLensRenderer;
++
++    if-ne v0, p0, :cond_a
++
++    const/4 v0, 0x0
++
++    .line 119
++    sput-object v0, Lcom/android/camera/util/DadaLensRenderer;->attached:Lcom/android/camera/util/DadaLensRenderer;
++
++    .line 121
++    :cond_a
++    iget v0, p0, Lcom/android/camera/util/DadaLensRenderer;->program:I
++
++    if-eqz v0, :cond_14
++
++    .line 122
++    invoke-static {v0}, Landroid/opengl/GLES30;->glDeleteProgram(I)V
++
++    const/4 v0, 0x0
++
++    .line 123
++    iput v0, p0, Lcom/android/camera/util/DadaLensRenderer;->program:I
++
++    :cond_14
++    return-void
++.end method
++
++.method public g(LIu/C;)I
++    .registers 12
++
++    .line 129
++    iget v0, p0, Lcom/android/camera/util/DadaLensRenderer;->program:I
++
++    if-nez v0, :cond_7
++
++    .line 130
++    invoke-direct {p0}, Lcom/android/camera/util/DadaLensRenderer;->prepare()V
++
++    .line 132
++    :cond_7
++    invoke-virtual {p1}, LIu/C;->b()I
++
++    move-result v0
++
++    .line 133
++    invoke-virtual {p1}, LIu/C;->a()I
++
++    move-result v1
++
++    .line 134
++    iget-object v2, p1, LIu/C;->c:LIu/C$a;
++
++    iget-object v2, v2, LIu/C$a;->d:LJu/a;
++
++    invoke-virtual {v2}, LJu/a;->a()I
++
++    move-result v2
++
++    const v3, 0x8d40
++
++    invoke-static {v3, v2}, Landroid/opengl/GLES30;->glBindFramebuffer(II)V
++
++    const/4 v2, 0x0
++
++    .line 135
++    invoke-static {v2, v2, v0, v1}, Landroid/opengl/GLES30;->glViewport(IIII)V
++
++    const/16 v4, 0xbe2
++
++    .line 136
++    invoke-static {v4}, Landroid/opengl/GLES30;->glDisable(I)V
++
++    .line 137
++    iget v4, p0, Lcom/android/camera/util/DadaLensRenderer;->program:I
++
++    invoke-static {v4}, Landroid/opengl/GLES30;->glUseProgram(I)V
++
++    const v4, 0x84c0
++
++    .line 138
++    invoke-static {v4}, Landroid/opengl/GLES30;->glActiveTexture(I)V
++
++    .line 139
++    iget-object v4, p1, LIu/C;->c:LIu/C$a;
++
++    iget-object v4, v4, LIu/C$a;->c:LJu/a;
++
++    invoke-virtual {v4}, LJu/a;->c()I
++
++    move-result v4
++
++    const/16 v5, 0xde1
++
++    invoke-static {v5, v4}, Landroid/opengl/GLES30;->glBindTexture(II)V
++
++    .line 140
++    iget v4, p0, Lcom/android/camera/util/DadaLensRenderer;->frameInput:I
++
++    invoke-static {v4, v2}, Landroid/opengl/GLES30;->glUniform1i(II)V
++
++    .line 141
++    iget v4, p0, Lcom/android/camera/util/DadaLensRenderer;->sizeInput:I
++
++    int-to-float v0, v0
++
++    int-to-float v1, v1
++
++    invoke-static {v4, v0, v1}, Landroid/opengl/GLES30;->glUniform2f(IFF)V
++
++    .line 142
++    iget v0, p0, Lcom/android/camera/util/DadaLensRenderer;->lensInput:I
++
++    sget v1, Lcom/android/camera/util/DadaLensRenderer;->lens:I
++
++    invoke-static {v0, v1}, Landroid/opengl/GLES30;->glUniform1i(II)V
++
++    const v0, 0x8892
++
++    .line 143
++    invoke-static {v0, v2}, Landroid/opengl/GLES30;->glBindBuffer(II)V
++
++    .line 144
++    iget-object v0, p0, Lcom/android/camera/util/DadaLensRenderer;->corners:Ljava/nio/FloatBuffer;
++
++    invoke-virtual {v0, v2}, Ljava/nio/FloatBuffer;->position(I)Ljava/nio/FloatBuffer;
++
++    .line 145
++    iget v0, p0, Lcom/android/camera/util/DadaLensRenderer;->cornerInput:I
++
++    invoke-static {v0}, Landroid/opengl/GLES30;->glEnableVertexAttribArray(I)V
++
++    .line 146
++    iget v4, p0, Lcom/android/camera/util/DadaLensRenderer;->cornerInput:I
++
++    const/4 v8, 0x0
++
++    iget-object v9, p0, Lcom/android/camera/util/DadaLensRenderer;->corners:Ljava/nio/FloatBuffer;
++
++    const/4 v5, 0x2
++
++    const/16 v6, 0x1406
++
++    const/4 v7, 0x0
++
++    invoke-static/range {v4 .. v9}, Landroid/opengl/GLES30;->glVertexAttribPointer(IIIZILjava/nio/Buffer;)V
++
++    const/4 v0, 0x5
++
++    const/4 v1, 0x4
++
++    .line 147
++    invoke-static {v0, v2, v1}, Landroid/opengl/GLES30;->glDrawArrays(III)V
++
++    .line 148
++    iget p0, p0, Lcom/android/camera/util/DadaLensRenderer;->cornerInput:I
++
++    invoke-static {p0}, Landroid/opengl/GLES30;->glDisableVertexAttribArray(I)V
++
++    .line 149
++    invoke-static {v3, v2}, Landroid/opengl/GLES30;->glBindFramebuffer(II)V
++
++    .line 150
++    iget-object p0, p1, LIu/C;->c:LIu/C$a;
++
++    iget-object p0, p0, LIu/C$a;->d:LJu/a;
++
++    invoke-virtual {p0}, LJu/a;->c()I
++
++    move-result p0
++
++    return p0
++.end method
+--- a/classes8/com/android/camera/util/DadaPortrait.smali
++++ b/classes8/com/android/camera/util/DadaPortrait.smali
+@@ -0,0 +1,224 @@
++.class public final Lcom/android/camera/util/DadaPortrait;
++.super Ljava/lang/Object;
++.source "DadaPortrait.java"
++
++
++# static fields
++.field private static final BUTTON_28_MM:F = 1.2f
++
++.field private static final CROP_28_MM:F = 1.2173913f
++
++.field private static final FULL_BODY:Ljava/lang/String; = "pref_ultra_wide_bokeh_enabled"
++
++.field private static final PORTRAIT:I = 0xab
++
++.field private static final ROUNDING:F = 0.005f
++
++.field private static final TABLE_23_MM:F = 1.0f
++
++.field private static final TAG:Ljava/lang/String; = "DadaPortrait"
++
++
++# direct methods
++.method private constructor <init>()V
++    .registers 1
++
++    .line 22
++    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
++
++    return-void
++.end method
++
++.method public static blurFocal(F)F
++    .registers 3
++
++    const v0, 0x3f9bd37a
++
++    sub-float v0, p0, v0
++
++    .line 61
++    invoke-static {v0}, Ljava/lang/Math;->abs(F)F
++
++    move-result v0
++
++    const v1, 0x3ba3d70a    # 0.005f
++
++    cmpg-float v0, v0, v1
++
++    if-gez v0, :cond_12
++
++    const/high16 p0, 0x3f800000    # 1.0f
++
++    :cond_12
++    return p0
++.end method
++
++.method public static changesLens(IFF)Z
++    .registers 4
++
++    const/16 v0, 0xab
++
++    if-ne p0, v0, :cond_1a
++
++    .line 31
++    invoke-static {}, Lg2/a;->g()Lu2/Q;
++
++    move-result-object p0
++
++    invoke-virtual {p0}, Lu2/Q;->N()Z
++
++    move-result p0
++
++    if-nez p0, :cond_1a
++
++    invoke-static {p1}, Lcom/android/camera/util/DadaPortrait;->telephoto(F)Z
++
++    move-result p0
++
++    invoke-static {p2}, Lcom/android/camera/util/DadaPortrait;->telephoto(F)Z
++
++    move-result p1
++
++    if-eq p0, p1, :cond_1a
++
++    const/4 p0, 0x1
++
++    return p0
++
++    :cond_1a
++    const/4 p0, 0x0
++
++    return p0
++.end method
++
++.method public static deviceRatio(FF)F
++    .registers 3
++
++    const v0, 0x3f99999a    # 1.2f
++
++    sub-float/2addr p0, v0
++
++    .line 56
++    invoke-static {p0}, Ljava/lang/Math;->abs(F)F
++
++    move-result p0
++
++    const v0, 0x3ba3d70a    # 0.005f
++
++    cmpg-float p0, p0, v0
++
++    if-gez p0, :cond_13
++
++    const p0, 0x3f9bd37a
++
++    return p0
++
++    :cond_13
++    return p1
++.end method
++
++.method private static telephoto(F)Z
++    .registers 3
++
++    .line 26
++    invoke-static {}, LKr/j;->h()F
++
++    move-result v0
++
++    const v1, 0x3ba3d70a    # 0.005f
++
++    sub-float/2addr v0, v1
++
++    cmpl-float p0, p0, v0
++
++    if-ltz p0, :cond_e
++
++    const/4 p0, 0x1
++
++    return p0
++
++    :cond_e
++    const/4 p0, 0x0
++
++    return p0
++.end method
++
++.method public static usePairOfTable()V
++    .registers 4
++
++    .line 46
++    invoke-static {}, Lg2/a;->a()Lr2/r1;
++
++    move-result-object v0
++
++    .line 47
++    const-string v1, "pref_ultra_wide_bokeh_enabled"
++
++    const/4 v2, 0x0
++
++    invoke-virtual {v0, v1, v2}, LXh/a;->h(Ljava/lang/String;Z)Z
++
++    move-result v3
++
++    if-eqz v3, :cond_16
++
++    .line 48
++    invoke-virtual {v0}, LXh/a;->g()LXh/a;
++
++    .line 49
++    invoke-virtual {v0, v1, v2}, LXh/a;->n(Ljava/lang/String;Z)LXh/a;
++
++    .line 50
++    invoke-virtual {v0}, LXh/a;->c()V
++
++    :cond_16
++    return-void
++.end method
++
++.method public static zoomed(FFLcom/android/camera/module/Z;)Z
++    .registers 6
++
++    const/16 v0, 0xab
++
++    .line 36
++    invoke-static {v0, p0, p1}, Lcom/android/camera/util/DadaPortrait;->changesLens(IFF)Z
++
++    move-result v0
++
++    const/4 v1, 0x0
++
++    if-nez v0, :cond_a
++
++    return v1
++
++    .line 39
++    :cond_a
++    new-instance v0, Ljava/lang/StringBuilder;
++
++    const-string v2, "lens change "
++
++    invoke-direct {v0, v2}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
++
++    invoke-virtual {v0, p0}, Ljava/lang/StringBuilder;->append(F)Ljava/lang/StringBuilder;
++
++    const-string p0, " to "
++
++    invoke-virtual {v0, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    invoke-virtual {v0, p1}, Ljava/lang/StringBuilder;->append(F)Ljava/lang/StringBuilder;
++
++    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
++
++    move-result-object p0
++
++    const-string p1, "DadaPortrait"
++
++    invoke-static {p1, p0}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
++
++    .line 40
++    invoke-static {p2, v1}, Li9/i;->Z8(Lcom/android/camera/module/Z;Z)V
++
++    const/4 p0, 0x1
++
++    return p0
++.end method
