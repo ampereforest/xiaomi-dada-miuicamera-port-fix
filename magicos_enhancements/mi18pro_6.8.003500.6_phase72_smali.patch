@@ -155,6 +155,80 @@
      invoke-static {}, Lg2/a;->j()Lv2/K0;
  
      move-result-object v0
+--- a/classes/com/android/camera/data/data/x.smali
++++ b/classes/com/android/camera/data/data/x.smali
+@@ -5916,7 +5916,7 @@
+ 
+     iget-boolean v1, v0, Lu2/Q;->A:Z
+ 
+-    if-eqz v1, :cond_13
++    if-eqz v1, :cond_17
+ 
+     invoke-static {}, Lcom/xiaomi/camera/basic/Global;->getApplication()Landroid/app/Application;
+ 
+@@ -5928,9 +5928,13 @@
+ 
+     move-result v0
+ 
++    invoke-static {v0}, Lcom/android/camera/util/DadaUiColor;->accent(I)I
++
++    move-result v0
++
+     return v0
+ 
+-    :cond_13
++    :cond_17
+     sget-boolean v1, LPe/b;->j:Z
+ 
+     sget-object v1, LPe/b$b;->a:LPe/b;
+@@ -5941,7 +5945,7 @@
+ 
+     move-result v2
+ 
+-    if-eqz v2, :cond_2a
++    if-eqz v2, :cond_2e
+ 
+     invoke-static {}, Lcom/xiaomi/camera/basic/Global;->getApplication()Landroid/app/Application;
+ 
+@@ -5953,14 +5957,14 @@
+ 
+     move-result v1
+ 
+-    goto :goto_45
++    goto :goto_49
+ 
+-    :cond_2a
++    :cond_2e
+     invoke-virtual {v1}, LPe/b;->u2()Z
+ 
+     move-result v1
+ 
+-    if-eqz v1, :cond_3b
++    if-eqz v1, :cond_3f
+ 
+     invoke-static {}, Lcom/xiaomi/camera/basic/Global;->getApplication()Landroid/app/Application;
+ 
+@@ -5972,9 +5976,9 @@
+ 
+     move-result v1
+ 
+-    goto :goto_45
++    goto :goto_49
+ 
+-    :cond_3b
++    :cond_3f
+     invoke-static {}, Lcom/xiaomi/camera/basic/Global;->getApplication()Landroid/app/Application;
+ 
+     move-result-object v1
+@@ -5985,7 +5989,7 @@
+ 
+     move-result v1
+ 
+-    :goto_45
++    :goto_49
+     const-string v2, "pref_tint_color"
+ 
+     invoke-virtual {v0, v2, v1}, LXh/a;->j(Ljava/lang/String;I)I
 --- a/classes/com/android/camera/fragment/settings/CameraCommonPreferenceFragment.smali
 +++ b/classes/com/android/camera/fragment/settings/CameraCommonPreferenceFragment.smali
 @@ -994,7 +994,7 @@
@@ -165,6 +239,26 @@
 +    const/4 v5, 0x1
  
      const v6, 0x7f140f78
+ 
+@@ -1365,19 +1365,12 @@
+ 
+     move-result-object v2
+ 
+-    invoke-interface {v2}, Lr9/f;->i()Z
+-
+-    move-result v2
+-
+-    if-eqz v2, :cond_74
+-
+     const-string v2, "pref_tint_color"
+ 
+     const v3, 0x7f140fc2
+ 
+     invoke-virtual {p0, v0, v2, v3, v1}, Lcom/android/camera/fragment/settings/b;->addPreference(Landroidx/preference/PreferenceGroup;Ljava/lang/String;II)V
+ 
+-    :cond_74
+     return-void
+ .end method
  
 --- a/classes/com/android/camera/module/Camera2Module.smali
 +++ b/classes/com/android/camera/module/Camera2Module.smali
@@ -608,6 +702,17 @@
 +        :pswitch_71
      .end packed-switch
  .end method
+--- a/classes/L6/a.smali
++++ b/classes/L6/a.smali
+@@ -271,6 +271,8 @@
+ 
+     move-result-object v0
+ 
++    invoke-static {v0}, Lcom/android/camera/util/DadaUiColor;->addGray(Ljava/util/Map;)V
++
+     sput-object v0, LL6/a;->a:Ljava/util/LinkedHashMap;
+ 
+     return-void
 --- a/classes/Q4/q0.smali
 +++ b/classes/Q4/q0.smali
 @@ -40,7 +40,7 @@
@@ -1512,6 +1617,187 @@
 +    invoke-static {v0}, Lcom/android/camera/util/DadaVideoStyle;->filmsIn4k(Ll9/f;)Z
  
      move-result v0
+ 
+--- a/classes3/A9/i0.smali
++++ b/classes3/A9/i0.smali
+@@ -321,7 +321,7 @@
+ 
+     invoke-static {p3, p0}, Lwv/l;->h(Ljava/lang/Object;Ljava/lang/String;)V
+ 
+-    if-eqz p2, :cond_18
++    if-eqz p2, :cond_1c
+ 
+     const p0, 0x7f060c06
+ 
+@@ -329,23 +329,27 @@
+ 
+     move-result p0
+ 
++    invoke-static {p0}, Lcom/android/camera/util/DadaUiColor;->accent(I)I
++
++    move-result p0
++
+     invoke-virtual {p3, p0}, Landroid/widget/TextView;->setTextColor(I)V
+ 
+     return-void
+ 
+-    :cond_18
++    :cond_1c
+     const/16 p0, 0xaf
+ 
+-    if-ne p4, p0, :cond_20
++    if-ne p4, p0, :cond_24
+ 
+     const p0, 0x7f060c14
+ 
+-    goto :goto_23
++    goto :goto_27
+ 
+-    :cond_20
++    :cond_24
+     const p0, 0x7f060c10
+ 
+-    :goto_23
++    :goto_27
+     invoke-virtual {p1, p0}, Landroid/content/Context;->getColor(I)I
+ 
+     move-result p0
+--- a/classes3/A9/j0.smali
++++ b/classes3/A9/j0.smali
+@@ -694,7 +694,7 @@
+ 
+     :cond_1b
+     :goto_1b
+-    if-eqz p3, :cond_34
++    if-eqz p3, :cond_38
+ 
+     sget-object p0, Lf2/e;->c:Lf2/e;
+ 
+@@ -704,6 +704,10 @@
+ 
+     move-result p0
+ 
++    invoke-static {p0}, Lcom/android/camera/util/DadaUiColor;->accent(I)I
++
++    move-result p0
++
+     invoke-virtual {p4, p0}, Landroid/widget/TextView;->setTextColor(I)V
+ 
+     sget-object p0, Lpa/a;->a:Ljava/util/HashMap;
+@@ -714,9 +718,9 @@
+ 
+     invoke-virtual {p4}, Landroid/view/View;->invalidate()V
+ 
+-    goto :goto_48
++    goto :goto_4c
+ 
+-    :cond_34
++    :cond_38
+     sget-object p0, Lf2/e;->c:Lf2/e;
+ 
+     const p2, 0x7f0609fb
+@@ -733,7 +737,7 @@
+ 
+     sget-object p0, Lpa/a;->a:Ljava/util/HashMap;
+ 
+-    :goto_48
++    :goto_4c
+     invoke-virtual {p4, p3}, Landroid/widget/TextView;->setSelected(Z)V
+ 
+     return-void
+--- a/classes3/A9/m0.smali
++++ b/classes3/A9/m0.smali
+@@ -831,21 +831,25 @@
+ 
+     const/high16 p0, -0x1000000
+ 
+-    goto :goto_27
++    goto :goto_2b
+ 
+     :cond_17
+-    if-eqz p5, :cond_1f
++    if-eqz p5, :cond_23
+ 
+     if-eqz p6, :cond_1d
+ 
+-    if-eqz p4, :cond_1f
++    if-eqz p4, :cond_23
+ 
+     :cond_1d
+     const/4 p0, -0x1
+ 
+-    goto :goto_27
++    invoke-static {p0}, Lcom/android/camera/util/DadaUiColor;->accent(I)I
+ 
+-    :cond_1f
++    move-result p0
++
++    goto :goto_2b
++
++    :cond_23
+     const p0, 0x7f060c49
+ 
+     const/4 p3, 0x0
+@@ -854,7 +858,7 @@
+ 
+     move-result p0
+ 
+-    :goto_27
++    :goto_2b
+     invoke-virtual {p2, p0}, Landroid/graphics/Paint;->setColor(I)V
+ 
+     return-void
+--- a/classes3/A9/P.smali
++++ b/classes3/A9/P.smali
+@@ -247,6 +247,10 @@
+ 
+     move-result p0
+ 
++    invoke-static {p0}, Lcom/android/camera/util/DadaUiColor;->accent(I)I
++
++    move-result p0
++
+     return p0
+ .end method
+ 
+@@ -1403,6 +1407,13 @@
+ 
+     move-result p0
+ 
++    if-eqz p2, :cond_d
++
++    invoke-static {p0}, Lcom/android/camera/util/DadaUiColor;->accent(I)I
++
++    move-result p0
++
++    :cond_d
+     return p0
+ .end method
+ 
+@@ -1921,6 +1932,13 @@
+ 
+     move-result p0
+ 
++    if-eqz p2, :cond_d
++
++    invoke-static {p0}, Lcom/android/camera/util/DadaUiColor;->accent(I)I
++
++    move-result p0
++
++    :cond_d
+     return p0
+ .end method
+ 
+--- a/classes3/com/android/camera/ui/color/ColorPickerView.smali
++++ b/classes3/com/android/camera/ui/color/ColorPickerView.smali
+@@ -3643,6 +3643,8 @@
+ 
+     invoke-virtual {p0, p3}, Landroid/graphics/drawable/Drawable;->setTint(I)V
+ 
++    invoke-static {p1, p3}, Lcom/android/camera/util/DadaUiColor;->outline(Landroid/graphics/drawable/LayerDrawable;I)V
++
+     return-void
+ .end method
  
 --- a/classes3/com/android/camera/ui/zoom/ZoomRatioToggleView.smali
 +++ b/classes3/com/android/camera/ui/zoom/ZoomRatioToggleView.smali
@@ -10158,6 +10444,199 @@
 +    const/4 p0, 0x1
 +
 +    return p0
++.end method
+--- a/classes8/com/android/camera/util/DadaUiColor.smali
++++ b/classes8/com/android/camera/util/DadaUiColor.smali
+@@ -0,0 +1,190 @@
++.class public final Lcom/android/camera/util/DadaUiColor;
++.super Ljava/lang/Object;
++.source "DadaUiColor.java"
++
++
++# static fields
++.field private static final GRAY:[I
++
++.field private static final MARGIN:I = 0x4
++
++.field private static final OUTLINE:I = 0xdada001
++
++.field private static final OUTLINE_COLOR:I = -0x242425
++
++.field private static final SIZE:I = 0x22
++
++
++# direct methods
++.method static constructor <clinit>()V
++    .registers 5
++
++    const v0, 0x7f0608c6
++
++    const v1, 0x7f140319
++
++    const v2, 0x7f060c06
++
++    const v3, 0x7f06018d
++
++    const v4, 0x7f060763
++
++    .line 14
++    filled-new-array {v2, v3, v4, v0, v1}, [I
++
++    move-result-object v0
++
++    sput-object v0, Lcom/android/camera/util/DadaUiColor;->GRAY:[I
++
++    return-void
++.end method
++
++.method private constructor <init>()V
++    .registers 1
++
++    .line 21
++    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
++
++    return-void
++.end method
++
++.method public static accent(I)I
++    .registers 3
++
++    .line 30
++    invoke-static {}, Lg2/a;->g()Lu2/Q;
++
++    move-result-object v0
++
++    const-string v1, "pref_tint_color"
++
++    invoke-virtual {v0, v1, p0}, Lu2/Q;->j(Ljava/lang/String;I)I
++
++    move-result p0
++
++    return p0
++.end method
++
++.method public static addGray(Ljava/util/Map;)V
++    .registers 3
++    .annotation system Ldalvik/annotation/Signature;
++        value = {
++            "(",
++            "Ljava/util/Map<",
++            "Ljava/lang/String;",
++            "[I>;)V"
++        }
++    .end annotation
++
++    .line 25
++    const-string v0, "gray"
++
++    sget-object v1, Lcom/android/camera/util/DadaUiColor;->GRAY:[I
++
++    invoke-interface {p0, v0, v1}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    return-void
++.end method
++
++.method public static outline(Landroid/graphics/drawable/LayerDrawable;I)V
++    .registers 7
++
++    const v0, 0xdada001
++
++    .line 35
++    invoke-virtual {p0, v0}, Landroid/graphics/drawable/LayerDrawable;->findDrawableByLayerId(I)Landroid/graphics/drawable/Drawable;
++
++    move-result-object v1
++
++    const/4 v2, -0x1
++
++    if-nez v1, :cond_4e
++
++    if-eq p1, v2, :cond_d
++
++    return-void
++
++    .line 40
++    :cond_d
++    invoke-virtual {p0}, Landroid/graphics/drawable/LayerDrawable;->getIntrinsicWidth()I
++
++    move-result v1
++
++    div-int/lit8 v1, v1, 0x22
++
++    const/4 v3, 0x1
++
++    invoke-static {v3, v1}, Ljava/lang/Math;->max(II)I
++
++    move-result v1
++
++    .line 41
++    new-instance v4, Landroid/graphics/drawable/GradientDrawable;
++
++    invoke-direct {v4}, Landroid/graphics/drawable/GradientDrawable;-><init>()V
++
++    .line 42
++    invoke-virtual {v4, v3}, Landroid/graphics/drawable/GradientDrawable;->setShape(I)V
++
++    const v3, -0x242425
++
++    .line 43
++    invoke-virtual {v4, v1, v3}, Landroid/graphics/drawable/GradientDrawable;->setStroke(II)V
++
++    .line 44
++    new-instance v3, Landroid/graphics/drawable/InsetDrawable;
++
++    mul-int/lit8 v1, v1, 0x4
++
++    invoke-direct {v3, v4, v1}, Landroid/graphics/drawable/InsetDrawable;-><init>(Landroid/graphics/drawable/Drawable;I)V
++
++    .line 45
++    invoke-virtual {p0}, Landroid/graphics/drawable/LayerDrawable;->mutate()Landroid/graphics/drawable/Drawable;
++
++    .line 46
++    invoke-virtual {p0, v3}, Landroid/graphics/drawable/LayerDrawable;->addLayer(Landroid/graphics/drawable/Drawable;)I
++
++    move-result v1
++
++    invoke-virtual {p0, v1, v0}, Landroid/graphics/drawable/LayerDrawable;->setId(II)V
++
++    .line 47
++    invoke-virtual {p0, v0}, Landroid/graphics/drawable/LayerDrawable;->findIndexByLayerId(I)I
++
++    move-result v0
++
++    invoke-virtual {p0}, Landroid/graphics/drawable/LayerDrawable;->getIntrinsicWidth()I
++
++    move-result v1
++
++    invoke-virtual {p0}, Landroid/graphics/drawable/LayerDrawable;->getIntrinsicHeight()I
++
++    move-result v4
++
++    invoke-virtual {p0, v0, v1, v4}, Landroid/graphics/drawable/LayerDrawable;->setLayerSize(III)V
++
++    .line 49
++    invoke-virtual {p0}, Landroid/graphics/drawable/LayerDrawable;->getBounds()Landroid/graphics/Rect;
++
++    move-result-object p0
++
++    invoke-virtual {v3, p0}, Landroid/graphics/drawable/Drawable;->setBounds(Landroid/graphics/Rect;)V
++
++    move-object v1, v3
++
++    :cond_4e
++    if-ne p1, v2, :cond_53
++
++    const/16 p0, 0xff
++
++    goto :goto_54
++
++    :cond_53
++    const/4 p0, 0x0
++
++    .line 51
++    :goto_54
++    invoke-virtual {v1, p0}, Landroid/graphics/drawable/Drawable;->setAlpha(I)V
++
++    return-void
 +.end method
 --- a/classes8/com/android/camera/util/DadaVideoStyle.smali
 +++ b/classes8/com/android/camera/util/DadaVideoStyle.smali

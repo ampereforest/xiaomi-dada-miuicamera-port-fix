@@ -104,3 +104,8 @@ Largest sideways step from one frame to the next, measured on recordings (1080p,
 | 1x to 0.6x | 10.3 % | 2.4 % |
 
 What remains is a pan spread over the whole zoom. The lenses sit side by side, so with near things the background still moves a little against the foreground.
+
+### Camera UI color: white and gray, also with the LEITZPHONE theme
+- The colour bar has one more group at its end: white, light gray, medium gray and dark gray (`DadaUiColor`).
+- `Camera settings > General > Camera UI color` stays visible with the LEITZPHONE theme on.
+- The theme keeps its own colours until somebody picks one. After that the active mode, the active lens, the mark on the lens wheel and the names of active switches use it. Layout, buttons and fonts of the theme stay as they are.
