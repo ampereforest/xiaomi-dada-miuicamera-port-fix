@@ -124,3 +124,23 @@ Measured on the phone with Android's audio statistics (`dumpsys media.metrics`):
 | `Mechanical`, Pro mode, 1 s | not measured | click, motor from 0.4 s to 1.5 s, click |
 | `Mechanical`, Pro mode, 2 s | not measured | click, motor from 0.4 s to 2.5 s, click |
 | Silent or Vibrate mode | not measured | no track started |
+
+## Phase 7.4: frames in Video, Leica Authentic like in Photo, Portrait blur like in the viewfinder
+`build_phase74.py` adds these changes. The Java source of the new class is in `phase74/src`.
+
+### Frames (watermarks) in Video
+Swipe down in Video > **Frame**. The page, its previews and the editor are the app's own. The styles are those of Photo, with other text: lens, resolution, frame rate and time (`23mm 1080P 30fps`, `23mm 4K 60fps`) instead of aperture, shutter speed and ISO. Photo's own styles are not changed.
+
+- The app expects the camera driver to draw the frame. The driver of this phone ignores that request, so `DadaVideoFrame` draws it between camera and encoder: `ImageReader` > OpenGL > encoder. Without a frame the camera writes to the encoder directly, as before.
+- Styles with a border make the video larger by that border. The camera picture is never scaled.
+- Blurred backgrounds are made from the first picture of the video and stay still.
+- 720p, 1080p and 4K up to 60 fps. HDR, Log and Dolby Vision record without a frame, because it is drawn with 8 bits.
+- Measured: 33 styles at 1080p30 and 8 at 4K60 (up to 4160x2924), no lost picture. Colours with and without a frame differ by at most 1 of 255 levels.
+
+Two details that matter if you change this class: the reader must have the usage `VIDEO_ENCODE` only (with `GPU_SAMPLED_IMAGE` pictures got lost when a recording stopped), and pictures must not be handed on with `ImageWriter`, which takes the buffer away from the camera.
+
+### Leica Authentic in Video
+The first table was measured on saved photos, which show only about half of the step that Photo's viewfinder shows. The new one is measured on the viewfinder and is one brightness curve that acts on all three colours alike. The step from Vibrant to Authentic is now 6 to 12 levels darker (Photo: 5 to 11) with the same hue. Copy `phase74/video_leica/180.png` to `/odm/etc/camera/videofilter/`. Tables 181 to 192 contain the vendor's films and are not in this repository.
+
+### Portrait: the photo has the blur of the viewfinder
+Viewfinder and photo use two different engines of the driver, and the photo was much sharper in the background. `native_hooks/dada_bokeh.cpp` renders the photo with the engine of the viewfinder at full size. The blur per f-number and zoom comes from a measured table. The HDR gain map gets the same blur, so bright areas fit the picture.

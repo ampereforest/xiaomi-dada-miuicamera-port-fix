@@ -57,7 +57,7 @@ COMMON_FLAGS=(
   -fvisibility=hidden -mbranch-protection=standard \
   -Wl,--no-undefined -Wl,--as-needed -Wl,-z,global \
   -Wl,-soname,libdada_camid.so \
-  "$SCRIPT_DIR/dada_camid.cpp" "$SCRIPT_DIR/dada_aisp.cpp" "$SCRIPT_DIR/dada_aiie.cpp" "$SCRIPT_DIR/raw_merge.cpp" \
+  "$SCRIPT_DIR/dada_camid.cpp" "$SCRIPT_DIR/dada_aisp.cpp" "$SCRIPT_DIR/dada_aiie.cpp" "$SCRIPT_DIR/raw_merge.cpp" "$SCRIPT_DIR/dada_bokeh.cpp" \
   -ldl -llog \
   -o "$OUT_DIR/libdada_camid.so"
 
