@@ -122,9 +122,18 @@ constexpr float kApertures[] = {0.95f, 1.1f, 1.2f, 1.4f, 1.6f, 1.8f, 2.0f, 2.2f,
 constexpr int kApertureCount = sizeof(kApertures) / sizeof(kApertures[0]);
 constexpr int kGrey = 1000;     // Image format of the gain map.
 constexpr int kSummicron = 0;   // Plain blur, no look of its own.
+constexpr int kDepthFocusX = 23;    // Depth step: place of the focus point in its arguments.
+constexpr int kOffCentre = 12;
 
 constexpr const char* kModel = "/odm/etc/camera/bokehmodel.data";
-constexpr int kFrames = 7;          // The depth arrives a few frames late and fades in.
+// The depth is computed on a thread of its own, arrives some frames late and fades in. How many frames that takes
+// depends on the speed of the phone at that moment, so the photo is rendered until it does not change any more.
+constexpr int kMinFrames = 7;
+constexpr long kMaxMillis = 2000;
+constexpr long kStillMillis = 300;  // Longer than the time between two depth maps.
+constexpr float kStill = 0.2f;      // Mean change of the brightness, of 255. Fading in: 0.8 and more, flicker of the depth: less.
+constexpr int kSampleRow = 16;
+constexpr int kSampleColumn = 14;
 constexpr int kFrameMillis = 34;
 constexpr long kMaxAgeMillis = 1500;
 
@@ -269,8 +278,8 @@ void sync(const Image& image, uint64_t flags) {
 }
 
 // The engine limits its blur in pixels, so a photo needs a higher zoom value than the smaller viewfinder
-// for the same look. Measured with tools/p74_bokeh_match.py (4096x3072 against 1280x960): with these
-// values photo and viewfinder differ by 0.6-1 of 255 in the blurred parts, which is their noise.
+// for the same look. How much higher depends on the scene too. These are the values to start with, measured
+// with tools/p74_bokeh_match.py (4096x3072 against 1280x960); matchZoom() finds the one of the photo.
 constexpr float kViewZooms[] = {1.0f, 1.51f, 2.0f, 2.6f, 3.24f, 4.0f};
 constexpr float kNumbers[] = {0.95f, 1.4f, 2.0f, 2.8f, 4.5f, 8.0f};
 constexpr int kZoomCount = sizeof(kViewZooms) / sizeof(kViewZooms[0]);
@@ -412,40 +421,206 @@ bool renderGainMap(void* handle, const Image& photo, const Pictures& pictures, c
     return true;
 }
 
-// Renders into the driver's result pictures. The engine writes them only when a frame succeeds.
-bool render(const Pictures& pictures, const Look& look) {
-    const Image& photo = *pictures.photo;
-    Image& result = *pictures.result;
-    Model model;
-    if (model.data == MAP_FAILED) return false;
+// Mean change of the picture's brightness since the last call.
+float changeOf(const Frame& frame, uint8_t* before) {
+    long sum = 0;
+    int count = 0;
+    for (int y = 0; y < frame.height; y += kSampleRow) {
+        const uint8_t* row = frame.y + static_cast<size_t>(y) * frame.stride;
+        for (int x = 0; x < frame.width; x += kSampleColumn) {
+            sum += abs(row[x] - before[count]);
+            before[count++] = row[x];
+        }
+    }
+    return static_cast<float>(sum) / count;
+}
+
+void* createEngine(const Model& model, int width, int height) {
     Config config = {};
     config.mode = 2;
     config.cache = "/data/vendor/camera/";
     config.libraries = "/odm/lib64";
     config.model = model.data;
     config.model_size = model.size;
-    config.width = photo.width;
-    config.height = photo.height;
+    config.width = width;
+    config.height = height;
     config.camera = 1;
     void* handle = nullptr;
-    if (g_real.create(&handle, &config) != 0 || handle == nullptr) return false;
-    set(handle, look, zoomOfPhoto(look.f_number, look.zoom));
+    return g_real.create(&handle, &config) == 0 ? handle : nullptr;
+}
+
+// Returns the number of frames, 0 after an error.
+int renderUntilStill(void* handle, Frame& input, Frame& output) {
+    Buffer before(static_cast<size_t>(output.width / kSampleColumn + 1) * (output.height / kSampleRow + 1));
+    if (before.data == nullptr) return 0;
+    const long begin = milliseconds();
+    long changed = begin;
+    int frames = 0;
+    for (;;) {
+        const long start = milliseconds();
+        if (frames >= kMinFrames && (start - changed >= kStillMillis || start - begin >= kMaxMillis)) break;
+        if (g_real.process(handle, &input, &output) != 0) return 0;
+        if (changeOf(output, before.data) >= kStill) changed = milliseconds();
+        frames++;
+        const long rest = kFrameMillis - (milliseconds() - start);
+        if (rest > 0) usleep(rest * 1000);
+    }
+    return frames;
+}
+
+// Brightness at the size of the viewfinder: mean of the pixels that fall into each of its pixels.
+void reduce(const Frame& from, int width, int height, uint8_t* to) {
+    for (int y = 0; y < height; y++) {
+        const int top = y * from.height / height;
+        const int bottom = (y + 1) * from.height / height;
+        for (int x = 0; x < width; x++) {
+            const int left = x * from.width / width;
+            const int right = (x + 1) * from.width / width;
+            int sum = 0;
+            for (int row = top; row < bottom; row++) {
+                const uint8_t* line = from.y + static_cast<size_t>(row) * from.stride;
+                for (int column = left; column < right; column++) sum += line[column];
+            }
+            *to++ = sum / ((bottom - top) * (right - left));
+        }
+    }
+}
+
+// The photo at the size of the viewfinder, blurred by the engine with the values of the viewfinder.
+// Rendered on a thread of its own, while the photo waits for its depth.
+struct Goal {
+    const Model& model;
+    const Look& look;
+    const Frame& photo;
+    int width;
+    int height;
+    Buffer plain;
+    Buffer blurred;
+    bool valid = false;
+    pthread_t thread;
+    bool running;
+
+    Goal(const Model& from, const Look& seen, const Frame& picture)
+        : model(from), look(seen), photo(picture), width(seen.width), height(seen.height),
+          plain(size() * 3 / 2), blurred(size() * 3 / 2) {
+        // Same shape and at least twice as large, otherwise the start values are used.
+        const bool fits = photo.width >= 2 * width && photo.width * height == photo.height * width && !(width & 1) && !(height & 1);
+        running = fits && plain.data != nullptr && blurred.data != nullptr && pthread_create(&thread, nullptr, run, this) == 0;
+    }
+    ~Goal() { ready(); }
+
+    size_t size() const { return static_cast<size_t>(width) * height; }
+
+    bool ready() {
+        if (running) pthread_join(thread, nullptr);
+        running = false;
+        return valid;
+    }
+
+    static void* run(void* self) {
+        static_cast<Goal*>(self)->render();
+        return nullptr;
+    }
+
+    void render() {
+        reduce(photo, width, height, plain.data);
+        uint8_t* to = plain.data + size();
+        for (int y = 0; y < height / 2; y++) {
+            const uint8_t* line = photo.uv + static_cast<size_t>(y * photo.height / height) * photo.stride;
+            for (int x = 0; x < width / 2; x++) {
+                const int column = x * photo.width / width * 2;
+                *to++ = line[column];
+                *to++ = line[column + 1];
+            }
+        }
+        void* handle = createEngine(model, width, height);
+        if (handle == nullptr) return;
+        set(handle, look, look.zoom);
+        Image image = {};
+        image.width = image.stride[0] = width;
+        image.height = image.rows[0] = height;
+        image.plane[0] = plain.data;
+        image.plane[1] = plain.data + size();
+        Frame input = frameOf(image, look.rotation);
+        image.plane[0] = blurred.data;
+        image.plane[1] = blurred.data + size();
+        Frame output = frameOf(image, look.rotation);
+        valid = renderUntilStill(handle, input, output) > 0;
+        g_real.release(&handle);
+    }
+
+    // Mean difference in the blurred parts, of 255.
+    float differenceTo(const Frame& result, uint8_t* scratch) const {
+        reduce(result, width, height, scratch);
+        long sum = 0;
+        long count = 0;
+        for (size_t i = 0; i < size(); i++) {
+            if (abs(blurred.data[i] - plain.data[i]) <= 1) continue;
+            sum += abs(scratch[i] - blurred.data[i]);
+            count++;
+        }
+        return count > 0 ? static_cast<float>(sum) / count : 0;
+    }
+};
+
+constexpr float kZoomStep = 1.12f;
+constexpr int kMaxSteps = 2;        // The right value never was further away. More would hide that the engine saw another plane.
+constexpr float kGoodMatch = 0.4f;  // Of 255. Below that nobody sees a difference, e.g. at f/16.
+
+// Leaves the photo rendered with the zoom value that comes closest to the viewfinder.
+bool matchZoom(void* handle, const Look& look, Goal& goal, Frame& input, Frame& output, float zoom) {
+    if (!goal.ready()) return true;
+    Buffer scratch(goal.size());
+    if (scratch.data == nullptr) return true;
+    float shown = zoom;
+    const auto show = [&](float value) {    // The second frame has the new value everywhere.
+        shown = value;
+        set(handle, look, value);
+        return g_real.process(handle, &input, &output) == 0 && g_real.process(handle, &input, &output) == 0;
+    };
+    const float first = goal.differenceTo(output, scratch.data);
+    float best = first;
+    float best_zoom = zoom;
+    constexpr float kSteps[] = {kZoomStep, 1 / kZoomStep};
+    for (const float step : kSteps) {
+        for (int i = 0; i < kMaxSteps && best > kGoodMatch; i++) {
+            const float value = best_zoom * step;
+            if (!show(value)) return false;
+            const float difference = goal.differenceTo(output, scratch.data);
+            if (difference >= best) break;
+            best = difference;
+            best_zoom = value;
+        }
+        if (best_zoom != zoom) break;       // This was the right direction.
+    }
+    LOG("zoom value %.2f -> %.2f, difference to the viewfinder %.2f -> %.2f of 255", zoom, best_zoom, first, best);
+    return shown == best_zoom || show(best_zoom);
+}
+
+// Renders into the driver's result pictures. The engine writes them only when a frame succeeds.
+bool render(const Pictures& pictures, const Look& look) {
+    const Image& photo = *pictures.photo;
+    Image& result = *pictures.result;
+    Model model;
+    if (model.data == MAP_FAILED) return false;
+    void* handle = createEngine(model, photo.width, photo.height);
+    if (handle == nullptr) return false;
+    const float zoom = zoomOfPhoto(look.f_number, look.zoom);
+    set(handle, look, zoom);
     Frame input = frameOf(photo, look.rotation);
     Frame output = frameOf(result, look.rotation);
     sync(photo, DMA_BUF_SYNC_START | DMA_BUF_SYNC_READ);
     sync(result, DMA_BUF_SYNC_START | DMA_BUF_SYNC_RW);
-    int error = 0;
-    for (int i = 0; i < kFrames && error == 0; i++) {
-        const long start = milliseconds();
-        error = g_real.process(handle, &input, &output);
-        const long rest = kFrameMillis - (milliseconds() - start);
-        if (rest > 0 && i + 1 < kFrames) usleep(rest * 1000);
+    bool done;
+    {
+        Goal goal(model, look, input);
+        done = renderUntilStill(handle, input, output) > 0 && matchZoom(handle, look, goal, input, output, zoom);
     }
     sync(result, DMA_BUF_SYNC_END | DMA_BUF_SYNC_RW);
     sync(photo, DMA_BUF_SYNC_END | DMA_BUF_SYNC_READ);
-    if (error == 0) renderGainMap(handle, photo, pictures, look);
+    if (done) renderGainMap(handle, photo, pictures, look);
     g_real.release(&handle);
-    return error == 0;
+    return done;
 }
 
 // The viewfinder at the moment of this photo, false if there is none.
@@ -526,14 +701,22 @@ EXPORT int _anc_human_effects_preview_bokeh_get_api_impl(Engine* table, int size
     return error;
 }
 
-EXPORT int MialgoBokehDepthProcess(void* handle, void* parameters) {
+EXPORT int MialgoBokehDepthProcess(void* handle, int32_t* parameters) {
+    Look look;
     {
         Locked lock;
-        g_shot = g_view;
+        look = g_shot = g_view;
         g_shot_cells = g_view_cells;
     }
-    auto function = real<int (*)(void*, void*)>("libmialgo_bokeh_depth.so", "MialgoBokehDepthProcess");
-    return function ? function(handle, parameters) : -1;
+    auto function = real<int (*)(void*, int32_t*)>("libmialgo_bokeh_depth.so", "MialgoBokehDepthProcess");
+    if (function == nullptr) return -1;
+    // With a near subject the driver gives up, and the photo would be without the look of its master lens. It
+    // checks that only while the focus point is within 10 pixels of the centre, that is until somebody taps.
+    if (parameters == nullptr || look.style == kSummicron) return function(handle, parameters);
+    parameters[kDepthFocusX] += kOffCentre;
+    const int error = function(handle, parameters);
+    parameters[kDepthFocusX] -= kOffCentre;
+    return error;
 }
 
 EXPORT int MialgoCaptureBokehProcess(void* handle, int32_t* parameters, Pictures* pictures) {
